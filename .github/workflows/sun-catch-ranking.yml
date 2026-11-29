@@ -1,0 +1,63 @@
+# 해 줍기(/online/sun-catch/) 랭킹 등록.
+# 게임의 "랭킹에 등록" 버튼이 제목이 [sun-catch] 로 시작하는 이슈 작성 화면을 연다.
+# 그 이슈가 열리면 점수를 읽어 online/sun-catch/ranking.json 을 고쳐 커밋하고, 결과를 댓글로 남긴 뒤 이슈를 닫는다.
+name: sun-catch-ranking
+
+on:
+  issues:
+    types: [opened]
+
+permissions:
+  contents: write
+  issues: write
+
+jobs:
+  register:
+    if: startsWith(github.event.issue.title, '[sun-catch]')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+
+      # 이슈 내용은 env 로만 넘긴다(명령줄에 직접 끼워 넣지 않는다).
+      # 그사이 다른 커밋이 들어와 푸시가 밀리면 최신 상태에서 처음부터 다시 계산한다.
+      - name: Update ranking
+        id: rank
+        env:
+          ISSUE_USER: ${{ github.event.issue.user.login }}
+          ISSUE_BODY: ${{ github.event.issue.body }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          ISSUE_CREATED: ${{ github.event.issue.created_at }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          result="$RUNNER_TEMP/sun-catch-result"
+          done=false
+          for attempt in 1 2 3 4 5; do
+            git fetch --quiet origin gh-pages
+            git reset --quiet --hard origin/gh-pages
+            : > "$result"
+            GITHUB_OUTPUT="$result" node .github/scripts/sun-catch-ranking.mjs
+            if ! grep -q '^changed=true$' "$result"; then done=true; break; fi
+            git add online/sun-catch/ranking.json
+            git commit --quiet -m "해 줍기 랭킹: $(sed -n 's/^summary=//p' "$result")"
+            if git push --quiet origin HEAD:gh-pages; then done=true; break; fi
+            sleep $((RANDOM % 5 + 2))
+          done
+          [ "$done" = true ] || exit 1
+          cat "$result" >> "$GITHUB_OUTPUT"
+
+      - name: Reply and close
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          COMMENT: ${{ steps.rank.outputs.comment }}
+        run: |
+          if [ -z "$COMMENT" ]; then
+            COMMENT="등록하다가 오류가 났습니다. 잠시 뒤 다시 등록해 주세요.
+          Something went wrong while registering. Please try again in a moment."
+          fi
+          gh issue comment "$ISSUE_NUMBER" --repo "$GITHUB_REPOSITORY" --body "$COMMENT"
+          gh issue close "$ISSUE_NUMBER" --repo "$GITHUB_REPOSITORY"

@@ -1,0 +1,55 @@
+---
+layout: tool
+---
+{%- comment -%}
+  해 줍기 미니 게임 화면. 문구는 _data/suncatch.yml, 게임과 랭킹 표시는 /tool-sun-catch.js.
+  랭킹은 online/sun-catch/ranking.json 한 파일이고, GitHub 이슈가 열리면
+  .github/workflows/sun-catch-ranking.yml 이 고쳐서 커밋한다.
+{%- endcomment -%}
+{%- assign lang = page.lang | default: 'ko' -%}
+{%- assign t = site.data.suncatch[lang] -%}
+<div class="sgame" id="sun-catch">
+  <div class="tool-grid">
+    <section class="tcard" aria-labelledby="sg-play-title">
+      <h2 id="sg-play-title" class="sr-only">{{ t.play_title }}</h2>
+      <dl class="sgame-hud">
+        <div><dt>{{ t.hud_score }}</dt><dd id="sg-score">0</dd></div>
+        <div><dt>{{ t.hud_best }}</dt><dd id="sg-best">0</dd></div>
+        <div><dt>{{ t.hud_combo }}</dt><dd id="sg-combo">0</dd></div>
+        <div><dt>{{ t.hud_lives }}</dt><dd class="sgame-lives" id="sg-lives"><i></i><i></i><i></i></dd></div>
+      </dl>
+      <div class="sgame-board">
+        <canvas id="sg-stage" tabindex="0" aria-label="{{ t.board_label | escape }}"></canvas>
+        <div class="sgame-overlay" id="sg-overlay">
+          <p class="sgame-ov-title" id="sg-ov-title">{{ t.ready_title }}</p>
+          <p id="sg-ov-text">{{ t.ready_text }}</p>
+          <div class="btnrow">
+            <button class="tbtn primary" id="sg-start" type="button">{{ t.start }}</button>
+            <a class="tbtn" id="sg-register" href="https://github.com/iinow/iinow.github.io/issues" target="_blank" rel="noopener" hidden>{{ t.register }}</a>
+          </div>
+        </div>
+      </div>
+      <div class="btnrow">
+        <button class="tbtn ghost" id="sg-pause" type="button" disabled>{{ t.pause }}</button>
+        <span class="out-sub">{{ t.controls }}</span>
+      </div>
+    </section>
+
+    <section class="tcard" aria-labelledby="sg-rank-title">
+      <h2 id="sg-rank-title">{{ t.rank_title }}</h2>
+      <ol class="sgame-rank" id="sg-rank"></ol>
+      <p class="out-sub" id="sg-rank-msg" role="status" aria-live="polite">{{ t.rank_loading }}</p>
+      <p class="hint">{{ t.rank_note }}</p>
+    </section>
+  </div>
+
+  <section class="codec-text" aria-labelledby="sg-how-title">
+    <h2 id="sg-how-title">{{ t.how_title }}</h2>
+    {%- for para in t.how %}
+    <p>{{ para | escape }}</p>
+    {%- endfor %}
+  </section>
+</div>
+
+<script type="application/json" id="sg-i18n">{{ t | jsonify }}</script>
+<script src="/tool-sun-catch.js?v={{ site.time | date: '%s' }}" defer></script>

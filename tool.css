@@ -194,3 +194,30 @@
 @media print {
   .tool-body { display: block; }
 }
+
+/* 해 줍기 미니 게임 (/online/sun-catch/) */
+.sgame { display: grid; gap: 1.25rem; }
+.sgame .tool-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); }
+.sgame-hud { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.5rem; }
+.sgame-hud div { min-width: 0; }
+.sgame-hud dt { font-size: 0.72rem; font-weight: 800; color: var(--muted); letter-spacing: 0.02em; }
+.sgame-hud dd { margin: 0; font-family: var(--display); font-size: 1.5rem; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.sgame-lives { display: flex; gap: 0.3rem; align-items: center; height: 1.8rem; }
+.sgame-lives i { width: 0.85rem; height: 0.85rem; border-radius: 50%; background: var(--gone); border: 2px solid var(--gone); }
+.sgame-lives i.off { background: transparent; border-color: var(--line); }
+.sgame-board { position: relative; width: 100%; max-width: 27rem; margin: 0 auto; aspect-ratio: 3 / 4; border: 2px solid var(--ink); border-radius: 0.9rem; overflow: hidden; background: var(--paper); }
+.sgame-board canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+.sgame-overlay { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.7rem; padding: 1.25rem; text-align: center; background: color-mix(in srgb, var(--paper) 82%, transparent); }
+.sgame-overlay[hidden] { display: none; }
+.sgame-overlay p { max-width: 17rem; font-size: 0.95rem; line-height: 1.55; }
+.sgame-overlay .sgame-ov-title { font-family: var(--display); font-size: 1.8rem; line-height: 1.2; text-wrap: balance; }
+.sgame-overlay .btnrow { justify-content: center; margin-top: 0.3rem; }
+.sgame a.tbtn { text-decoration: none; }
+.sgame-rank { display: grid; gap: 0.3rem; }
+.sgame-rank:empty { display: none; }
+.sgame-rank li { display: flex; align-items: center; gap: 0.6rem; padding: 0.45rem 0.65rem; background: var(--paper); border: 1px solid var(--line); border-radius: 0.65rem; font-size: 0.95rem; min-width: 0; }
+.sgame-rank .no { flex: none; display: grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 999px; background: var(--surface); border: 1.5px solid var(--line); font-size: 0.78rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.sgame-rank li:nth-child(-n+3) .no { background: var(--sun); border-color: #1b1e3c; color: #1b1e3c; }
+.sgame-rank .who { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 800; color: var(--ink); text-decoration: none; }
+.sgame-rank .who:hover { text-decoration: underline; }
+.sgame-rank .pts { flex: none; font-weight: 800; font-variant-numeric: tabular-nums; }
