@@ -276,7 +276,7 @@ The server settings changed too.
 
 ## 4. WAIT FOR LSN — read-your-writes on a standby
 
-Write to the primary, read from a replica — and every so often the row you just wrote is not there. Until now you polled `pg_current_wal_replay_lsn` against `pg_last_wal_replay_lsn` from the application.
+Write to the primary, read from a replica — and every so often the row you just wrote is not there. Until now you polled `pg_current_wal_lsn()` against `pg_last_wal_replay_lsn()` from the application.
 
 19 moves the wait into the server.
 
