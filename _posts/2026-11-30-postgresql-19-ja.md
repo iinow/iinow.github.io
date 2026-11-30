@@ -1,9 +1,9 @@
 ---
 layout: post
-title: "PostgreSQL 19 — REPACK から pg_plan_advice まで、運用で即使うもの"
-summary: "PostgreSQL 19 が 2026年11月19日にリリースされました。VACUUM FULL と CLUSTER を一つにまとめ、読み書きを止めずに整理する REPACK (CONCURRENTLY)、ヒント拡張なしでプランを安定させる pg_plan_advice・pg_stash_advice、非同期 I/O を見せる EXPLAIN (ANALYZE, IO)、スタンバイで read-your-writes を実現する WAIT FOR LSN、1回で終わる get-or-create まで。運用で即使うものと、アップグレード前に必ず確認したい点(io_workers 削除、JIT の既定値、max_locks_per_transaction 2倍)をコードと表でまとめました。"
+title: "PostgreSQL 19 — REPACK から pg_plan_advice まで、運用ですぐ使える機能"
+summary: "PostgreSQL 19 が 2026年11月19日にリリースされました。VACUUM FULL と CLUSTER を一つにまとめ、読み書きを止めずに整理する REPACK (CONCURRENTLY)、ヒント拡張なしでプランを安定させる pg_plan_advice・pg_stash_advice、非同期 I/O を見せる EXPLAIN (ANALYZE, IO)、スタンバイで read-your-writes を実現する WAIT FOR LSN、1回で終わる get-or-create まで。運用ですぐ使える機能と、アップグレード前に必ず確認したい点(io_workers 削除、JIT の既定値、max_locks_per_transaction 2倍)をコードと表でまとめました。"
 image: /img/og/postgresql-19-ja.png
-image_alt: "PostgreSQL 19 — REPACK から pg_plan_advice まで、運用で即使うもの"
+image_alt: "PostgreSQL 19 — REPACK から pg_plan_advice まで、運用ですぐ使える機能"
 category: 開発
 lang: ja
 ref: postgresql-19
