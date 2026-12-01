@@ -57,22 +57,22 @@ The whole round trip looks like this.
 ```mermaid
 sequenceDiagram
   autonumber
-  participant C as "Client"
-  participant A as "API server"
-  participant D as "PostgreSQL"
-  participant P as "Payment provider"
-  C->>A: "POST /orders + Idempotency-Key"
-  A->>D: "claim the key (INSERT ... ON CONFLICT DO NOTHING)"
-  D-->>A: "1 row = this request owns the key"
-  A->>P: "authorize"
-  P-->>A: "approved"
-  A->>D: "state=completed, store the response"
-  A-->>C: "201 Created"
-  Note over C,A: "response lost (client timeout)"
-  C->>A: "retry with the same key"
-  A->>D: "look up the same key"
-  D-->>A: "completed + stored response"
-  A-->>C: "201 Created (replay, one charge)"
+  participant C as Client
+  participant A as API server
+  participant D as PostgreSQL
+  participant P as Payment provider
+  C->>A: POST /orders + Idempotency-Key
+  A->>D: claim the key (INSERT ... ON CONFLICT DO NOTHING)
+  D-->>A: 1 row = this request owns the key
+  A->>P: authorize
+  P-->>A: approved
+  A->>D: state=completed, store the response
+  A-->>C: 201 Created
+  Note over C,A: response lost (client timeout)
+  C->>A: retry with the same key
+  A->>D: look up the same key
+  D-->>A: completed + stored response
+  A-->>C: 201 Created (replay, one charge)
 ```
 
 The `409` in the draft is for a retry that arrives **between lines 3 and 6** in that diagram. While the original request is still waiting on the payment provider, the server has to say "one request with this key is already in flight".

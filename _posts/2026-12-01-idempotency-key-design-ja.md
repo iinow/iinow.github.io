@@ -57,22 +57,22 @@ Idempotency-Key: "8e03978e-40d5-43e8-bc93-6894a57f9324"
 ```mermaid
 sequenceDiagram
   autonumber
-  participant C as "クライアント"
-  participant A as "API サーバー"
-  participant D as "PostgreSQL"
-  participant P as "決済プロバイダ"
-  C->>A: "POST /orders + Idempotency-Key"
-  A->>D: "キーを確保 (INSERT ... ON CONFLICT DO NOTHING)"
-  D-->>A: "1行 = このリクエストがキーを保持"
-  A->>P: "オーソリ要求"
-  P-->>A: "承認"
-  A->>D: "state=completed、応答本文を保存"
-  A-->>C: "201 Created"
-  Note over C,A: "応答が失われる (クライアントのタイムアウト)"
-  C->>A: "同じキーで再送"
-  A->>D: "同じキーを照会"
-  D-->>A: "completed + 保存済み応答"
-  A-->>C: "201 Created (再生、決済は1回)"
+  participant C as クライアント
+  participant A as API サーバー
+  participant D as PostgreSQL
+  participant P as 決済プロバイダ
+  C->>A: POST /orders + Idempotency-Key
+  A->>D: キーを確保 (INSERT ... ON CONFLICT DO NOTHING)
+  D-->>A: 1行 = このリクエストがキーを保持
+  A->>P: オーソリ要求
+  P-->>A: 承認
+  A->>D: state=completed、応答本文を保存
+  A-->>C: 201 Created
+  Note over C,A: 応答が失われる (クライアントのタイムアウト)
+  C->>A: 同じキーで再送
+  A->>D: 同じキーを照会
+  D-->>A: completed + 保存済み応答
+  A-->>C: 201 Created (再生、決済は1回)
 ```
 
 ドラフトの `409` は、この図の **3行目と6行目の間** に再送が割り込んだ場合です。元のリクエストがまだ決済プロバイダの応答を待っているなら、サーバーは「同じキーで1件が処理中だ」と答えるべきです。

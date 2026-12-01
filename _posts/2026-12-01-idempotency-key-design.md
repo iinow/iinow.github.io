@@ -56,22 +56,22 @@ Idempotency-Key: "8e03978e-40d5-43e8-bc93-6894a57f9324"
 ```mermaid
 sequenceDiagram
   autonumber
-  participant C as "클라이언트"
-  participant A as "API 서버"
-  participant D as "PostgreSQL"
-  participant P as "결제사 API"
-  C->>A: "POST /orders + Idempotency-Key"
-  A->>D: "키 예약 (INSERT ... ON CONFLICT DO NOTHING)"
-  D-->>A: "1행 = 이 요청이 키를 잡음"
-  A->>P: "승인 요청"
-  P-->>A: "승인 완료"
-  A->>D: "state=completed, 응답 본문 저장"
-  A-->>C: "201 Created"
-  Note over C,A: "응답이 유실됨 (클라이언트 타임아웃)"
-  C->>A: "같은 키로 재시도"
-  A->>D: "같은 키 조회"
-  D-->>A: "completed + 저장된 응답"
-  A-->>C: "201 Created (재생, 결제 승인 1회)"
+  participant C as 클라이언트
+  participant A as API 서버
+  participant D as PostgreSQL
+  participant P as 결제사 API
+  C->>A: POST /orders + Idempotency-Key
+  A->>D: 키 예약 (INSERT ... ON CONFLICT DO NOTHING)
+  D-->>A: 1행 = 이 요청이 키를 잡음
+  A->>P: 승인 요청
+  P-->>A: 승인 완료
+  A->>D: state=completed, 응답 본문 저장
+  A-->>C: 201 Created
+  Note over C,A: 응답이 유실됨 (클라이언트 타임아웃)
+  C->>A: 같은 키로 재시도
+  A->>D: 같은 키 조회
+  D-->>A: completed + 저장된 응답
+  A-->>C: 201 Created (재생, 결제 승인 1회)
 ```
 
 초안이 말하는 409는 위 그림의 **3번 줄과 6번 줄 사이**에 클라이언트 재시도가 끼어들 때입니다. 원 요청이 아직 결제사 응답을 기다리는 중이면, 서버는 "같은 키로 지금 하나가 돌고 있다"고 답해야 합니다.

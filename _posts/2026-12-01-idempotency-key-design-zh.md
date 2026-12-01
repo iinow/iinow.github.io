@@ -57,22 +57,22 @@ Idempotency-Key: "8e03978e-40d5-43e8-bc93-6894a57f9324"
 ```mermaid
 sequenceDiagram
   autonumber
-  participant C as "客户端"
-  participant A as "API 服务器"
-  participant D as "PostgreSQL"
-  participant P as "支付服务商"
-  C->>A: "POST /orders + Idempotency-Key"
-  A->>D: "占用键 (INSERT ... ON CONFLICT DO NOTHING)"
-  D-->>A: "1 行 = 本次请求持有该键"
-  A->>P: "发起授权"
-  P-->>A: "授权成功"
-  A->>D: "state=completed，保存响应正文"
-  A-->>C: "201 Created"
-  Note over C,A: "响应丢失 (客户端超时)"
-  C->>A: "用同一个键重试"
-  A->>D: "查询同一个键"
-  D-->>A: "completed + 已保存的响应"
-  A-->>C: "201 Created (重放，只扣款一次)"
+  participant C as 客户端
+  participant A as API 服务器
+  participant D as PostgreSQL
+  participant P as 支付服务商
+  C->>A: POST /orders + Idempotency-Key
+  A->>D: 占用键 (INSERT ... ON CONFLICT DO NOTHING)
+  D-->>A: 1 行 = 本次请求持有该键
+  A->>P: 发起授权
+  P-->>A: 授权成功
+  A->>D: state=completed，保存响应正文
+  A-->>C: 201 Created
+  Note over C,A: 响应丢失 (客户端超时)
+  C->>A: 用同一个键重试
+  A->>D: 查询同一个键
+  D-->>A: completed + 已保存的响应
+  A-->>C: 201 Created (重放，只扣款一次)
 ```
 
 草案里的 `409` 对应的是**第 3 行和第 6 行之间**插进来的重试。原始请求还在等支付服务商返回时，服务器必须回答“这个键已经有一个请求在处理中”。
