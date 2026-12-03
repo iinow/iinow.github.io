@@ -115,20 +115,15 @@ GCRA가 실무에서 특히 좋은 이유는 **거절할 때 `retry_after`가 �
 
 ```mermaid
 flowchart TB
-  subgraph FIXED["고정 창 · 100건/분 · 매 분 0초에 리셋"]
-    F1["11:59:30 에 100건"] --> F2["12:00:00 창 리셋"]
-    F2 --> F3["12:00:30 에 100건"]
-    F3 --> F4["60초 안에 200건 통과<br/>문서에 적은 한도의 2배"]
+  subgraph P["문제 · 고정 창 100건/분"]
+    A1["11:59:30 에 100건"] --> A2["12:00:00 창 리셋"] --> A3["12:00:30 에 100건"]
+    A3 --> A4["60초 안에 200건<br/>문서에 적은 한도의 2배"]
   end
-  subgraph SLIDE["슬라이딩 카운터 · 가중 평균"]
-    S1["이전 창 100 × 남은 비율 0.5"] --> S2["+ 현재 창 0"]
-    S2 --> S3["추정 50건"]
-    S3 --> S4["추가로 50건만 통과<br/>경계에서도 100건 유지"]
+  subgraph S["해결 · 경계를 넘겨 계산"]
+    B1["슬라이딩 카운터<br/>이전 창 100 × 0.5 = 50"] --> B3["추가 50건만 통과<br/>경계에서도 100건"]
+    B2["GCRA<br/>tat 이 600ms씩 밀려 101번째에서 거절"] --> B3
   end
-  subgraph GCRA_D["GCRA · T=600ms · 버스트 100"]
-    G1["tat = 마지막 통과 시각 + 600ms"] --> G2["now 가 tat - 59.4초 이상이면 통과"]
-    G2 --> G3["몰아 보내도 101번째에서 거절<br/>retry_after 즉시 산출"]
-  end
+  A4 --> B1
 ```
 
 ## 2. Redis에서 원자적으로 — TOCTOU를 Lua로 닫기
@@ -247,15 +242,15 @@ return { 1, remaining, 0, window_ms }
 명령은 `GET`과 `SET` 두 번뿐입니다. Sliding Window Log가 요청마다 `ZADD`+`ZREMRANGEBYSCORE`+`ZCARD` 세 번에 멤버까지 쌓는 것과 비교하면, GCRA는 키 하나에 숫자 하나입니다. 초당 수만 건이 지나가는 엣지에서 이 차이가 큽니다.
 
 ```mermaid
-flowchart LR
+flowchart TB
   A["요청 도착"] --> B["tat = max(tat, now)"]
   B --> C["allow_at = tat - tau"]
   C --> D{"now >= allow_at ?"}
   D -->|"예 · 통과"| E["tat = tat + T × cost"]
-  E --> F["remaining = 남은 즉시 통과 가능 건수"]
+  E --> F["remaining = 지금 통과 가능한 건수"]
   D -->|"아니오 · 거절"| G["retry_after = allow_at - now"]
-  F --> H["429 + Retry-After + RateLimit 헤더"]
-  G --> H
+  F --> H["200 + RateLimit a=remaining w=window"]
+  G --> I["429 + Retry-After = retry_after"]
 ```
 
 ### 2.3 EVALSHA와 NOSCRIPT

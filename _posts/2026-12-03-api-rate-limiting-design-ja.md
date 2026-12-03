@@ -116,20 +116,15 @@ GCRA が実務で特に良いのは、**拒否時に `retry_after` がそのま�
 
 ```mermaid
 flowchart TB
-  subgraph FIXED["固定ウィンドウ · 100件/分 · 毎分0秒にリセット"]
-    F1["11:59:30 に100件"] --> F2["12:00:00 にウィンドウリセット"]
-    F2 --> F3["12:00:30 に100件"]
-    F3 --> F4["60秒で200件が通過<br/>ドキュメントの上限の2倍"]
+  subgraph P["問題 · 固定ウィンドウ 100件/分"]
+    A1["11:59:30 に100件"] --> A2["12:00:00 にウィンドウリセット"] --> A3["12:00:30 に100件"]
+    A3 --> A4["60秒で200件<br/>ドキュメントの上限の2倍"]
   end
-  subgraph SLIDE["スライディングカウンター · 加重平均"]
-    S1["前のウィンドウ 100 × 残り割合 0.5"] --> S2["+ 現在のウィンドウ 0"]
-    S2 --> S3["推定 50件"]
-    S3 --> S4["追加は50件だけ<br/>境界をまたいでも100件"]
+  subgraph S["解決 · 境界をまたいで数える"]
+    B1["スライディングカウンター<br/>前のウィンドウ 100 × 0.5 = 50"] --> B3["追加は50件だけ<br/>境界でも100件"]
+    B2["GCRA<br/>tat が600msずつ進み101件目で拒否"] --> B3
   end
-  subgraph GCRA_D["GCRA · T=600ms · バースト100"]
-    G1["tat = 最後に通した時刻 + 600ms"] --> G2["now が tat - 59.4秒以上なら通過"]
-    G2 --> G3["まとめて送っても101件目で拒否<br/>retry_after が即座に出る"]
-  end
+  A4 --> B1
 ```
 
 ## 2. Redisで原子的に — TOCTOUをLuaで閉じる
@@ -248,15 +243,15 @@ return { 1, remaining, 0, window_ms }
 コマンドは `GET` と `SET` の2回だけです。Sliding Window Log がリクエストごとに `ZADD`+`ZREMRANGEBYSCORE`+`ZCARD` の3回とメンバーの蓄積を要するのに対し、GCRA はキー1つに数値1つです。エッジで毎秒数万件が流れる場所では、この差がそのまま効きます。
 
 ```mermaid
-flowchart LR
+flowchart TB
   A["リクエスト到着"] --> B["tat = max(tat, now)"]
   B --> C["allow_at = tat - tau"]
   C --> D{"now >= allow_at ?"}
   D -->|"はい · 通過"| E["tat = tat + T × cost"]
-  E --> F["remaining = いま通せる残り件数"]
+  E --> F["remaining = いま通せる件数"]
   D -->|"いいえ · 拒否"| G["retry_after = allow_at - now"]
-  F --> H["429 + Retry-After + RateLimit ヘッダー"]
-  G --> H
+  F --> H["200 + RateLimit a=remaining w=window"]
+  G --> I["429 + Retry-After = retry_after"]
 ```
 
 ### 2.3 EVALSHA と NOSCRIPT

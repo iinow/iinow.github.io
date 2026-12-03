@@ -116,20 +116,15 @@ The reason GCRA is so pleasant operationally is that **`retry_after` falls strai
 
 ```mermaid
 flowchart TB
-  subgraph FIXED["Fixed window · 100/min · resets on the minute"]
-    F1["100 requests at 11:59:30"] --> F2["window resets at 12:00:00"]
-    F2 --> F3["100 requests at 12:00:30"]
-    F3 --> F4["200 served in 60 seconds<br/>twice the documented limit"]
+  subgraph P["problem · fixed window, 100/min"]
+    A1["100 requests at 11:59:30"] --> A2["window resets at 12:00:00"] --> A3["100 requests at 12:00:30"]
+    A3 --> A4["200 served in 60 seconds<br/>twice the documented limit"]
   end
-  subgraph SLIDE["Sliding counter · weighted average"]
-    S1["previous window 100 × remaining ratio 0.5"] --> S2["+ current window 0"]
-    S2 --> S3["estimate 50"]
-    S3 --> S4["only 50 more get through<br/>100 holds across the boundary"]
+  subgraph S["fix · count across the boundary"]
+    B1["sliding counter<br/>previous window 100 × 0.5 = 50"] --> B3["only 50 more get through<br/>100 holds at the boundary"]
+    B2["GCRA<br/>tat moves 600ms per request, the 101st is rejected"] --> B3
   end
-  subgraph GCRA_D["GCRA · T=600ms · burst 100"]
-    G1["tat = last admission + 600ms"] --> G2["admit while now >= tat - 59.4s"]
-    G2 --> G3["the 101st is rejected even in a burst<br/>retry_after comes out immediately"]
-  end
+  A4 --> B1
 ```
 
 ## 2. Atomic in Redis — closing TOCTOU with Lua
@@ -248,15 +243,15 @@ return { 1, remaining, 0, window_ms }
 Two commands, `GET` and `SET`. A Sliding Window Log needs three per request (`ZADD`, `ZREMRANGEBYSCORE`, `ZCARD`) plus growing members; GCRA is one number in one key. At tens of thousands of requests per second at the edge, that gap is the whole difference.
 
 ```mermaid
-flowchart LR
+flowchart TB
   A["request arrives"] --> B["tat = max(tat, now)"]
   B --> C["allow_at = tat - tau"]
   C --> D{"now >= allow_at ?"}
   D -->|"yes · admit"| E["tat = tat + T × cost"]
-  E --> F["remaining = requests that would pass now"]
+  E --> F["remaining = requests that pass right now"]
   D -->|"no · reject"| G["retry_after = allow_at - now"]
-  F --> H["429 + Retry-After + RateLimit headers"]
-  G --> H
+  F --> H["200 + RateLimit a=remaining w=window"]
+  G --> I["429 + Retry-After = retry_after"]
 ```
 
 ### 2.3 EVALSHA and NOSCRIPT

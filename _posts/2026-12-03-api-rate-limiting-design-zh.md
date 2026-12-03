@@ -116,20 +116,15 @@ GCRA 在生产上特别好用的原因是 **拒绝时 `retry_after` 直接就有
 
 ```mermaid
 flowchart TB
-  subgraph FIXED["固定窗口 · 100件/分 · 整分重置"]
-    F1["11:59:30 发 100 件"] --> F2["12:00:00 窗口重置"]
-    F2 --> F3["12:00:30 再发 100 件"]
-    F3 --> F4["60 秒内过了 200 件<br/>是文档上限的两倍"]
+  subgraph P["问题 · 固定窗口 100件/分"]
+    A1["11:59:30 发 100 件"] --> A2["12:00:00 窗口重置"] --> A3["12:00:30 再发 100 件"]
+    A3 --> A4["60 秒内过了 200 件<br/>是文档上限的两倍"]
   end
-  subgraph SLIDE["滑动计数器 · 加权平均"]
-    S1["上一窗口 100 × 剩余比例 0.5"] --> S2["+ 当前窗口 0"]
-    S2 --> S3["估计 50 件"]
-    S3 --> S4["只再放 50 件<br/>跨过边界也是 100"]
+  subgraph S["解法 · 跨过边界来数"]
+    B1["滑动计数器<br/>上一窗口 100 × 0.5 = 50"] --> B3["只再放 50 件<br/>跨过边界也是 100"]
+    B2["GCRA<br/>tat 每请求前移 600ms，第 101 件被拒"] --> B3
   end
-  subgraph GCRA_D["GCRA · T=600ms · 突发 100"]
-    G1["tat = 上次放行时刻 + 600ms"] --> G2["now 不早于 tat - 59.4秒 就放行"]
-    G2 --> G3["连着发也在第 101 件被拒<br/>retry_after 立刻算出"]
-  end
+  A4 --> B1
 ```
 
 ## 2. 在 Redis 里做到原子 — 用 Lua 关掉 TOCTOU
@@ -248,15 +243,15 @@ return { 1, remaining, 0, window_ms }
 命令只有 `GET` 和 `SET` 两条。Sliding Window Log 每个请求要 `ZADD`+`ZREMRANGEBYSCORE`+`ZCARD` 三条，还要堆成员；GCRA 是一个键里一个数。边缘每秒数万请求的地方，这点差别就是全部。
 
 ```mermaid
-flowchart LR
+flowchart TB
   A["请求到达"] --> B["tat = max(tat, now)"]
   B --> C["allow_at = tat - tau"]
   C --> D{"now >= allow_at ?"}
   D -->|"是 · 放行"| E["tat = tat + T × cost"]
   E --> F["remaining = 现在还能过的件数"]
   D -->|"否 · 拒绝"| G["retry_after = allow_at - now"]
-  F --> H["429 + Retry-After + RateLimit 头"]
-  G --> H
+  F --> H["200 + RateLimit a=remaining w=window"]
+  G --> I["429 + Retry-After = retry_after"]
 ```
 
 ### 2.3 EVALSHA 与 NOSCRIPT
