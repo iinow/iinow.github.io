@@ -268,6 +268,7 @@ public void process(Long orderId) { ... }
 ```mermaid
 flowchart TB
   subgraph W["错误顺序 - 锁 AOP 在事务内层"]
+    direction LR
     W1["开始事务"] --> W2["获取锁"]
     W2 --> W3["业务逻辑"]
     W3 --> W4["释放锁"]
@@ -275,6 +276,7 @@ flowchart TB
     W4 -.->|"提交前另一线程进入"| W5
   end
   subgraph R["正确顺序 - 锁在事务外层"]
+    direction LR
     R1["获取锁"] --> R2["开始事务"]
     R2 --> R3["业务逻辑"]
     R3 --> R4["提交"]

@@ -268,6 +268,7 @@ The lock is gone while the data is still uncommitted. The next thread takes the 
 ```mermaid
 flowchart TB
   subgraph W["Wrong order - lock AOP inside the transaction"]
+    direction LR
     W1["Begin transaction"] --> W2["Acquire lock"]
     W2 --> W3["Business logic"]
     W3 --> W4["Release lock"]
@@ -275,6 +276,7 @@ flowchart TB
     W4 -.->|"another thread enters before commit"| W5
   end
   subgraph R["Right order - lock outside the transaction"]
+    direction LR
     R1["Acquire lock"] --> R2["Begin transaction"]
     R2 --> R3["Business logic"]
     R3 --> R4["Commit"]
