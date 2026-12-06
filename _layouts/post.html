@@ -30,6 +30,7 @@ layout: default
   {%- assign t_next = 'Next post' -%}
   {%- assign t_all = 'All posts' -%}
   {%- assign t_comments = 'Comments' -%}
+  {%- assign t_views = '{n} views' -%}
   {%- assign giscus_lang = 'en' -%}
   {%- assign date_fmt = '%b %-d, %Y' -%}
 {%- when 'ja' -%}
@@ -40,6 +41,7 @@ layout: default
   {%- assign t_next = '次の記事' -%}
   {%- assign t_all = '記事一覧へ' -%}
   {%- assign t_comments = 'コメント' -%}
+  {%- assign t_views = '閲覧 {n}' -%}
   {%- assign giscus_lang = 'ja' -%}
   {%- assign date_fmt = '%Y年%-m月%-d日' -%}
 {%- when 'zh' -%}
@@ -50,6 +52,7 @@ layout: default
   {%- assign t_next = '下一篇' -%}
   {%- assign t_all = '返回文章列表' -%}
   {%- assign t_comments = '评论' -%}
+  {%- assign t_views = '阅读 {n}' -%}
   {%- assign giscus_lang = 'zh-CN' -%}
   {%- assign date_fmt = '%Y年%-m月%-d日' -%}
 {%- else -%}
@@ -60,12 +63,13 @@ layout: default
   {%- assign t_next = '다음 글' -%}
   {%- assign t_all = '글 목록으로' -%}
   {%- assign t_comments = '댓글' -%}
+  {%- assign t_views = '조회 {n}' -%}
   {%- assign giscus_lang = site.giscus.lang | default: 'ko' -%}
   {%- assign date_fmt = '%Y년 %-m월 %-d일' -%}
 {%- endcase -%}
 <article class="post">
   <header class="post-head">
-    <p class="date"><time datetime="{{ page.date | date: '%Y-%m-%d' }}">{{ page.date | date: date_fmt }}</time>{%- if page.category %}<a class="cat" href="{{ home }}?cat={{ page.category | url_encode }}#posts">{{ page.category }}</a>{%- endif %}</p>
+    <p class="date"><time datetime="{{ page.date | date: '%Y-%m-%d' }}">{{ page.date | date: date_fmt }}</time>{%- if page.category %}<a class="cat" href="{{ home }}?cat={{ page.category | url_encode }}#posts">{{ page.category }}</a>{%- endif %}{%- if site.goatcounter.code %}<span class="views" data-views="{{ t_views | escape }}" hidden></span>{%- endif %}</p>
     <h1>{{ page.title | escape }}</h1>
     {%- if page.summary %}
     <p class="summary">{{ page.summary }}</p>
@@ -119,3 +123,18 @@ layout: default
   </section>
   {%- endif %}
 </article>
+{%- if site.goatcounter.code %}
+<script>
+  // 글 머리의 조회 수: GoatCounter 공개 카운터에서 이 경로의 누적 조회 수를 받아 붙인다. 실패하면 조용히 숨긴 채로 둔다.
+  (function () {
+    var el = document.querySelector('.post-head .views');
+    if (!el || !window.fetch) return;
+    var url = 'https://{{ site.goatcounter.code }}.goatcounter.com/counter/' + encodeURIComponent(location.pathname) + '.json';
+    fetch(url).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+      if (!d || !d.count) return;
+      el.textContent = el.getAttribute('data-views').replace('{n}', d.count);
+      el.hidden = false;
+    }).catch(function () {});
+  })();
+</script>
+{%- endif %}

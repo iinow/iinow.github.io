@@ -547,6 +547,8 @@ figcaption { margin-top: 0.75rem; color: var(--muted); max-width: var(--text); f
 .lt .cat { margin-left: 0.5rem; }
 a.cat:hover { border-color: var(--ink); color: var(--ink); }
 .date .cat { margin-left: 0.5rem; font-weight: 700; }
+.date .views { margin-left: 0.6rem; font-variant-numeric: tabular-nums; }
+.date .views::before { content: '·'; margin-right: 0.6rem; }
 .list li[hidden] { display: none; }
 .list ul { margin-top: 1.5rem; border-top: 1px solid var(--line); }
 .list li { border-bottom: 1px solid var(--line); }

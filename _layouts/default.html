@@ -185,6 +185,9 @@
   gtag('js', new Date());
   gtag('config', 'G-R9M0ZHQR66');
 </script>
+{%- if site.goatcounter.code %}
+<script data-goatcounter="https://{{ site.goatcounter.code }}.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+{%- endif %}
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 {%- if page.layout == 'post' %}

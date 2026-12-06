@@ -25,3 +25,6 @@ giscus:
 exclude:
   - README.md
   - scripts
+# 방문 통계·조회 수(GoatCounter). 코드(https://<코드>.goatcounter.com)를 넣으면 집계 스크립트와 글 머리 조회 수가 켜진다. 비우면 꺼진다.
+goatcounter:
+  code: iinow
