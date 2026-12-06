@@ -1,9 +1,9 @@
 ---
 layout: post
-title: "GracefulShutdownの実務設計：SpringBootとKubernetesで502を防ぐ終了順序"
+title: "GracefulShutdown実務設計：KubernetesとSpringBootで502を防ぐ終了順序"
 summary: "server.shutdown=graceful を有効にしても、デプロイ時の502は消えません。PodがTerminatingになった瞬間、kubeletのSIGTERMとコントロールプレーンのエンドポイント削除は別々の速度で動き出します。preStopでそのずれを吸収し、terminationGracePeriodSecondsで終了予算を組み立て、SmartLifecycleのphase逆順と実行基盤の終了既定値までを実務の順序で整理しました。"
 image: /img/og/graceful-shutdown-design-ja.png
-image_alt: "GracefulShutdownの実務設計：SpringBootとKubernetesで502を防ぐ終了順序"
+image_alt: "GracefulShutdown実務設計：KubernetesとSpringBootで502を防ぐ終了順序"
 category: 開発
 lang: ja
 ref: graceful-shutdown-design
