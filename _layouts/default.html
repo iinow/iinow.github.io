@@ -43,6 +43,7 @@
   {%- assign t_tsid = 'TSID Generator' -%}
   {%- assign t_openapi = 'OpenAPI Diff' -%}
   {%- assign t_rss = 'Subscribe via RSS' -%}
+  {%- assign t_page_views = '{n} views of this page' -%}
   {%- assign t_close = 'Close' -%}
   {%- assign t_view_larger = 'View larger' -%}
   {%- assign t_search_ph = 'Search posts and tools' -%}
@@ -75,6 +76,7 @@
   {%- assign t_tsid = 'TSID 生成ツール' -%}
   {%- assign t_openapi = 'OpenAPI 変更検出' -%}
   {%- assign t_rss = 'RSS 購読' -%}
+  {%- assign t_page_views = 'このページの閲覧 {n}' -%}
   {%- assign t_close = '閉じる' -%}
   {%- assign t_view_larger = '拡大表示' -%}
   {%- assign t_search_ph = '記事とツールを検索' -%}
@@ -106,6 +108,7 @@
   {%- assign t_tsid = 'TSID 生成器' -%}
   {%- assign t_openapi = 'OpenAPI 变更检测' -%}
   {%- assign t_rss = 'RSS 订阅' -%}
+  {%- assign t_page_views = '本页阅读 {n}' -%}
   {%- assign t_close = '关闭' -%}
   {%- assign t_view_larger = '放大查看' -%}
   {%- assign t_search_ph = '搜索文章和工具' -%}
@@ -137,6 +140,7 @@
   {%- assign t_tsid = 'TSID 생성기' -%}
   {%- assign t_openapi = 'OpenAPI 변경 감지' -%}
   {%- assign t_rss = 'RSS 구독' -%}
+  {%- assign t_page_views = '이 페이지 조회 {n}' -%}
   {%- assign t_close = '닫기' -%}
   {%- assign t_view_larger = '크게 보기' -%}
   {%- assign t_search_ph = '글과 도구 찾기' -%}
@@ -187,6 +191,21 @@
 </script>
 {%- if site.goatcounter.code %}
 <script data-goatcounter="https://{{ site.goatcounter.code }}.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+<script>
+  // 조회 수: GoatCounter 공개 카운터에서 이 경로의 누적 조회 수를 한 번 받아 [data-views] 자리(글 머리, 바닥글)에 채운다.
+  // 받지 못하면 숨긴 채로 둔다. GoatCounter 는 경로 끝의 '/' 를 떼고 저장하므로 같은 모양으로 묻는다.
+  document.addEventListener('DOMContentLoaded', function () {
+    var els = document.querySelectorAll('.views[data-views]');
+    if (!els.length || !window.fetch) return;
+    var path = location.pathname.replace(/(.)\/$/, '$1');
+    fetch('https://{{ site.goatcounter.code }}.goatcounter.com/counter/' + encodeURIComponent(path) + '.json')
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        if (!d || !d.count || d.count === '0') return;
+        els.forEach(function (el) { el.textContent = el.getAttribute('data-views').replace('{n}', d.count); el.hidden = false; });
+      }).catch(function () {});
+  });
+</script>
 {%- endif %}
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -461,7 +480,7 @@
     <li><a href="https://devnot.tistory.com"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M0 3a3 3 0 1 0 6 0 3 3 0 0 0-6 0m9 18a3 3 0 1 0 6 0 3 3 0 0 0-6 0m0-9a3 3 0 1 0 6 0 3 3 0 0 0-6 0m0-9a3 3 0 1 0 6 0 3 3 0 0 0-6 0m9 0a3 3 0 1 0 6 0 3 3 0 0 0-6 0"/></svg><span>devnot.tistory.com</span></a></li>
     <li><a href="https://www.instagram.com/iinow.o/"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5.2"/><circle cx="12" cy="12" r="4.1"/><circle cx="17.4" cy="6.7" r=".95" fill="currentColor" stroke="none"/></svg><span>instagram.com/iinow.o</span></a></li>
   </ul>
-  <p class="copy">© {{ site.time | date: '%Y' }} Joonha</p>
+  <p class="copy">© {{ site.time | date: '%Y' }} Joonha{%- if site.goatcounter.code %}<span class="views" data-views="{{ t_page_views | escape }}" hidden></span>{%- endif %}</p>
   </div>
 </footer>
 </div>

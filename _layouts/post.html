@@ -123,18 +123,3 @@ layout: default
   </section>
   {%- endif %}
 </article>
-{%- if site.goatcounter.code %}
-<script>
-  // 글 머리의 조회 수: GoatCounter 공개 카운터에서 이 경로의 누적 조회 수를 받아 붙인다. 실패하면 조용히 숨긴 채로 둔다.
-  (function () {
-    var el = document.querySelector('.post-head .views');
-    if (!el || !window.fetch) return;
-    var url = 'https://{{ site.goatcounter.code }}.goatcounter.com/counter/' + encodeURIComponent(location.pathname) + '.json';
-    fetch(url).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
-      if (!d || !d.count) return;
-      el.textContent = el.getAttribute('data-views').replace('{n}', d.count);
-      el.hidden = false;
-    }).catch(function () {});
-  })();
-</script>
-{%- endif %}
