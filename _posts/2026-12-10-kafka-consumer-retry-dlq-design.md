@@ -13,7 +13,7 @@ ref: kafka-consumer-retry-dlq-design
   <div><dt>기본 재시도</dt><dd>10<small>회 (0ms 간격)</small></dd></div>
   <div><dt>max.poll.interval.ms</dt><dd>300000<small>5분</small></dd></div>
   <div><dt>@RetryableTopic</dt><dd>3<small>회 시도</small></dd></div>
-  <div><dt>group.protocol</dt><dd>classic<small>클라이언트 기본</small></dd></div>
+  <div><dt>group.protocol</dt><dd>classic<small>기본값</small></dd></div>
 </dl>
 
 ## "재시도 붙였더니 5분마다 리밸런스가 돈다"
