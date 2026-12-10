@@ -14,7 +14,7 @@ permalink: /en/posts/kafka-consumer-retry-dlq-design/
   <div><dt>default retries</dt><dd>10<small>attempts</small></dd></div>
   <div><dt>max.poll.interval.ms</dt><dd>300000<small>5 min</small></dd></div>
   <div><dt>@RetryableTopic</dt><dd>3<small>attempts</small></dd></div>
-  <div><dt>group.protocol</dt><dd>classic<small>default</small></dd></div>
+  <div><dt>group.protocol</dt><dd>classic</dd></div>
 </dl>
 
 ## "We added retries and the group rebalances every five minutes"

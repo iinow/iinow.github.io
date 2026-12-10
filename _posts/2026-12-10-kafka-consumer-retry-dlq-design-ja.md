@@ -14,7 +14,7 @@ permalink: /ja/posts/kafka-consumer-retry-dlq-design/
   <div><dt>既定のリトライ</dt><dd>10<small>回（0ms間隔）</small></dd></div>
   <div><dt>max.poll.interval.ms</dt><dd>300000<small>5分</small></dd></div>
   <div><dt>@RetryableTopic</dt><dd>3<small>回試行</small></dd></div>
-  <div><dt>group.protocol</dt><dd>classic<small>既定</small></dd></div>
+  <div><dt>group.protocol</dt><dd>classic</dd></div>
 </dl>
 
 ## 「リトライを入れたら5分おきにリバランスが走る」

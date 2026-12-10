@@ -14,7 +14,7 @@ permalink: /zh/posts/kafka-consumer-retry-dlq-design/
   <div><dt>默认重试</dt><dd>10<small>次（间隔0ms）</small></dd></div>
   <div><dt>max.poll.interval.ms</dt><dd>300000<small>5分钟</small></dd></div>
   <div><dt>@RetryableTopic</dt><dd>3<small>次尝试</small></dd></div>
-  <div><dt>group.protocol</dt><dd>classic<small>默认</small></dd></div>
+  <div><dt>group.protocol</dt><dd>classic</dd></div>
 </dl>
 
 ## “加了重试之后，每五分钟重平衡一次”
