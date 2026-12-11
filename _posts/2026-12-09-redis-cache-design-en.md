@@ -30,7 +30,7 @@ So the first questions are not about speed:
 
 This post follows those two questions through the parts you meet repeatedly in production: the delete-and-ordering rules of Cache-Aside, the quietly changed write behavior in Spring Data Redis 4.0, and the defenses for the three classic cache failures (penetration, stampede, avalanche).
 
-It continues earlier posts. For the per-layer timeout budget, see [Timeouts and Connection Pools in Practice](/en/posts/timeout-and-connection-pool-design/); for what happens when the cache dies, see [Circuit Breaker and Retry Design](/en/posts/circuit-breaker-and-retry-design/); for tying invalidation to a commit, see [The Transactional Outbox Pattern](/en/posts/transactional-outbox/).
+It continues earlier posts. For the per-layer timeout budget, see [Timeouts and Connection Pools in Practice](/en/posts/timeout-and-connection-pool-design/); for what happens when the cache dies, see [Circuit Breaker and Retry Design](/en/posts/circuit-breaker-and-retry-design/); for tying invalidation to a commit, see [The Transactional Outbox Pattern](/en/posts/transactional-outbox-pattern/).
 
 ## 1. Four strategies — what the cache is responsible for
 

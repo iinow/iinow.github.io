@@ -29,7 +29,7 @@ ref: redis-cache-design
 
 이 글은 그 두 질문에 답하는 순서로, 실무에서 반복해서 마주치는 것들을 정리합니다. Cache-Aside의 삭제·순서 규칙, Spring Data Redis 4.0에서 조용히 바뀐 쓰기 동작, 캐시 3대 장애(관통·스탬피드·눈사태)의 방어 패턴입니다.
 
-앞선 글과 이어집니다. 계층별 타임아웃 예산은 [타임아웃과 커넥션 풀 실무 설계](/posts/timeout-and-connection-pool-design/), 캐시가 죽었을 때의 차단은 [서킷 브레이커와 재시도 실무 설계](/posts/circuit-breaker-and-retry-design/), 커밋과 무효화를 묶는 방법은 [Transactional Outbox 패턴](/posts/transactional-outbox/)에서 다뤘습니다.
+앞선 글과 이어집니다. 계층별 타임아웃 예산은 [타임아웃과 커넥션 풀 실무 설계](/posts/timeout-and-connection-pool-design/), 캐시가 죽었을 때의 차단은 [서킷 브레이커와 재시도 실무 설계](/posts/circuit-breaker-and-retry-design/), 커밋과 무효화를 묶는 방법은 [Transactional Outbox 패턴](/posts/transactional-outbox-pattern/)에서 다뤘습니다.
 
 ## 1. 캐시 전략 네 가지 — 캐시가 무엇을 책임지는가
 

@@ -30,7 +30,7 @@ permalink: /zh/posts/redis-cache-design/
 
 本文按这两个问题,整理那些在实战中反复出现的东西:Cache-Aside 的删除与顺序规则、Spring Data Redis 4.0 里悄悄改变的写入行为,以及缓存三大故障(穿透、击穿、雪崩)的防护模式。
 
-与前面的文章相连。分层超时预算见[超时与连接池实战设计](/zh/posts/timeout-and-connection-pool-design/),缓存挂掉时的熔断见[熔断器与重试实战设计](/zh/posts/circuit-breaker-and-retry-design/),把失效绑定到事务见[Transactional Outbox 模式](/zh/posts/transactional-outbox/)。
+与前面的文章相连。分层超时预算见[超时与连接池实战设计](/zh/posts/timeout-and-connection-pool-design/),缓存挂掉时的熔断见[熔断器与重试实战设计](/zh/posts/circuit-breaker-and-retry-design/),把失效绑定到事务见[Transactional Outbox 模式](/zh/posts/transactional-outbox-pattern/)。
 
 ## 1. 四种策略 —— 缓存在为谁负责
 

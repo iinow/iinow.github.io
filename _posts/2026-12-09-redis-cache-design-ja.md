@@ -30,7 +30,7 @@ permalink: /ja/posts/redis-cache-design/
 
 この記事はその二つの問いに沿って、実務で繰り返し出会うものを整理します。Cache-Asideの削除と順序の規則、Spring Data Redis 4.0で静かに変わった書き込み動作、そしてキャッシュ三大障害（穿透・スタンピード・雪崩）の防御パターンです。
 
-過去の記事と続きます。階層ごとのタイムアウト予算は[タイムアウトとコネクションプールの実務設計](/ja/posts/timeout-and-connection-pool-design/)、キャッシュが落ちたときの遮断は[サーキットブレーカーとリトライの実務設計](/ja/posts/circuit-breaker-and-retry-design/)、コミットと無効化を結びつける方法は[Transactional Outboxパターン](/ja/posts/transactional-outbox/)で扱いました。
+過去の記事と続きます。階層ごとのタイムアウト予算は[タイムアウトとコネクションプールの実務設計](/ja/posts/timeout-and-connection-pool-design/)、キャッシュが落ちたときの遮断は[サーキットブレーカーとリトライの実務設計](/ja/posts/circuit-breaker-and-retry-design/)、コミットと無効化を結びつける方法は[Transactional Outboxパターン](/ja/posts/transactional-outbox-pattern/)で扱いました。
 
 ## 1. 四つの戦略 — キャッシュが何に責任を持つか
 
