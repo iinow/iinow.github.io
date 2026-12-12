@@ -18,11 +18,11 @@ permalink: /zh/posts/k8s-probes-and-resources-design/
   <div><dt>OOMKilled</dt><dd>Exit 137</dd></div>
 </dl>
 
-## "发布成功，却连续 90 秒返回 502"
+## “发布成功，却连续 90 秒返回 502”
 
 周五下午发布。rollout 报告 `successfully rolled out`。但看板上仍记录了约 90 秒的 502，到了周一凌晨，一个 Pod 的 `RESTARTS` 已经是 7。应用代码什么都没改。
 
-这类情况里，大多数元凶是 Deployment 的 YAML。Kubernetes 的默认值只告诉你"容器进程还活着"。它不知道这个进程是否已经能接请求、是否卡在死锁、离内存上限还有多远。把默认值原样留着，下面四件事会同时发生。
+这类情况里，大多数元凶是 Deployment 的 YAML。Kubernetes 的默认值只告诉你“容器进程还活着”。它不知道这个进程是否已经能接请求、是否卡在死锁、离内存上限还有多远。把默认值原样留着，下面四件事会同时发生。
 
 1. **探针留空**，容器一变成 `Running` 就被注册进端点。Spring 上下文还在启动，流量已经进来。
 2. **在 Liveness 里查数据库**，数据库抖动 30 秒，所有 Pod 同时开始重启。重启结束数据库仍未恢复，于是继续重启。
@@ -35,9 +35,9 @@ permalink: /zh/posts/k8s-probes-and-resources-design/
 
 | 探针 | 提出的问题 | 失败时 | 何时运行 |
 |---|---|---|---|
-| Startup | "初始化是否完成" | 杀掉容器并应用重启策略 | 启动时一次，直到成功 |
-| Liveness | "只有重启才能解脱吗" | 重启容器 | Startup 成功后持续 |
-| Readiness | "现在能接流量吗" | 从 EndpointSlice 移除 Pod IP | Startup 成功后持续 |
+| Startup | “初始化是否完成” | 杀掉容器并应用重启策略 | 启动时一次，直到成功 |
+| Liveness | “只有重启才能解脱吗” | 重启容器 | Startup 成功后持续 |
+| Readiness | “现在能接流量吗” | 从 EndpointSlice 移除 Pod IP | Startup 成功后持续 |
 
 三者的默认值相同：`initialDelaySeconds 0`、`periodSeconds 10`、`timeoutSeconds 1`、`successThreshold 1`、`failureThreshold 3`。HTTP 探针把 200 以上、400 以下视为成功。这些数字怎么组合会出事，就是本节剩下的内容。
 
@@ -50,18 +50,18 @@ Startup 探针存在的理由只有一个：**不要让 Liveness 的 `initialDel
 - 启动需要 121 秒仍然失败。要抬高数值，又会让启动很快时的故障检测同样变慢。
 - `initialDelaySeconds` 只是第一次检查前的等待，启动后段若陷入死锁，剩下的时间没人发现。
 
-Startup 探针把启动阶段单独切出来。`failureThreshold × periodSeconds` 成为启动预算，超出就杀掉容器并应用重启策略。例如 `periodSeconds: 5`、`failureThreshold: 24` 就是 120 秒（每次检查还可能有 `timeoutSeconds`）。预算还在消耗期间，Liveness 和 Readiness **完全不运行** —— 官方文档明确写着"Startup 探针成功之前不执行 Liveness 与 Readiness 探针"。
+Startup 探针把启动阶段单独切出来。`failureThreshold × periodSeconds` 成为启动预算，超出就杀掉容器并应用重启策略。例如 `periodSeconds: 5`、`failureThreshold: 24` 就是 120 秒（每次检查还可能有 `timeoutSeconds`）。预算还在消耗期间，Liveness 和 Readiness **完全不运行** —— 官方文档明确写着“Startup 探针成功之前不执行 Liveness 与 Readiness 探针”。
 
 两条实战经验。
 
-- **Startup 与 Liveness 指向同一个端点。** Kubernetes 文档也这样建议。启动判定与存活判定用不同标准，就会出现"Startup 过了、Liveness 一直失败"的区间。
+- **Startup 与 Liveness 指向同一个端点。** Kubernetes 文档也这样建议。启动判定与存活判定用不同标准，就会出现“Startup 过了、Liveness 一直失败”的区间。
 - **启动预算取实测值的两倍。** 部署日志里出现 `Started Application in 42.3 seconds`，就给 90~120 秒。JVM 预热、schema 迁移、缓存加载都会拉长尾部。按理想值卡得太紧，只会在部署变慢的那天迎来重启循环。
 
-Spring Boot 这边还有一点。Actuator 文档说"通常并不一定需要 Startup 探针"，因为初始化结束前 Readiness 一直失败，流量本来就进不来。真正需要它的是**启动时间长到 Liveness 会在启动中途杀掉应用**的情况。
+Spring Boot 这边还有一点。Actuator 文档说“通常并不一定需要 Startup 探针”，因为初始化结束前 Readiness 一直失败，流量本来就进不来。真正需要它的是**启动时间长到 Liveness 会在启动中途杀掉应用**的情况。
 
-### 1.2 Liveness 探针："只有重启才能解脱吗"
+### 1.2 Liveness 探针：“只有重启才能解脱吗”
 
-Liveness 只需要回答一个问题：**"除了重启这个容器，还有别的办法离开当前状态吗？"** 死锁、致命的内部锁、无法恢复的线程池耗尽属于这一类。
+Liveness 只需要回答一个问题：**“除了重启这个容器，还有别的办法离开当前状态吗？”** 死锁、致命的内部锁、无法恢复的线程池耗尽属于这一类。
 
 这里最常见、代价最高的错误是**把外部依赖检查放进 Liveness**。下面这种配置在实际项目里很常见。
 
@@ -82,7 +82,7 @@ livenessProbe:
 3. 新 Pod 没有数据库起不来。上下文初始化拿不到连接就直接退出。
 4. 重启反复发生，剩下的 Pod 也没有了，整个服务下线。
 
-数据库只是抖了 30 秒，却演变成集群级重建风暴。这就是 Kubernetes 文档在 Liveness 旁边附上"错误实现会导致级联故障"警告的原因，也是 Spring Boot 写"Liveness 不应依赖外部系统的健康检查"的原因。
+数据库只是抖了 30 秒，却演变成集群级重建风暴。这就是 Kubernetes 文档在 Liveness 旁边附上“错误实现会导致级联故障”警告的原因，也是 Spring Boot 写“Liveness 不应依赖外部系统的健康检查”的原因。
 
 可以放进 Liveness 的，只有进程内部可判定的状态。
 
@@ -92,17 +92,17 @@ livenessProbe:
 
 另一个常用模式是：两者指向同一个廉价端点，但把 Liveness 的 `failureThreshold` 设得比 Readiness 大。Readiness 先失败把流量摘掉，仍然无法恢复时才由 Liveness 触发重启。
 
-### 1.3 Readiness 探针："现在能接流量吗"
+### 1.3 Readiness 探针：“现在能接流量吗”
 
 Readiness 失败时，kubelet 把 Pod 的 `Ready` 条件设为 `false`，EndpointSlice 控制器把该 Pod IP 从所有匹配 Service 的 EndpointSlice 中移除。恢复后自动加回。容器不会被杀。
 
 有三点需要精确掌握。
 
-- **第一次检查之前视为失败。** 官方表述是"Readiness 的结果在初始延迟之前被视为 Failure"。还在 `initialDelaySeconds` 里的 Pod 被当作未就绪。
+- **第一次检查之前视为失败。** 官方表述是“Readiness 的结果在初始延迟之前被视为 Failure”。还在 `initialDelaySeconds` 里的 Pod 被当作未就绪。
 - **未就绪期间检查频率可能高于周期。** 这是为了让 Pod 尽快变 Ready，所以 `periodSeconds` 设成 10 秒，不代表恢复一定按 10 秒粒度体现。
 - **所有 Pod 都未就绪时是连接拒绝，而不是 503。** ClusterIP 或 NodePort 的 Service 在端点为空的时不接受连接，根本没有 HTTP 响应，客户端看到 `Connection refused`。Spring Boot 文档专门说明了这一点。
 
-所以"Readiness 里要不要查数据库"不是喜好，而是取舍。
+所以“Readiness 里要不要查数据库”不是喜好，而是取舍。
 
 | 选择 | 共享数据库挂掉时 | 得到 / 失去 |
 |---|---|---|
@@ -204,7 +204,7 @@ management:
           additional-path: server:/readyz
 ```
 
-直接给分组写 `additional-path`，Spring Boot 会**新建**一个同名分组。`include` 为空会被解释为"包含所有 HealthIndicator"，于是 DB、Redis、磁盘检查全进了 Readiness。任何一个分组失败，`/readyz` 就失败，Pod 被摘出流量 —— 正是 1.3 节想避开的配置。使用 `additional-path` 时一定要同时写 `include: readinessState`，或者像上面那样用 `probes.add-additional-paths`。
+直接给分组写 `additional-path`，Spring Boot 会**新建**一个同名分组。`include` 为空会被解释为“包含所有 HealthIndicator”，于是 DB、Redis、磁盘检查全进了 Readiness。任何一个分组失败，`/readyz` 就失败，Pod 被摘出流量 —— 正是 1.3 节想避开的配置。使用 `additional-path` 时一定要同时写 `include: readinessState`，或者像上面那样用 `probes.add-additional-paths`。
 
 ### 2.3 从代码里改变状态
 
@@ -244,7 +244,7 @@ Liveness 要更谨慎。发布 `LivenessState.BROKEN` 会让 K8s 重启容器，
 
 ### 3.1 cpu.max 里到底是什么
 
-cgroup v2 的 CPU 带宽限制就是一个文件 `cpu.max`，格式为 `$MAX $PERIOD`，单位微秒。默认是 `max 100000`，即"不限制，周期 100ms"。
+cgroup v2 的 CPU 带宽限制就是一个文件 `cpu.max`，格式为 `$MAX $PERIOD`，单位微秒。默认是 `max 100000`，即“不限制，周期 100ms”。
 
 - `limits.cpu: 1` → `100000 100000`
 - `limits.cpu: 1.5` → `150000 100000`
@@ -267,7 +267,7 @@ kubelet 侧的配置也值得一看。`cpuCFSQuota`（默认 `true`）开启执�
 - `container_cpu_cfs_throttled_periods_total` 比例：60% 以上
 - p50：60ms，**p99：400ms 以上**
 
-"CPU 明明空着，为什么慢"的答案就在这里。平均值展示的是整个周期的余量，延迟发生在**配额见底的那一刻**。JVM 线程多，尤其吃亏：GC 线程、JIT 编译线程、池管理线程都在和请求线程分同一份配额。
+“CPU 明明空着，为什么慢”的答案就在这里。平均值展示的是整个周期的余量，延迟发生在**配额见底的那一刻**。JVM 线程多，尤其吃亏：GC 线程、JIT 编译线程、池管理线程都在和请求线程分同一份配额。
 
 Go、Node.js 也一样。核数越多、瞬时突发越大，配额耗尽越快。100ms 这个周期比人能感知的停顿更长，所以周期边界的停顿直接变成用户延迟。
 
@@ -284,7 +284,7 @@ Go、Node.js 也一样。核数越多、瞬时突发越大，配额耗尽越快�
 | HPA | 按 request 使用率扩缩 | 相同 |
 | 风险 | 节点过密时挤占他人 | p99 失真、无谓重启 |
 
-只设 request 的代价是"可能影响邻居"，所以配合几个条件使用。
+只设 request 的代价是“可能影响邻居”，所以配合几个条件使用。
 
 - 节点有余量，并用 `kubeReserved`、`systemReserved` 预留系统份额。
 - HPA 按 request 使用率扩缩，因此 request 要贴近实测 p95。
@@ -317,11 +317,11 @@ sum by (pod) (rate(container_cpu_cfs_throttled_periods_total[5m]))
   / sum by (pod) (rate(container_cpu_cfs_periods_total[5m]))
 ```
 
-cAdvisor 有个特性：`container_cpu_cfs_*` 系列指标**只在 CPU 配额非零时暴露**。去掉 limit 的 Pod 这些指标就消失了。看板为空要读成"根本没有上限"，而不是"没有限流"。不设 limit 的集群应该改看节点级信号：`node_cpu_seconds_total`、节点 load、邻居 Pod 的延迟。
+cAdvisor 有个特性：`container_cpu_cfs_*` 系列指标**只在 CPU 配额非零时暴露**。去掉 limit 的 Pod 这些指标就消失了。看板为空要读成“根本没有上限”，而不是“没有限流”。不设 limit 的集群应该改看节点级信号：`node_cpu_seconds_total`、节点 load、邻居 Pod 的延迟。
 
 ## 4. 内存无法压缩
 
-CPU 可以用配额让它"少用一点"，已分配的内存却收不回来。超过上限，内核就杀掉进程。Kubernetes 文档也明确这个区别：CPU limit 通过限流立即执行，**内存 limit 通过 OOM kill 被动执行** —— 超限不会立刻死，内核检测到内存压力时才动手。
+CPU 可以用配额让它“少用一点”，已分配的内存却收不回来。超过上限，内核就杀掉进程。Kubernetes 文档也明确这个区别：CPU limit 通过限流立即执行，**内存 limit 通过 OOM kill 被动执行** —— 超限不会立刻死，内核检测到内存压力时才动手。
 
 ### 4.1 OOMKilled 与 Exit 137
 
@@ -423,7 +423,7 @@ container_memory_working_set_bytes{container="app"}
 
 Kubernetes 1.37（2026-08-26 发布）中 MemoryQoS 升为 Beta 并**默认启用**。不过它被设计成升级不改变既有工作负载的行为。
 
-- `MemoryQoS` 门控是开的，但 `memoryThrottlingFactor` 默认为 `nil`，因此不写入 `memory.high`。文档的说法是"仅开启门控不会让节点发生任何变化"。
+- `MemoryQoS` 门控是开的，但 `memoryThrottlingFactor` 默认为 `nil`，因此不写入 `memory.high`。文档的说法是“仅开启门控不会让节点发生任何变化”。
 - `memoryReservationPolicy` 默认为 `None`，也不写入 `memory.min`、`memory.low`。
 
 显式开启后的行为如下。
@@ -462,7 +462,7 @@ kubectl patch pod order-api-7d9c9f8b6-2xk4p -n prod \
   -p '{"spec":{"containers":[{"name":"app","resources":{"requests":{"memory":"1536Mi"},"limits":{"memory":"1536Mi"}}}]}}'
 ```
 
-- `spec.containers[].resources` 是"期望值"，`status.containerStatuses[].resources` 是"实际生效值"。
+- `spec.containers[].resources` 是“期望值”，`status.containerStatuses[].resources` 是“实际生效值”。
 - 容器的 `resizePolicy.restartPolicy` 为 `NotRequired` 时只更新 cgroup，为 `RestartContainer` 则重启容器。
 - 1.35 起**允许下调内存 limit**。kubelet 只在当前用量低于新上限时应用，但这个检查是 best-effort。
 - 因资源不足被推迟的 resize 会记录为 `PodResizePending`（`Infeasible`、`Deferred`），按 PriorityClass、QoS 等级、已推迟时长的顺序重试。
@@ -507,7 +507,7 @@ sequenceDiagram
 要读出四点。
 
 - Startup 结束前 Liveness 也不运行，所以缓慢启动不会变成重启。
-- Readiness 失败时 Pod 仍然活着。只是流量被摘掉，Liveness 继续返回 200。这个分离正是"数据库故障变成重启风暴"的防线。
+- Readiness 失败时 Pod 仍然活着。只是流量被摘掉，Liveness 继续返回 200。这个分离正是“数据库故障变成重启风暴”的防线。
 - 端点移除是异步的。Readiness 返回 503 之后仍可能有几秒延迟到达的请求，由应用自己处理或由上游重试吸收。重试设计在 [熔断与重试实战设计](/zh/posts/circuit-breaker-and-retry-design/)，分层超时预算在 [超时与连接池实战设计](/zh/posts/timeout-and-connection-pool-design/)。
 - Liveness 返回 200 时什么都不会发生，这是正常的。重启应该是最后手段。
 
@@ -662,7 +662,7 @@ kubectl get pod -n prod -l app=order-api \
 - [ ] `timeoutSeconds` 不是默认的 1 秒，能扛住 JVM GC 停顿
 - [ ] 若设了 CPU limit，至少是 request 的 4 倍，并且限流比例在看板上
 - [ ] 内存 request = limit，`MaxRAMPercentage` 与线程数、Direct 缓冲都在上限之内
-- [ ] 监控能区分 OOMKilled 和"137 但不是 OOM"的退出
+- [ ] 监控能区分 OOMKilled 和“137 但不是 OOM”的退出
 - [ ] `terminationGracePeriodSeconds` 大于 preStop + 排空 + worker 关闭时间
 - [ ] 用 HPA 时，request 贴合实测 p95
 
