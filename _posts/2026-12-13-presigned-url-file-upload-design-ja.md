@@ -11,10 +11,10 @@ permalink: /ja/posts/presigned-url-file-upload-design/
 ---
 
 <dl class="facts">
-  <div><dt>最大 object</dt><dd>48.8<small>TiB</small></dd></div>
-  <div><dt>パート</dt><dd>5<small>GiB</small></dd></div>
+  <div><dt>最大オブジェクト</dt><dd>48.8<small>TiB</small></dd></div>
+  <div><dt>パートサイズ</dt><dd>5<small>GiB</small></dd></div>
   <div><dt>パート数</dt><dd>10,000</dd></div>
-  <div><dt>URL 期限</dt><dd>7<small>日</small></dd></div>
+  <div><dt>URL期限</dt><dd>7<small>日</small></dd></div>
 </dl>
 
 ## 「アップロードは通るのに、その先が壊れる」
