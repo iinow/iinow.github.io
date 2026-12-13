@@ -19,6 +19,10 @@ layout: tool
   data-too-long="{{ t.too_long | escape }}"
   data-lib-fail="{{ t.lib_fail | escape }}"
   data-save-bad="{{ t.save_bad | escape }}"
+  data-share-fallback="{{ t.share_fallback | escape }}"
+  data-share-bad="{{ t.share_bad | escape }}"
+  data-link-bad="{{ t.link_bad | escape }}"
+  data-link-copied="{{ t.share_copied | escape }}"
   data-l-chars="{{ t.l_chars | escape }}"
   data-l-bytes="{{ t.l_bytes | escape }}"
   data-l-version="{{ t.l_version | escape }}"
@@ -86,6 +90,15 @@ layout: tool
         <button class="tbtn primary" id="qr-copy" type="button" disabled>{{ t.copy_img }}</button>
         <button class="tbtn" id="qr-png" type="button" disabled>{{ t.png }}</button>
         <button class="tbtn" id="qr-svg" type="button" disabled>{{ t.svg }}</button>
+        <button class="tbtn" id="qr-share" type="button" disabled>{{ t.share_btn }}</button>
+      </div>
+      <div class="qr-share">
+        <label for="qr-link">{{ t.share_link_label }}</label>
+        <div class="url-row">
+          <input id="qr-link" type="text" readonly spellcheck="false" autocomplete="off" placeholder="{{ t.share_ph | escape }}">
+          <button class="tbtn ghost" id="qr-link-copy" type="button" data-done="{{ t.share_copied | escape }}" disabled>{{ t.share_copy }}</button>
+        </div>
+        <p class="out-sub">{{ t.share_note }}</p>
       </div>
     </section>
   </div>

@@ -26,9 +26,12 @@
   const copyBtn = $('qr-copy')
   const pngBtn = $('qr-png')
   const svgBtn = $('qr-svg')
+  const linkEl = $('qr-link')
+  const copyLinkBtn = $('qr-link-copy')
+  const shareBtn = $('qr-share')
   const histEl = $('qr-hist')
   const histEmpty = $('qr-hist-empty')
-  const buttons = [copyBtn, pngBtn, svgBtn]
+  const buttons = [copyBtn, pngBtn, svgBtn, shareBtn]
 
   const lib = typeof window.qrcode === 'function' ? window.qrcode : null
   if (lib && lib.stringToBytesFuncs && lib.stringToBytesFuncs['UTF-8']) {
@@ -65,6 +68,45 @@
     emptyEl.textContent = text
     metaEl.textContent = ''
     setActions(false)
+    updateShare()
+  }
+
+  // ── 공유 링크 (?text=…&ec=…&size=…&margin=…&fg=…&bg=…) ──
+  // 기본값과 같은 옵션은 URL 에 넣지 않아 링크를 짧게 유지한다. 복원할 때는 잘못된 값만 조용히 무시한다.
+  const DEF = { ecc: 'M', size: 512, margin: 4, fg: DEFAULT_FG, bg: DEFAULT_BG }
+  const HEX = /^#?[0-9a-f]{6}$/i
+  const normHex = (v) => {
+    if (typeof v !== 'string') return ''
+    const s = v.trim()
+    if (!HEX.test(s)) return ''
+    return (s.charAt(0) === '#' ? s : '#' + s).toLowerCase()
+  }
+  const hasOption = (sel, val) => Array.prototype.some.call(sel.options, (o) => o.value === val)
+
+  function buildShareUrl() {
+    const text = textEl.value
+    if (!text.trim()) return ''
+    const p = new URLSearchParams()
+    p.set('text', text)
+    const ecc = eccEl.value || DEF.ecc
+    if (ecc !== DEF.ecc) p.set('ec', ecc)
+    const size = parseInt(sizeEl.value, 10)
+    if (size && size !== DEF.size) p.set('size', String(size))
+    const margin = parseInt(marginEl.value, 10)
+    if (!isNaN(margin) && margin !== DEF.margin) p.set('margin', String(margin))
+    const fg = normHex(fgEl.value)
+    if (fg && fg !== DEF.fg) p.set('fg', fg)
+    const bg = normHex(bgEl.value)
+    if (bg && bg !== DEF.bg) p.set('bg', bg)
+    return location.origin + location.pathname + '?' + p.toString()
+  }
+
+  function updateShare() {
+    const url = current ? buildShareUrl() : ''
+    if (linkEl.value !== url) linkEl.value = url
+    const on = !!url
+    copyLinkBtn.disabled = !on
+    shareBtn.disabled = !on
   }
 
   // ── 캔버스에 그리기: 모듈 경계가 흐려지지 않도록 픽셀 경계에 맞춰 채운다 ──
@@ -141,6 +183,7 @@
     canvas.hidden = false
     emptyEl.hidden = true
     setActions(true)
+    updateShare()
 
     const n = qr.getModuleCount()
     const total = n + margin * 2
@@ -208,7 +251,7 @@
   const flash = (btn, ok) => {
     const label = btn.dataset.label || btn.textContent
     btn.dataset.label = label
-    btn.textContent = ok ? M.copied || label : label
+    btn.textContent = ok ? btn.dataset.done || M.copied || label : label
     btn.classList.toggle('done', ok)
     setTimeout(() => {
       btn.textContent = label
@@ -281,6 +324,126 @@
     }
   })
 
+  // ── 공유 링크 복사 ──
+  const copyText = async (value) => {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(value)
+      return true
+    }
+    // 클립보드 API 가 없는 환경(http·구형 브라우저): 임시 입력칸으로 복사
+    const tmp = document.createElement('textarea')
+    tmp.value = value
+    tmp.setAttribute('readonly', '')
+    tmp.style.position = 'fixed'
+    tmp.style.top = '-1000px'
+    tmp.style.opacity = '0'
+    document.body.appendChild(tmp)
+    tmp.select()
+    let ok = false
+    try {
+      ok = document.execCommand('copy')
+    } catch (e) {
+      ok = false
+    }
+    tmp.remove()
+    return ok
+  }
+
+  // quiet: 공유 창이 없을 때의 대체 복사처럼, 안내 문구를 호출한 쪽이 직접 띄울 때
+  const copyShareLink = async (quiet) => {
+    const url = buildShareUrl()
+    if (!current || !url) {
+      say(M.empty, 'bad')
+      return false
+    }
+    let ok = false
+    try {
+      ok = await copyText(url)
+    } catch (e) {
+      ok = false
+    }
+    if (!ok) {
+      say(M.linkBad, 'bad')
+      return false
+    }
+    flash(copyLinkBtn, true)
+    if (!quiet) say(M.linkCopied, 'good')
+    return true
+  }
+
+  copyLinkBtn.addEventListener('click', () => {
+    copyShareLink(false)
+  })
+
+  // 링크를 눌렀을 때 전체가 잡혀 바로 복사할 수 있게 한다.
+  linkEl.addEventListener('focus', () => linkEl.select())
+  linkEl.addEventListener('click', () => linkEl.select())
+
+  // ── 모바일 공유 (Web Share API): PNG 이미지와 공유 링크를 OS 공유 창으로 ──
+  shareBtn.addEventListener('click', async () => {
+    if (!current) {
+      say(M.empty, 'bad')
+      return
+    }
+    const url = buildShareUrl()
+    if (!url) {
+      say(M.empty, 'bad')
+      return
+    }
+    if (typeof navigator.share !== 'function') {
+      if (await copyShareLink(true)) say(M.shareFallback, 'good')
+      return
+    }
+
+    let file = null
+    try {
+      const blob = await toBlob()
+      file = new File([blob], 'qr-code.png', { type: 'image/png' })
+    } catch (e) {
+      file = null
+    }
+
+    let withFile = false
+    if (file && typeof navigator.canShare === 'function') {
+      try {
+        withFile = navigator.canShare({ files: [file] })
+      } catch (e) {
+        withFile = false
+      }
+    }
+
+    const tryShare = (data) => {
+      let p
+      try {
+        p = navigator.share(data)
+      } catch (e) {
+        return Promise.resolve(e && e.name === 'AbortError' ? 'abort' : 'fail')
+      }
+      if (!p || typeof p.then !== 'function') return Promise.resolve('ok')
+      return p.then(
+        () => 'ok',
+        (err) => (err && err.name === 'AbortError' ? 'abort' : 'fail')
+      )
+    }
+
+    let result = withFile
+      ? await tryShare({ files: [file], title: document.title, text: url })
+      : await tryShare({ title: document.title, url: url })
+
+    // 파일까지 보내는 공유를 거부하는 앱·브라우저면 링크 공유로 한 번 더 시도한다.
+    if (result === 'fail' && withFile) {
+      result = await tryShare({ title: document.title, url: url })
+    }
+
+    if (result === 'ok') {
+      say('')
+      return
+    }
+    if (result === 'abort') return
+    if (await copyShareLink(true)) say(M.shareFallback, 'good')
+    else say(M.shareBad, 'bad')
+  })
+
   // ── 이력 (localStorage, 최근 10개) ──
   const HKEY = 'iinow:qr:history'
   const HMAX = 10
@@ -348,7 +511,36 @@
     renderHist()
   })
 
+  // ── 공유 링크로 들어왔을 때 복원 (?text=…&ec=…&size=…&margin=…&fg=…&bg=…) ──
+  function applyParams() {
+    let q
+    try {
+      q = new URLSearchParams(location.search)
+    } catch (e) {
+      return false
+    }
+    if (!q.has('text')) return false
+    const text = q.get('text')
+    if (typeof text === 'string' && text !== '') textEl.value = text
+
+    const ec = (q.get('ec') || '').toUpperCase()
+    if (hasOption(eccEl, ec)) eccEl.value = ec
+
+    const size = parseInt(q.get('size'), 10)
+    if (hasOption(sizeEl, String(size))) sizeEl.value = String(size)
+
+    const margin = parseInt(q.get('margin'), 10)
+    if (hasOption(marginEl, String(margin))) marginEl.value = String(margin)
+
+    const fg = normHex(q.get('fg'))
+    if (fg) fgEl.value = fg
+    const bg = normHex(q.get('bg'))
+    if (bg) bgEl.value = bg
+    return true
+  }
+
   // ── 시작 ──
   renderHist()
+  applyParams() // 공유 링크로 들어오면 내용·옵션을 먼저 채운 뒤 한 번에 그린다.
   render()
 })()
