@@ -47,6 +47,10 @@
 .tbtn[hidden] { display: none; }
 .tbtn[disabled] { opacity: 0.5; cursor: default; transform: none; box-shadow: none; }
 .tbtn.done { background: var(--sun); border-color: #1b1e3c; color: #1b1e3c; }
+/* 글자 없이 아이콘만 든 버튼(예: QR 공유). 옆 텍스트 버튼과 높이를 맞춰 한 줄에 고르게 선다. */
+.tbtn.icon-only { padding: 0.525rem; justify-content: center; }
+.tbtn.icon-only .ico { flex: none; width: 1.2em; height: 1.2em; }
+.tbtn.icon-only:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 
 .mono { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; word-break: break-all; }
 .out { display: grid; gap: 0.15rem; padding: 0.7rem 0.85rem; background: var(--paper); border: 1px solid var(--line); border-radius: 0.8rem; min-height: 3rem; }
