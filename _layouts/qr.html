@@ -1,0 +1,132 @@
+---
+layout: tool
+---
+{%- comment -%}
+  QR 코드 생성기 화면. 문구는 _data/qr.yml, 생성·이미지 복사·저장은 /tool-qr.js.
+  엔진은 qrcode-generator 1.4.4(CDN)이고, 한글·일본어·중국어·이모지를 위해 UTF-8 바이트로 넣는다.
+{%- endcomment -%}
+{%- assign lang = page.lang | default: 'ko' -%}
+{%- assign t = site.data.qr[lang] -%}
+{%- assign names = site.data.codec.ui[lang] -%}
+{%- assign base = '' -%}
+{%- if lang != 'ko' -%}{%- assign base = '/' | append: lang -%}{%- endif -%}
+<div class="qr" id="qr-tool"
+  data-copied="{{ t.copied | escape }}"
+  data-empty="{{ t.empty | escape }}"
+  data-clipboard-ok="{{ t.clipboard_ok | escape }}"
+  data-clipboard-bad="{{ t.clipboard_bad | escape }}"
+  data-clipboard-unsupported="{{ t.clipboard_unsupported | escape }}"
+  data-too-long="{{ t.too_long | escape }}"
+  data-lib-fail="{{ t.lib_fail | escape }}"
+  data-save-bad="{{ t.save_bad | escape }}"
+  data-l-chars="{{ t.l_chars | escape }}"
+  data-l-bytes="{{ t.l_bytes | escape }}"
+  data-l-version="{{ t.l_version | escape }}"
+  data-l-modules="{{ t.l_modules | escape }}"
+  data-sample="https://iinow.github.io"
+  data-file="qr-code">
+  <div class="tool-grid">
+    <section class="tcard" aria-labelledby="qr-input-title">
+      <h2 id="qr-input-title"><span class="num">1</span>{{ t.input_title }}</h2>
+      <div class="field">
+        <label for="qr-text">{{ t.input_label }}</label>
+        <textarea id="qr-text" rows="4" spellcheck="false" autocomplete="off" placeholder="{{ t.input_ph | escape }}"></textarea>
+      </div>
+      <div class="btnrow">
+        <button class="tbtn ghost" id="qr-sample" type="button">{{ t.sample }}</button>
+        <button class="tbtn ghost" id="qr-clear" type="button">{{ t.clear }}</button>
+      </div>
+      <p class="out-sub">{{ t.live }}</p>
+
+      <fieldset class="qr-opts">
+        <legend>{{ t.opt_title }}</legend>
+        <div class="field-qr">
+          <label for="qr-size">{{ t.opt_size }}</label>
+          <select id="qr-size">
+            <option value="256">256 × 256 px</option>
+            <option value="512" selected>512 × 512 px</option>
+            <option value="1024">1024 × 1024 px</option>
+          </select>
+        </div>
+        <div class="field-qr">
+          <label for="qr-ecc">{{ t.opt_ecc }}</label>
+          <select id="qr-ecc">
+            <option value="L">{{ t.ecc_l }}</option>
+            <option value="M" selected>{{ t.ecc_m }}</option>
+            <option value="Q">{{ t.ecc_q }}</option>
+            <option value="H">{{ t.ecc_h }}</option>
+          </select>
+        </div>
+        <div class="field-qr">
+          <label for="qr-margin">{{ t.opt_margin }}</label>
+          <select id="qr-margin">
+            <option value="0">{{ t.margin_0 }}</option>
+            <option value="4" selected>{{ t.margin_4 }}</option>
+            <option value="8">{{ t.margin_8 }}</option>
+          </select>
+        </div>
+      </fieldset>
+
+      <div class="qr-colors">
+        <label for="qr-fg">{{ t.opt_fg }}<input id="qr-fg" type="color" value="#1b1e3c"></label>
+        <label for="qr-bg">{{ t.opt_bg }}<input id="qr-bg" type="color" value="#ffffff"></label>
+        <button class="tbtn ghost" id="qr-color-reset" type="button">{{ t.color_reset }}</button>
+      </div>
+    </section>
+
+    <section class="tcard" aria-labelledby="qr-preview-title">
+      <h2 id="qr-preview-title"><span class="num">2</span>{{ t.preview_title }}</h2>
+      <p class="tool-msg" id="qr-msg" role="status" aria-live="polite"></p>
+      <div class="qr-stage">
+        <canvas id="qr-canvas" width="512" height="512" role="img" aria-label="{{ page.title | escape }}" hidden></canvas>
+        <p class="qr-empty" id="qr-empty">{{ t.empty }}</p>
+      </div>
+      <p class="out-sub" id="qr-meta"></p>
+      <div class="btnrow">
+        <button class="tbtn primary" id="qr-copy" type="button" disabled>{{ t.copy_img }}</button>
+        <button class="tbtn" id="qr-png" type="button" disabled>{{ t.png }}</button>
+        <button class="tbtn" id="qr-svg" type="button" disabled>{{ t.svg }}</button>
+      </div>
+    </section>
+  </div>
+
+  <section class="tcard" aria-labelledby="qr-hist-title">
+    <h2 id="qr-hist-title">{{ t.history }}</h2>
+    <ul class="hist-list" id="qr-hist"></ul>
+    <p class="out-sub" id="qr-hist-empty">{{ t.history_empty }}</p>
+    <div class="btnrow">
+      <button class="tbtn ghost" id="qr-hist-clear" type="button">{{ t.history_clear }}</button>
+      <span class="out-sub">{{ t.history_note }}</span>
+    </div>
+  </section>
+
+  <section class="codec-text" aria-labelledby="qr-about-title">
+    <h2 id="qr-about-title">{{ t.about_title }}</h2>
+    {%- for para in t.about %}
+    <p>{{ para | escape }}</p>
+    {%- endfor %}
+  </section>
+
+  <section class="codec-text" aria-labelledby="qr-faq-title">
+    <h2 id="qr-faq-title">{{ t.faq_title }}</h2>
+    {%- for item in t.faq %}
+    <h3>{{ item.q | escape }}</h3>
+    <p>{{ item.a | escape }}</p>
+    {%- endfor %}
+  </section>
+
+  <nav class="codec-text" aria-labelledby="qr-related-title">
+    <h2 id="qr-related-title">{{ t.related }}</h2>
+    <ul class="codec-related">
+      <li><a href="{{ base }}/online/uuid-v7/">{{ site.data.uuid7[lang].nav }}</a></li>
+      <li><a href="{{ base }}/online/tsid/">{{ names.tsid }}</a></li>
+      <li><a href="{{ base }}/online/base64/">{{ site.data.codec.base64[lang].nav }}</a></li>
+      <li><a href="{{ base }}/online/url-encode/">{{ site.data.codec.url[lang].nav }}</a></li>
+      <li><a href="{{ base }}/online/openapi-diff/">{{ names.openapi }}</a></li>
+    </ul>
+  </nav>
+</div>
+
+{%- comment -%} CDN 이 막히면 tool-qr.js 가 안내 문구를 보여 준다. {%- endcomment -%}
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js" defer></script>
+<script src="/tool-qr.js?v={{ site.time | date: '%s' }}" defer></script>
