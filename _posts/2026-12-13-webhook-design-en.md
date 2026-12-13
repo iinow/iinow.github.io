@@ -11,8 +11,7 @@ permalink: /en/posts/webhook-design/
 ---
 
 <dl class="facts">
-  <div><dt>Signature</dt><dd>HMAC-SHA256</dd></div>
-  <div><dt>Signed content</dt><dd>id.timestamp.body</dd></div>
+  <div><dt>Signature</dt><dd class="long">HMAC<small>SHA-256</small></dd></div>
   <div><dt>Tolerance</dt><dd>5<small>min</small></dd></div>
   <div><dt>Retries</dt><dd>3<small>days (Stripe)</small></dd></div>
   <div><dt>Body cap</dt><dd>1<small>MB</small></dd></div>

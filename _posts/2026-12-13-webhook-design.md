@@ -10,8 +10,7 @@ ref: webhook-design
 ---
 
 <dl class="facts">
-  <div><dt>서명</dt><dd>HMAC-SHA256</dd></div>
-  <div><dt>서명 대상</dt><dd>id.timestamp.body</dd></div>
+  <div><dt>서명</dt><dd class="long">HMAC<small>SHA-256</small></dd></div>
   <div><dt>허용 오차</dt><dd>5<small>분</small></dd></div>
   <div><dt>재전송</dt><dd>3<small>일(Stripe)</small></dd></div>
   <div><dt>본문 상한</dt><dd>1<small>MB</small></dd></div>

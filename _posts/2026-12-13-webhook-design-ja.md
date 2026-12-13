@@ -11,8 +11,7 @@ permalink: /ja/posts/webhook-design/
 ---
 
 <dl class="facts">
-  <div><dt>署名</dt><dd>HMAC-SHA256</dd></div>
-  <div><dt>署名対象</dt><dd>id.timestamp.body</dd></div>
+  <div><dt>署名</dt><dd class="long">HMAC<small>SHA-256</small></dd></div>
   <div><dt>許容誤差</dt><dd>5<small>分</small></dd></div>
   <div><dt>再送</dt><dd>3<small>日(Stripe)</small></dd></div>
   <div><dt>本文上限</dt><dd>1<small>MB</small></dd></div>

@@ -11,8 +11,7 @@ permalink: /zh/posts/webhook-design/
 ---
 
 <dl class="facts">
-  <div><dt>签名</dt><dd>HMAC-SHA256</dd></div>
-  <div><dt>签名内容</dt><dd>id.timestamp.body</dd></div>
+  <div><dt>签名</dt><dd class="long">HMAC<small>SHA-256</small></dd></div>
   <div><dt>容忍窗口</dt><dd>5<small>分钟</small></dd></div>
   <div><dt>重试</dt><dd>3<small>天(Stripe)</small></dd></div>
   <div><dt>请求体上限</dt><dd>1<small>MB</small></dd></div>
