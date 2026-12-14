@@ -239,14 +239,12 @@ class MvcConfig implements WebMvcConfigurer {
 
 ```mermaid
 flowchart TB
-  Q["검증 대상"] --> B1["@Valid 커맨드 객체<br/>@RequestBody · @ModelAttribute"]
-  Q --> B2["파라미터 제약<br/>@RequestParam · @PathVariable"]
-  B1 --> X1["MethodArgumentNotValidException<br/>BindingResult"]
-  B2 --> X2["HandlerMethodValidationException<br/>ParameterValidationResult"]
-  X1 --> H1["handleMethodArgumentNotValid 오버라이드"]
-  X2 --> H2["handleHandlerMethodValidationException 오버라이드"]
-  H1 --> E["errors 확장 배열"]
-  H2 --> E
+  Q["검증 대상"] --> B1["@Valid 커맨드 객체"]
+  Q --> B2["파라미터 제약"]
+  B1 --> X1["MethodArgumentNotValid<br/>Exception"]
+  B2 --> X2["HandlerMethodValidation<br/>Exception"]
+  X1 -->|"오버라이드"| E["errors 확장 배열"]
+  X2 -->|"오버라이드"| E
 ```
 
 ### 4.3 두 핸들러를 모두 오버라이드한다
@@ -321,9 +319,9 @@ flowchart TB
   C["클라이언트 요청"] --> F["서블릿 필터 체인<br/>Security 포함"]
   F -->|"필터에서 예외"| EP["EntryPoint · AccessDeniedHandler"]
   F -->|"통과"| D["DispatcherServlet"]
-  D -->|"핸들러 예외"| R["ExceptionHandlerExceptionResolver"]
+  D -->|"핸들러 예외"| R["ExceptionHandler<br/>ExceptionResolver"]
   R --> A["@RestControllerAdvice"]
-  R --> B["ResponseEntityExceptionHandler 기본 처리"]
+  R --> B["베이스 클래스<br/>기본 처리"]
   A --> P["ProblemDetail"]
   B --> P
   EP -->|"위임"| R
