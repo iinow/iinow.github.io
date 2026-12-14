@@ -240,14 +240,12 @@ Mixing in the older class-level `@Validated` makes things worse. Validation then
 
 ```mermaid
 flowchart TB
-  Q["What is being validated"] --> B1["@Valid command object<br/>@RequestBody · @ModelAttribute"]
-  Q --> B2["Parameter constraints<br/>@RequestParam · @PathVariable"]
-  B1 --> X1["MethodArgumentNotValidException<br/>BindingResult"]
-  B2 --> X2["HandlerMethodValidationException<br/>ParameterValidationResult"]
-  X1 --> H1["Override handleMethodArgumentNotValid"]
-  X2 --> H2["Override handleHandlerMethodValidationException"]
-  H1 --> E["errors extension array"]
-  H2 --> E
+  Q["What is being validated"] --> B1["@Valid command object"]
+  Q --> B2["Parameter constraints"]
+  B1 --> X1["MethodArgumentNotValid<br/>Exception"]
+  B2 --> X2["HandlerMethodValidation<br/>Exception"]
+  X1 -->|"override"| E["errors extension array"]
+  X2 -->|"override"| E
 ```
 
 ### 4.3 Override both handlers
@@ -322,9 +320,9 @@ flowchart TB
   C["Client request"] --> F["Servlet filter chain<br/>including Security"]
   F -->|"exception in a filter"| EP["EntryPoint · AccessDeniedHandler"]
   F -->|"passes"| D["DispatcherServlet"]
-  D -->|"handler exception"| R["ExceptionHandlerExceptionResolver"]
+  D -->|"handler exception"| R["ExceptionHandler<br/>ExceptionResolver"]
   R --> A["@RestControllerAdvice"]
-  R --> B["ResponseEntityExceptionHandler defaults"]
+  R --> B["Base class<br/>default handling"]
   A --> P["ProblemDetail"]
   B --> P
   EP -->|"delegates"| R

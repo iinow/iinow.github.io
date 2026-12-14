@@ -240,14 +240,12 @@ class MvcConfig implements WebMvcConfigurer {
 
 ```mermaid
 flowchart TB
-  Q["校验对象"] --> B1["@Valid 命令对象<br/>@RequestBody · @ModelAttribute"]
-  Q --> B2["参数约束<br/>@RequestParam · @PathVariable"]
-  B1 --> X1["MethodArgumentNotValidException<br/>BindingResult"]
-  B2 --> X2["HandlerMethodValidationException<br/>ParameterValidationResult"]
-  X1 --> H1["重写 handleMethodArgumentNotValid"]
-  X2 --> H2["重写 handleHandlerMethodValidationException"]
-  H1 --> E["errors 扩展数组"]
-  H2 --> E
+  Q["校验对象"] --> B1["@Valid 命令对象"]
+  Q --> B2["参数约束"]
+  B1 --> X1["MethodArgumentNotValid<br/>Exception"]
+  B2 --> X2["HandlerMethodValidation<br/>Exception"]
+  X1 -->|"重写"| E["errors 扩展数组"]
+  X2 -->|"重写"| E
 ```
 
 ### 4.3 两个处理器都要重写
@@ -322,9 +320,9 @@ flowchart TB
   C["客户端请求"] --> F["Servlet 过滤器链<br/>含 Security"]
   F -->|"过滤器内异常"| EP["EntryPoint · AccessDeniedHandler"]
   F -->|"通过"| D["DispatcherServlet"]
-  D -->|"处理器异常"| R["ExceptionHandlerExceptionResolver"]
+  D -->|"处理器异常"| R["ExceptionHandler<br/>ExceptionResolver"]
   R --> A["@RestControllerAdvice"]
-  R --> B["ResponseEntityExceptionHandler 默认处理"]
+  R --> B["基类<br/>默认处理"]
   A --> P["ProblemDetail"]
   B --> P
   EP -->|"委托"| R

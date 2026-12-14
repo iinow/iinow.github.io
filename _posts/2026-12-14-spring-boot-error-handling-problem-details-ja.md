@@ -240,14 +240,12 @@ class MvcConfig implements WebMvcConfigurer {
 
 ```mermaid
 flowchart TB
-  Q["検証の対象"] --> B1["@Validのコマンドオブジェクト<br/>@RequestBody・@ModelAttribute"]
-  Q --> B2["パラメータの制約<br/>@RequestParam・@PathVariable"]
-  B1 --> X1["MethodArgumentNotValidException<br/>BindingResult"]
-  B2 --> X2["HandlerMethodValidationException<br/>ParameterValidationResult"]
-  X1 --> H1["handleMethodArgumentNotValidを上書き"]
-  X2 --> H2["handleHandlerMethodValidationExceptionを上書き"]
-  H1 --> E["errors拡張配列"]
-  H2 --> E
+  Q["検証の対象"] --> B1["@Validのコマンドオブジェクト"]
+  Q --> B2["パラメータの制約"]
+  B1 --> X1["MethodArgumentNotValid<br/>Exception"]
+  B2 --> X2["HandlerMethodValidation<br/>Exception"]
+  X1 -->|"上書き"| E["errors拡張配列"]
+  X2 -->|"上書き"| E
 ```
 
 ### 4.3 両方のハンドラを上書きする
@@ -322,9 +320,9 @@ flowchart TB
   C["クライアントの要求"] --> F["サーブレットフィルタチェーン<br/>Securityを含む"]
   F -->|"フィルタで例外"| EP["EntryPoint・AccessDeniedHandler"]
   F -->|"通過"| D["DispatcherServlet"]
-  D -->|"ハンドラの例外"| R["ExceptionHandlerExceptionResolver"]
+  D -->|"ハンドラの例外"| R["ExceptionHandler<br/>ExceptionResolver"]
   R --> A["@RestControllerAdvice"]
-  R --> B["ResponseEntityExceptionHandlerの既定処理"]
+  R --> B["基底クラスの<br/>既定処理"]
   A --> P["ProblemDetail"]
   B --> P
   EP -->|"委譲"| R
