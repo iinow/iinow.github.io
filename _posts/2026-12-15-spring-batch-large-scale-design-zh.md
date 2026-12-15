@@ -74,11 +74,11 @@ implementation 'org.springframework.boot:spring-boot-starter-batch-jdbc'
 flowchart TB
   A["spring-boot-starter-batch"] --> B{"元数据要落库吗"}
   B -->|"否——一次性或测试"| C["ResourcelessJobRepository<br/>无重启、无重复判定"]
-  B -->|"是——生产"| D["spring-boot-starter-batch-jdbc"]
+  B -->|"是——生产"| D["spring-boot-starter-<br/>batch-jdbc"]
   D --> E{"自动配置还是显式配置"}
   E -->|"自动配置"| F["spring.batch.jdbc.* 属性<br/>自动创建 BATCH_* 表"]
   E -->|"显式配置"| G["@EnableBatchProcessing<br/>+ @EnableJdbcJobRepository"]
-  G --> H["也可继承 JdbcDefaultBatchConfiguration"]
+  G --> H["也可继承<br/>JdbcDefaultBatch<br/>Configuration"]
 ```
 
 ### 1.2 配置方式：`@EnableBatchProcessing` 只负责“公共”部分
@@ -437,8 +437,8 @@ flowchart TB
   A["大规模 Step"] --> B{"处理是瓶颈吗"}
   B -->|"是"| C["taskExecutor<br/>6.0 起只并行处理"]
   B -->|"不是"| D{"写入是瓶颈吗"}
-  D -->|"是"| E["本地分块<br/>ChunkTaskExecutorItemWriter"]
-  D -->|"读写都要，且需重启"| F["分区<br/>TaskExecutorPartitionHandler"]
+  D -->|"是"| E["本地分块<br/>ChunkTaskExecutor<br/>ItemWriter"]
+  D -->|"读写都要，且需重启"| F["分区<br/>TaskExecutorPartition<br/>Handler"]
   C --> G["Reader 与 Writer 在主线程<br/>保留 saveState"]
   E --> H["事务与 Skip 由<br/>ChunkProcessor 负责"]
   F --> I["每个分区一个 StepExecution<br/>saveState=true 可重启"]

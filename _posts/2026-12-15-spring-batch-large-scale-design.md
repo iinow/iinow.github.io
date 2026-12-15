@@ -73,11 +73,11 @@ Boot 4.0부터 `spring-boot-starter-batch`만 넣으면 **`ResourcelessJobReposi
 flowchart TB
   A["spring-boot-starter-batch"] --> B{"배치 메타데이터를 DB에 남기는가"}
   B -->|"아니오 — 단발성·테스트"| C["ResourcelessJobRepository<br/>재시작·중복 판정 없음"]
-  B -->|"예 — 운영"| D["spring-boot-starter-batch-jdbc"]
+  B -->|"예 — 운영"| D["spring-boot-starter-<br/>batch-jdbc"]
   D --> E{"자동구성인가 직접 구성인가"}
   E -->|"자동구성"| F["spring.batch.jdbc.* 프로퍼티<br/>BATCH_* 테이블 자동 생성"]
   E -->|"직접 구성"| G["@EnableBatchProcessing<br/>+ @EnableJdbcJobRepository"]
-  G --> H["JdbcDefaultBatchConfiguration 상속도 가능"]
+  G --> H["JdbcDefaultBatch<br/>Configuration 상속"]
 ```
 
 ### 1.2 설정 방식: `@EnableBatchProcessing`은 이제 “공통”만 담당한다
@@ -438,8 +438,8 @@ flowchart TB
   A["대용량 Step"] --> B{"병목이 처리(가공)인가"}
   B -->|"예"| C["taskExecutor<br/>6.0부터 처리만 병렬"]
   B -->|"아니오"| D{"쓰기가 병목인가"}
-  D -->|"예"| E["로컬 청킹<br/>ChunkTaskExecutorItemWriter"]
-  D -->|"읽기·쓰기 모두, 재시작 필요"| F["파티셔닝<br/>TaskExecutorPartitionHandler"]
+  D -->|"예"| E["로컬 청킹<br/>ChunkTaskExecutor<br/>ItemWriter"]
+  D -->|"읽기·쓰기 모두, 재시작 필요"| F["파티셔닝<br/>TaskExecutorPartition<br/>Handler"]
   C --> G["Reader·Writer는 메인 스레드<br/>saveState 유지"]
   E --> H["트랜잭션·Skip은<br/>ChunkProcessor 책임"]
   F --> I["파티션별 StepExecution<br/>saveState=true 재시작 가능"]

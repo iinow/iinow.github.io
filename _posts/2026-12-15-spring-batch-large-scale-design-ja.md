@@ -74,11 +74,11 @@ Boot 4.0からは `spring-boot-starter-batch` だけ入れると**`ResourcelessJ
 flowchart TB
   A["spring-boot-starter-batch"] --> B{"メタデータをDBに残すか"}
   B -->|"いいえ — 単発・テスト"| C["ResourcelessJobRepository<br/>再起動・重複判定なし"]
-  B -->|"はい — 運用"| D["spring-boot-starter-batch-jdbc"]
+  B -->|"はい — 運用"| D["spring-boot-starter-<br/>batch-jdbc"]
   D --> E{"自動構成か明示構成か"}
   E -->|"自動構成"| F["spring.batch.jdbc.* プロパティ<br/>BATCH_* テーブルを自動生成"]
   E -->|"明示構成"| G["@EnableBatchProcessing<br/>+ @EnableJdbcJobRepository"]
-  G --> H["JdbcDefaultBatchConfiguration 継承も可"]
+  G --> H["JdbcDefaultBatch<br/>Configuration 継承も可"]
 ```
 
 ### 1.2 設定：`@EnableBatchProcessing` は「共通」だけを担う
@@ -437,11 +437,11 @@ flowchart TB
   A["大規模Step"] --> B{"処理（加工）がボトルネックか"}
   B -->|"はい"| C["taskExecutor<br/>6.0から処理だけ並列"]
   B -->|"いいえ"| D{"書き込みがボトルネックか"}
-  D -->|"はい"| E["ローカルチャンキング<br/>ChunkTaskExecutorItemWriter"]
-  D -->|"読み書き両方、再起動が必要"| F["パーティショニング<br/>TaskExecutorPartitionHandler"]
+  D -->|"はい"| E["ローカルチャンキング<br/>ChunkTaskExecutor<br/>ItemWriter"]
+  D -->|"読み書き両方、再起動が必要"| F["パーティショニング<br/>TaskExecutorPartition<br/>Handler"]
   C --> G["Reader・Writerはメインスレッド<br/>saveState維持"]
   E --> H["トランザクション・Skipは<br/>ChunkProcessorの責任"]
-  F --> I["パーティション別StepExecution<br/>saveState=trueで再起動可"]
+  F --> I["パーティション別<br/>StepExecution<br/>saveState=trueで再起動可"]
 ```
 
 ### 5.4 どれを選ぶか

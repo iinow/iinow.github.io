@@ -74,11 +74,11 @@ What that means in production matters more than the dependency list.
 flowchart TB
   A["spring-boot-starter-batch"] --> B{"Store batch metadata in a DB"}
   B -->|"No — one-shot or tests"| C["ResourcelessJobRepository<br/>no restart, no duplicate check"]
-  B -->|"Yes — production"| D["spring-boot-starter-batch-jdbc"]
+  B -->|"Yes — production"| D["spring-boot-starter-<br/>batch-jdbc"]
   D --> E{"Auto-config or explicit config"}
   E -->|"Auto-config"| F["spring.batch.jdbc.* properties<br/>BATCH_* tables created"]
   E -->|"Explicit"| G["@EnableBatchProcessing<br/>+ @EnableJdbcJobRepository"]
-  G --> H["Or extend JdbcDefaultBatchConfiguration"]
+  G --> H["Or extend<br/>JdbcDefaultBatch<br/>Configuration"]
 ```
 
 ### 1.2 Configuration: `@EnableBatchProcessing` now covers only the common part
@@ -437,8 +437,8 @@ flowchart TB
   A["Large step"] --> B{"Processing is the bottleneck"}
   B -->|"Yes"| C["taskExecutor<br/>processing only since 6.0"]
   B -->|"No"| D{"Writing is the bottleneck"}
-  D -->|"Yes"| E["Local chunking<br/>ChunkTaskExecutorItemWriter"]
-  D -->|"Read and write, restart needed"| F["Partitioning<br/>TaskExecutorPartitionHandler"]
+  D -->|"Yes"| E["Local chunking<br/>ChunkTaskExecutor<br/>ItemWriter"]
+  D -->|"Read and write, restart needed"| F["Partitioning<br/>TaskExecutorPartition<br/>Handler"]
   C --> G["Reader and writer on the main thread<br/>saveState preserved"]
   E --> H["Transaction and skip are<br/>the ChunkProcessor's job"]
   F --> I["StepExecution per partition<br/>saveState=true, restartable"]
