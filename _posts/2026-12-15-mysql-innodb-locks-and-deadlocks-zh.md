@@ -97,16 +97,11 @@ Insert Intention Lock 是 `INSERT` 在写入之前取的一种 Gap Lock。它的
 
 ```mermaid
 flowchart TB
-  IDX["索引记录 10 · 11 · 13 · 20"] --> NK["Next-Key Lock<br/>记录 + 前面的间隙"]
-  NK --> I1["(-∞, 10]"]
-  NK --> I2["(10, 11]"]
-  NK --> I3["(11, 13]"]
-  NK --> I4["(13, 20]"]
-  NK --> I5["(20, +∞)<br/>supremum"]
+  IDX["索引记录 10 · 11 · 13 · 20"] --> NK["Next-Key Lock<br/>记录 + 前面的间隙<br/>(-∞, 10] (10, 11]<br/>(11, 13] (13, 20]<br/>(20, +∞) supremum"]
   IDX --> II["Insert Intention Lock<br/>仅插入前的间隙"]
   II --> J1["在 4 与 7 之间插入 5"]
   II --> J2["与同间隙插入 6<br/>互不阻塞"]
-  GAP["同一间隙上的 Gap Lock"] --> J3["存在时 Insert Intention 要等"]
+  GAP["同一间隙上已有 Gap Lock"] --> J3["Insert Intention 要等"]
   J1 --> J3
 ```
 

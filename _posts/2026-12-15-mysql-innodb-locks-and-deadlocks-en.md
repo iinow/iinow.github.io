@@ -97,16 +97,11 @@ Conversely, if the gap already holds a gap lock (or a next-key lock), the insert
 
 ```mermaid
 flowchart TB
-  IDX["index records 10 · 11 · 13 · 20"] --> NK["Next-Key Lock<br/>record + preceding gap"]
-  NK --> I1["(-∞, 10]"]
-  NK --> I2["(10, 11]"]
-  NK --> I3["(11, 13]"]
-  NK --> I4["(13, 20]"]
-  NK --> I5["(20, +∞)<br/>supremum"]
+  IDX["index records 10 · 11 · 13 · 20"] --> NK["Next-Key Lock<br/>record + preceding gap<br/>(-∞, 10] (10, 11]<br/>(11, 13] (13, 20]<br/>(20, +∞) supremum"]
   IDX --> II["Insert Intention Lock<br/>gap only, just before insert"]
   II --> J1["insert 5 between 4 and 7"]
   II --> J2["insert 6 in the same gap<br/>does not block it"]
-  GAP["gap lock on the same gap"] --> J3["then insert intention waits"]
+  GAP["gap lock already on that gap"] --> J3["insert intention waits"]
   J1 --> J3
 ```
 
