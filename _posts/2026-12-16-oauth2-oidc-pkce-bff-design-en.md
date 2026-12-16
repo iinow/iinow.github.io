@@ -60,7 +60,7 @@ As of December 2026 the current draft is `draft-ietf-oauth-v2-1-18`. It folds ac
 
 ### 1.1 Why Implicit is gone: the token cannot be hidden
 
-Implicit puts the access token in the `#` fragment of the redirect response. The fragment never reaches the server, which looks safe, but inside the browser it is fully exposed. It lands in history, any script that reads `window.location` sees it, and it leaks through Referer, extensions, and screen recordings. If your design requires browser JavaScript to read the access token, change the design (section 4, BFF) rather than the flow.
+Implicit puts the access token in the `#` fragment of the redirect response. The fragment never reaches the server, which looks safe, but inside the browser it is fully exposed. It lands in history, any script that reads `window.location` sees it, and it leaks through extensions, screen recordings, and browser sync. If your design requires browser JavaScript to read the access token, change the design (section 4, BFF) rather than the flow.
 
 Today you use **Authorization Code + PKCE**. A code works once, and a code alone is not a token.
 

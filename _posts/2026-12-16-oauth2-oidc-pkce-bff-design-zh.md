@@ -60,7 +60,7 @@ permalink: /zh/posts/oauth2-oidc-pkce-bff-design/
 
 ### 1.1 Implicit 消失的原因：令牌藏不住
 
-Implicit 把访问令牌放在重定向响应的 `#` 片段里。片段不会发给服务器，看起来安全，但在浏览器内部是完全暴露的：留在历史记录里，任何读取 `window.location` 的脚本都能看到，还会通过 Referer、扩展和录屏泄露。如果结构上必须由浏览器 JavaScript 读取访问令牌，那么该改的是结构（第 4 章的 BFF），而不是流程。
+Implicit 把访问令牌放在重定向响应的 `#` 片段里。片段不会发给服务器，看起来安全，但在浏览器内部是完全暴露的：留在历史记录里，任何读取 `window.location` 的脚本都能看到，还会通过浏览器扩展、录屏和同步记录泄露。如果结构上必须由浏览器 JavaScript 读取访问令牌，那么该改的是结构（第 4 章的 BFF），而不是流程。
 
 现在改用 **Authorization Code + PKCE**。授权码只能用一次，而且只有授权码换不到令牌。
 
