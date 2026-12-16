@@ -125,7 +125,7 @@ flowchart TD
   B -->|"不在"| D{"dynamic 设置"}
   D -->|"true · runtime"| E["自动添加映射<br/>字符串变成 text + .keyword<br/>ignore_above 256"]
   D -->|"false"| F["丢弃字段并记录到 _ignored"]
-  D -->|"strict"| G["拒绝文档<br/>strict_dynamic_mapping_exception"]
+  D -->|"strict"| G["拒绝文档<br/>strict_dynamic_mapping_<br/>exception"]
   E --> H["超过256字符的值不在 .keyword<br/>精确匹配 · 排序 · 聚合都拿不到"]
 ```
 

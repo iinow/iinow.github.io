@@ -122,7 +122,7 @@ flowchart TD
   B -->|"없음"| D{"dynamic 설정"}
   D -->|"true · runtime"| E["매핑 자동 추가<br/>문자열이면 text + .keyword<br/>ignore_above 256"]
   D -->|"false"| F["필드는 버리고 _ignored에 기록"]
-  D -->|"strict"| G["문서 거부<br/>strict_dynamic_mapping_exception"]
+  D -->|"strict"| G["문서 거부<br/>strict_dynamic_mapping_<br/>exception"]
   E --> H["256자 초과 값은 .keyword에 없음<br/>정확 일치 · 정렬 · 집계에서 빠짐"]
 ```
 

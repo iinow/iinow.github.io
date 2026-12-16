@@ -125,7 +125,7 @@ flowchart TD
   B -->|"なし"| D{"dynamic 設定"}
   D -->|"true · runtime"| E["マッピングを自動追加<br/>文字列は text + .keyword<br/>ignore_above 256"]
   D -->|"false"| F["フィールドを捨てて _ignored に記録"]
-  D -->|"strict"| G["文書を拒否<br/>strict_dynamic_mapping_exception"]
+  D -->|"strict"| G["文書を拒否<br/>strict_dynamic_mapping_<br/>exception"]
   E --> H["256文字超は .keyword に無い<br/>完全一致 · ソート · 集計から外れる"]
 ```
 

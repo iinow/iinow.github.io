@@ -125,7 +125,7 @@ flowchart TD
   B -->|"no"| D{"dynamic setting"}
   D -->|"true · runtime"| E["Mapping added automatically<br/>string becomes text + .keyword<br/>ignore_above 256"]
   D -->|"false"| F["Field dropped and recorded in _ignored"]
-  D -->|"strict"| G["Document rejected<br/>strict_dynamic_mapping_exception"]
+  D -->|"strict"| G["Document rejected<br/>strict_dynamic_mapping_<br/>exception"]
   E --> H["Values over 256 chars missing from .keyword<br/>gone from exact match, sort, aggregation"]
 ```
 
