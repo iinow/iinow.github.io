@@ -371,7 +371,7 @@ flowchart TD
 どの道具を選んでも安全な構造は同じです。**トリガーは何度も届く（at-least-once）** と仮定し、実行そのものを冪等にします。
 
 ```mermaid
-flowchart LR
+flowchart TD
   T["トリガー<br/>@Scheduled + ShedLock または CronJob"] --> R["実行記録<br/>job_run(job_name, scheduled_for) UNIQUE"]
   R -->|"INSERT 成功"| B["実際の処理<br/>Spring Batch 6 · 冪等処理"]
   R -->|"すでに存在"| S["スキップ · 記録だけ残す"]

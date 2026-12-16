@@ -371,7 +371,7 @@ flowchart TD
 无论选哪种工具，安全的形态都一样：假设 **触发器会多次到达（at-least-once）**，把执行本身做成幂等。
 
 ```mermaid
-flowchart LR
+flowchart TD
   T["触发器<br/>@Scheduled + ShedLock 或 CronJob"] --> R["执行记录<br/>job_run(job_name, scheduled_for) UNIQUE"]
   R -->|"INSERT 成功"| B["实际工作<br/>Spring Batch 6 · 幂等处理"]
   R -->|"已存在"| S["跳过 · 只留记录"]

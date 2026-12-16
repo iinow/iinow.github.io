@@ -371,7 +371,7 @@ flowchart TD
 Whatever tool you pick, the safe shape is the same. Assume **triggers can arrive more than once (at-least-once)** and make the execution itself idempotent.
 
 ```mermaid
-flowchart LR
+flowchart TD
   T["Trigger<br/>@Scheduled + ShedLock or CronJob"] --> R["Execution record<br/>job_run(job_name, scheduled_for) UNIQUE"]
   R -->|"INSERT succeeds"| B["Actual work<br/>Spring Batch 6 · idempotent processing"]
   R -->|"already exists"| S["Skip · record only"]

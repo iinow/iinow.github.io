@@ -370,7 +370,7 @@ flowchart TD
 어떤 도구를 골라도 안전한 구조는 같습니다. **트리거는 여러 번 올 수 있다(at-least-once)**고 가정하고, 실행 자체를 멱등하게 만듭니다.
 
 ```mermaid
-flowchart LR
+flowchart TD
   T["트리거<br/>@Scheduled + ShedLock 또는 CronJob"] --> R["실행 기록<br/>job_run(job_name, scheduled_for) UNIQUE"]
   R -->|"INSERT 성공"| B["실제 작업<br/>Spring Batch 6 · 멱등 처리"]
   R -->|"이미 존재"| S["건너뜀 · 기록만 남김"]
