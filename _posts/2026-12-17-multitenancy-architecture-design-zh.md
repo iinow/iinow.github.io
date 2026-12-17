@@ -29,7 +29,7 @@ permalink: /zh/posts/multitenancy-architecture-design/
 
 多租户不是“在表里加一列 `tenant_id`”就结束了。**同一个事实（这次请求属于哪个租户）被多个层用不同方式记住，而每一层泄漏的方式都不一样。** 本文先按真实成本比较三种数据隔离模型，再讲如何把 PostgreSQL RLS 作为第二道防线正确建立起来、Hibernate 7 与 Spring Boot 4 中的实现，最后是数据库之外（缓存、锁、限流、文件、日志）的隔离。
 
-索引部分见[PostgreSQL 索引实战设计](/zh/posts/postgresql-index-design/)，表结构变更见[零停机 schema 迁移](/zh/posts/zero-downtime-schema-migration/)，缓存见[Redis 缓存实战设计](/zh/posts/redis-cache-design/)，连接池见[超时与连接池实战设计](/zh/posts/timeout-and-connection-pool-design/)。
+索引部分见[PostgreSQL 索引实战设计](/zh/posts/postgresql-index-design/)，表结构变更见[零停机 schema 迁移](/zh/posts/zero-downtime-schema-migration/)，缓存见[Redis 缓存实战设计](/zh/posts/redis-cache-design/)，连接池见[超时与连接池实战设计](/zh/posts/timeout-and-connection-pool-design/)，实体加载方式见[JPA N+1 与抓取策略实战设计](/zh/posts/jpa-n-plus-one-and-fetch-strategy/)。
 
 ## 1. 三种数据隔离模型 —— 数据库 / schema / 共享表
 

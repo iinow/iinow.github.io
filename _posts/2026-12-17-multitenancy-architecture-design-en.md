@@ -29,7 +29,7 @@ Tracing it, the leak was not in one place.
 
 Multi-tenancy does not end at "we added a `tenant_id` column." **The same fact — which tenant is this request — is remembered by several layers in different ways, and each layer leaks differently.** This post compares the three data isolation models by their real costs, then covers making PostgreSQL RLS a proper second line of defense, the Hibernate 7 and Spring Boot 4 implementation, and isolation beyond the database: cache, locks, rate limits, files, and logs.
 
-For the index side see [PostgreSQL index design in practice](/en/posts/postgresql-index-design/); for schema changes, [Zero-downtime schema migration](/en/posts/zero-downtime-schema-migration/); for caching, [Redis cache design in practice](/en/posts/redis-cache-design/); for pools, [Timeouts and connection pools](/en/posts/timeout-and-connection-pool-design/).
+For the index side see [PostgreSQL index design in practice](/en/posts/postgresql-index-design/); for schema changes, [Zero-downtime schema migration](/en/posts/zero-downtime-schema-migration/); for caching, [Redis cache design in practice](/en/posts/redis-cache-design/); for pools, [Timeouts and connection pools](/en/posts/timeout-and-connection-pool-design/); for how entities are fetched, [JPA N+1 and fetch strategies](/en/posts/jpa-n-plus-one-and-fetch-strategy/).
 
 ## 1. Three data isolation models — silo, bridge, pool
 

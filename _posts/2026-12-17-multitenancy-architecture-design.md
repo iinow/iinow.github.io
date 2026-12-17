@@ -28,7 +28,7 @@ SaaS를 운영하다 보면 한 번쯤 듣는 제보입니다. 모든 테이블�
 
 멀티테넌시는 “테이블에 `tenant_id` 컬럼을 넣었다”로 끝나지 않습니다. **같은 사실(지금 요청은 어느 테넌트인가)을 여러 계층이 각자 다른 방식으로 기억하고, 각 계층마다 다른 방식으로 샙니다.** 이 글은 세 가지 데이터 격리 모델의 실제 비용을 비교하고, PostgreSQL RLS를 두 번째 방어선으로 제대로 세우는 법, Hibernate 7과 Spring Boot 4에서의 구현, 그리고 DB 밖(캐시·락·레이트리밋·파일·로그)의 격리까지 순서대로 정리합니다.
 
-인덱스 설계는 [PostgreSQL 인덱스 실무 설계](/posts/postgresql-index-design/), 스키마 변경은 [무중단 스키마 마이그레이션](/posts/zero-downtime-schema-migration/), 캐시는 [Redis 캐시 실무 설계](/posts/redis-cache-design/), 커넥션 풀은 [타임아웃과 커넥션 풀 실무 설계](/posts/timeout-and-connection-pool-design/)와 함께 보면 이어집니다.
+인덱스 설계는 [PostgreSQL 인덱스 실무 설계](/posts/postgresql-index-design/), 스키마 변경은 [무중단 스키마 마이그레이션](/posts/zero-downtime-schema-migration/), 캐시는 [Redis 캐시 실무 설계](/posts/redis-cache-design/), 커넥션 풀은 [타임아웃과 커넥션 풀 실무 설계](/posts/timeout-and-connection-pool-design/), 엔티티 조회 방식은 [JPA N+1 문제와 페치 전략 실무 설계](/posts/jpa-n-plus-one-and-fetch-strategy/)와 함께 보면 이어집니다.
 
 ## 1. 데이터 격리 모델 — Silo / Bridge / Pool
 

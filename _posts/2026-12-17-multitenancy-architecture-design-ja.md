@@ -29,7 +29,7 @@ SaaSを運用していると、一度は聞く報告です。すべてのテー�
 
 マルチテナンシーは「テーブルに `tenant_id` 列を足した」では終わりません。**同じ事実（このリクエストはどのテナントか）を複数の層がそれぞれ別の方法で覚えており、層ごとに別の仕方で漏れます。** この記事では、3つのデータ分離モデルを実際の費用で比較し、PostgreSQL RLSを第2の防衛線として正しく張る方法、Hibernate 7とSpring Boot 4での実装、そしてDBの外（キャッシュ・ロック・レート制限・ファイル・ログ）の分離まで順に整理します。
 
-インデックスの設計は[PostgreSQLインデックス実務設計](/ja/posts/postgresql-index-design/)、スキーマ変更は[無停止スキーママイグレーション](/ja/posts/zero-downtime-schema-migration/)、キャッシュは[Redisキャッシュ実務設計](/ja/posts/redis-cache-design/)、コネクションプールは[タイムアウトとコネクションプール実務設計](/ja/posts/timeout-and-connection-pool-design/)と合わせて読むとつながります。
+インデックスの設計は[PostgreSQLインデックス実務設計](/ja/posts/postgresql-index-design/)、スキーマ変更は[無停止スキーママイグレーション](/ja/posts/zero-downtime-schema-migration/)、キャッシュは[Redisキャッシュ実務設計](/ja/posts/redis-cache-design/)、コネクションプールは[タイムアウトとコネクションプール実務設計](/ja/posts/timeout-and-connection-pool-design/)、エンティティの取得方法は[JPA N+1とフェッチ戦略実務設計](/ja/posts/jpa-n-plus-one-and-fetch-strategy/)と合わせて読むとつながります。
 
 ## 1. データ分離モデル — サイロ / ブリッジ / プール
 
