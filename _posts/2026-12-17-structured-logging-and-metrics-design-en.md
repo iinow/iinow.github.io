@@ -212,11 +212,11 @@ Framework logs and third-party client logs are territory you cannot fully rewrit
 | Target | Pattern example | Treatment |
 |---|---|---|
 | JWT / Bearer token | `Bearer\s+[A-Za-z0-9._-]{20,}`, `eyJ[A-Za-z0-9._-]{10,}` | Keep the first eight characters, mask the rest |
-| Authorization / API key header | `(?i)(authorization\|x-api-key)\s*[:=]\s*\S+` | Mask the whole value |
+| Authorization / API key header | `(?i)authorization\s*[:=]\s*\S+` / `(?i)x-api-key\s*[:=]\s*\S+` | Mask the whole value |
 | URL credentials | `://[^:/\s]+:[^@/\s]+@` | Mask the password segment |
 | Card number (PAN) | 13–19 digits with separators, Luhn-valid | Mask the middle |
 | National ID (KR) | `\d{6}-?[1-4]\d{6}` | Mask the trailing digits |
-| DB connection string | `(?i)(password\|pwd)=[^;&\s]+` | Mask the value |
+| DB connection string | `(?i)password=[^;&\s]+` / `(?i)pwd=[^;&\s]+` | Mask the value |
 
 Two implementation points. One is a Logback `MessageConverter` subclass that masks in `convert()` (applies to both pattern layouts and structured encoders); the other is `StructuredLoggingJsonMembersCustomizer` that removes members from the JSON. The first covers the message string, the second covers the field level. **Install both and prove with a test that stack traces are masked too.** A test that deliberately throws an exception containing a card number keeps this layer from quietly switching off.
 

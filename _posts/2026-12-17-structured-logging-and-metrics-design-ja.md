@@ -212,11 +212,11 @@ public record CardNumber(String value) {
 | 対象 | パターン例 | 処理 |
 |---|---|---|
 | JWT・Bearerトークン | `Bearer\s+[A-Za-z0-9._-]{20,}`、`eyJ[A-Za-z0-9._-]{10,}` | 先頭8文字だけ残してマスク |
-| Authorization・APIキー | `(?i)(authorization\|x-api-key)\s*[:=]\s*\S+` | 値全体をマスク |
+| Authorization・APIキーのヘッダ | `(?i)authorization\s*[:=]\s*\S+` / `(?i)x-api-key\s*[:=]\s*\S+` | 値全体をマスク |
 | URLの資格情報 | `://[^:/\s]+:[^@/\s]+@` | パスワード部分だけマスク |
 | カード番号（PAN） | 区切り付き13〜19桁、Luhn通過 | 中央をマスク |
 | 住民登録番号（韓国） | `\d{6}-?[1-4]\d{6}` | 後半をマスク |
-| DB接続文字列 | `(?i)(password\|pwd)=[^;&\s]+` | 値をマスク |
+| DB接続文字列 | `(?i)password=[^;&\s]+` / `(?i)pwd=[^;&\s]+` | 値をマスク |
 
 実装箇所は二つです。Logbackの `MessageConverter` を継承して `convert()` でマスクする方法（パターンレイアウトと構造化エンコーダの両方に効きます）と、`StructuredLoggingJsonMembersCustomizer` でJSONメンバー段階で消す方法です。前者はメッセージ文字列まで、後者はフィールド段階まで覆います。**両方を入れ、「スタックトレースもマスクされる」ことをテストで確認**するのが要点です。カード番号を含む例外をわざと投げるテストを一つ置けば、この防衛線が静かに切れるのを防げます。
 

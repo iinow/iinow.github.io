@@ -211,11 +211,11 @@ public record CardNumber(String value) {
 | 대상 | 패턴 예 | 처리 |
 |---|---|---|
 | JWT·Bearer 토큰 | `Bearer\s+[A-Za-z0-9._-]{20,}`, `eyJ[A-Za-z0-9._-]{10,}` | 앞 8자만 남기고 마스킹 |
-| Authorization·API Key 헤더 | `(?i)(authorization\|x-api-key)\s*[:=]\s*\S+` | 값 전체 마스킹 |
+| Authorization·API Key 헤더 | `(?i)authorization\s*[:=]\s*\S+` / `(?i)x-api-key\s*[:=]\s*\S+` | 값 전체 마스킹 |
 | URL 자격 증명 | `://[^:/\s]+:[^@/\s]+@` | 비밀번호 구간만 마스킹 |
 | 카드번호(PAN) | 13~19자리 숫자 + 구분자, Luhn 통과 | 가운데 마스킹 |
 | 주민등록번호 | `\d{6}-?[1-4]\d{6}` | 뒷자리 마스킹 |
-| DB 접속 문자열 | `(?i)(password\|pwd)=[^;&\s]+` | 값 마스킹 |
+| DB 접속 문자열 | `(?i)password=[^;&\s]+` / `(?i)pwd=[^;&\s]+` | 값 마스킹 |
 
 구현 지점은 두 곳입니다. Logback에서 `MessageConverter`를 상속해 `convert()`에서 마스킹하는 방법(패턴 레이아웃·구조화 인코더 모두에 적용)과, `StructuredLoggingJsonMembersCustomizer`로 JSON 멤버 단계에서 지우는 방법입니다. 전자는 메시지 문자열까지, 후자는 필드 단계까지 덮습니다. **둘 다 넣고 “스택트레이스도 마스킹된다”를 테스트로 확인**하는 게 핵심입니다. 카드번호가 든 예외를 일부러 던지는 테스트를 하나 두면, 이 방어선이 조용히 꺼지는 일을 막을 수 있습니다.
 

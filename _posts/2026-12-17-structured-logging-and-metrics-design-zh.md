@@ -212,11 +212,11 @@ public record CardNumber(String value) {
 | 对象 | 模式示例 | 处理 |
 |---|---|---|
 | JWT / Bearer 令牌 | `Bearer\s+[A-Za-z0-9._-]{20,}`、`eyJ[A-Za-z0-9._-]{10,}` | 只留前 8 位，其余遮住 |
-| Authorization / API Key | `(?i)(authorization\|x-api-key)\s*[:=]\s*\S+` | 整个值遮住 |
+| Authorization 与 API Key 头 | `(?i)authorization\s*[:=]\s*\S+` / `(?i)x-api-key\s*[:=]\s*\S+` | 整个值脱敏 |
 | URL 里的凭据 | `://[^:/\s]+:[^@/\s]+@` | 只遮密码段 |
 | 卡号（PAN） | 带分隔符的 13～19 位、通过 Luhn | 遮中间 |
 | 身份证号（KR） | `\d{6}-?[1-4]\d{6}` | 遮后段 |
-| 数据库连接串 | `(?i)(password\|pwd)=[^;&\s]+` | 遮值 |
+| 数据库连接串 | `(?i)password=[^;&\s]+` / `(?i)pwd=[^;&\s]+` | 遮值 |
 
 落地位置有两个。其一是继承 Logback 的 `MessageConverter` 在 `convert()` 里脱敏（对模式布局和结构化编码器都生效）；其二是用 `StructuredLoggingJsonMembersCustomizer` 在 JSON 成员阶段删除。前者覆盖到消息字符串，后者覆盖到字段级。**两个都要上，并用测试证明栈信息也被脱敏。** 放一个故意抛出含卡号异常的测试，这条防线就不会悄悄失效。
 
