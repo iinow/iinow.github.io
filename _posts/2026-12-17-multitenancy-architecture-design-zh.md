@@ -172,10 +172,8 @@ sequenceDiagram
 
 Hibernate 7（`7.4.x` 系列）提供两套多租户契约，租户标识符类型都是泛型。
 
-| 契约 | 包 | 作用 | 适用模型 |
-|---|---|---|---|
-| `CurrentTenantIdentifierResolver<T>` | `org.hibernate.context.spi` | 决定当前线程的租户 ID | 全部 |
-| `MultiTenantConnectionProvider<T>` | `org.hibernate.engine.jdbc.connections.spi` | 按租户提供连接 | 独立数据库、独立 schema |
+- **`CurrentTenantIdentifierResolver<T>`**（`org.hibernate.context.spi`）—— 决定当前线程的租户 ID。三种模型都需要。
+- **`MultiTenantConnectionProvider<T>`**（`org.hibernate.engine.jdbc.connections.spi`）—— 按租户提供连接。只有独立数据库与独立 schema 使用。
 
 解析器里有两个可调项。
 

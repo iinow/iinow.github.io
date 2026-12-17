@@ -172,10 +172,8 @@ When someone says "it got slow right after we enabled RLS", the shape of the pol
 
 Hibernate 7 (the `7.4.x` line) exposes two contracts for multi-tenancy, both generic over the tenant identifier type.
 
-| Contract | Package | Role | Used by |
-|---|---|---|---|
-| `CurrentTenantIdentifierResolver<T>` | `org.hibernate.context.spi` | Decides the current thread's tenant ID | All models |
-| `MultiTenantConnectionProvider<T>` | `org.hibernate.engine.jdbc.connections.spi` | Hands out tenant-aware connections | Silo, Bridge |
+- **`CurrentTenantIdentifierResolver<T>`** (`org.hibernate.context.spi`) — decides the current thread's tenant ID. All three models need it.
+- **`MultiTenantConnectionProvider<T>`** (`org.hibernate.engine.jdbc.connections.spi`) — hands out tenant-aware connections. Only Silo and Bridge use it.
 
 The resolver gives you two levers.
 

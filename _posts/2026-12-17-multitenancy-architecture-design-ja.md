@@ -172,10 +172,8 @@ RLSを有効にした直後に「急に遅くなった」と言われるとき�
 
 Hibernate 7（`7.4.x` 系）はマルチテナンシー用の契約を2つ提供し、どちらもテナント識別子の型がジェネリクスです。
 
-| 契約 | パッケージ | 役割 | 使うモデル |
-|---|---|---|---|
-| `CurrentTenantIdentifierResolver<T>` | `org.hibernate.context.spi` | 現在のスレッドのテナントIDを決める | すべて |
-| `MultiTenantConnectionProvider<T>` | `org.hibernate.engine.jdbc.connections.spi` | テナント別のコネクションを渡す | サイロ、ブリッジ |
+- **`CurrentTenantIdentifierResolver<T>`**（`org.hibernate.context.spi`）— 現在のスレッドのテナントIDを決めます。3つのモデルすべてで必要です。
+- **`MultiTenantConnectionProvider<T>`**（`org.hibernate.engine.jdbc.connections.spi`）— テナント別のコネクションを渡します。サイロとブリッジだけで使います。
 
 リゾルバでは2つを決められます。
 

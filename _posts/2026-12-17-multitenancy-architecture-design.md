@@ -171,10 +171,8 @@ RLS를 켠 뒤 “갑자기 느려졌다”는 대개 정책 식의 모양 때�
 
 Hibernate 7(`7.4.x` 대역)은 멀티테넌시용 계약을 두 개 제공하고, 둘 다 테넌트 식별자 타입이 제네릭입니다.
 
-| 계약 | 패키지 | 역할 | 쓰이는 모델 |
-|---|---|---|---|
-| `CurrentTenantIdentifierResolver<T>` | `org.hibernate.context.spi` | 지금 스레드의 테넌트 식별자 결정 | 전부 |
-| `MultiTenantConnectionProvider<T>` | `org.hibernate.engine.jdbc.connections.spi` | 테넌트별 커넥션 제공 | Silo, Bridge |
+- **`CurrentTenantIdentifierResolver<T>`** (`org.hibernate.context.spi`) — 지금 스레드의 테넌트 식별자를 결정합니다. 세 모델 모두에 필요합니다.
+- **`MultiTenantConnectionProvider<T>`** (`org.hibernate.engine.jdbc.connections.spi`) — 테넌트별 커넥션을 제공합니다. Silo와 Bridge에서만 씁니다.
 
 리졸버에서 두 가지를 정할 수 있습니다.
 
