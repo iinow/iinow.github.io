@@ -247,13 +247,13 @@ sequenceDiagram
     participant P as 부모 테이블
     participant C as 만료 파티션
     participant APP as 애플리케이션
-    OP->>P: ALTER TABLE DETACH PARTITION CONCURRENTLY
-    Note over P,C: 1차 트랜잭션 · SHARE UPDATE EXCLUSIVE<br/>detach 진행 중으로 표시
-    APP->>P: SELECT · INSERT 계속 가능
-    Note over P: 기존 트랜잭션 종료 대기
-    Note over P,C: 2차 트랜잭션 · 부모 SUE · 파티션 AEL
-    OP->>C: 파티션 경계와 같은 CHECK 제약 자동 추가
-    Note over OP,C: 백업 · COPY · DROP TABLE로 마무리
+    OP->>P: DETACH PARTITION CONCURRENTLY
+    Note over P,C: 1차 트랜잭션 · SUE<br/>detach 진행 중 표시
+    APP->>P: SELECT · INSERT 정상
+    Note over P: 기존 트랜잭션 대기
+    Note over P,C: 2차 · 부모 SUE<br/>자식 AEL
+    OP->>C: CHECK 제약 자동 추가
+    Note over OP,C: 백업 후 DROP TABLE
 ```
 
 ### 4.4 DEFAULT 파티션은 양날의 검이다

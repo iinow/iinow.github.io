@@ -248,13 +248,13 @@ sequenceDiagram
     participant P as Parent table
     participant C as Expired partition
     participant APP as Application
-    OP->>P: ALTER TABLE DETACH PARTITION CONCURRENTLY
-    Note over P,C: First transaction - SHARE UPDATE EXCLUSIVE<br/>partition marked as undergoing detach
+    OP->>P: DETACH PARTITION CONCURRENTLY
+    Note over P,C: First transaction - SUE<br/>marked as detaching
     APP->>P: SELECT and INSERT keep working
-    Note over P: Wait for existing transactions to finish
-    Note over P,C: Second transaction - parent SUE, partition AEL
-    OP->>C: CHECK matching the bounds added automatically
-    Note over OP,C: Back up, COPY, then DROP TABLE
+    Note over P: Wait for open transactions
+    Note over P,C: Second - parent SUE<br/>partition AEL
+    OP->>C: CHECK constraint added
+    Note over OP,C: Back up, then DROP TABLE
 ```
 
 ### 4.4 The DEFAULT partition cuts both ways

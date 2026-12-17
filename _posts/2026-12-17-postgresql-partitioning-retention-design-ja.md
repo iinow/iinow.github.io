@@ -248,13 +248,13 @@ sequenceDiagram
     participant P as 親テーブル
     participant C as 期限切れパーティション
     participant APP as アプリケーション
-    OP->>P: ALTER TABLE DETACH PARTITION CONCURRENTLY
-    Note over P,C: 1つ目のトランザクション・SHARE UPDATE EXCLUSIVE<br/>detach中として印を付ける
-    APP->>P: SELECTとINSERTは継続可能
-    Note over P: 既存トランザクションの終了を待つ
-    Note over P,C: 2つ目のトランザクション・親はSUE・子はAEL
-    OP->>C: 境界と同じCHECK制約が自動で付く
-    Note over OP,C: バックアップ・COPYの後にDROP TABLE
+    OP->>P: DETACH PARTITION CONCURRENTLY
+    Note over P,C: 1つ目 · SUE<br/>detach中として印
+    APP->>P: SELECTとINSERTは継続
+    Note over P: 既存トランザクション待ち
+    Note over P,C: 2つ目 · 親SUE<br/>子AEL
+    OP->>C: CHECK制約を自動付与
+    Note over OP,C: バックアップ後DROP TABLE
 ```
 
 ### 4.4 DEFAULTパーティションは両刃の剣

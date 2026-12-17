@@ -248,13 +248,13 @@ sequenceDiagram
     participant P as 父表
     participant C as 过期分区
     participant APP as 应用
-    OP->>P: ALTER TABLE DETACH PARTITION CONCURRENTLY
-    Note over P,C: 第一个事务 - SHARE UPDATE EXCLUSIVE<br/>标记为正在detach
-    APP->>P: SELECT与INSERT照常进行
+    OP->>P: DETACH PARTITION CONCURRENTLY
+    Note over P,C: 第一个事务 · SUE<br/>标记为正在detach
+    APP->>P: SELECT与INSERT照常
     Note over P: 等待已有事务结束
-    Note over P,C: 第二个事务 - 父表SUE，分区AEL
-    OP->>C: 自动补上与边界一致的CHECK约束
-    Note over OP,C: 备份与COPY之后再DROP TABLE
+    Note over P,C: 第二个 · 父表SUE<br/>分区AEL
+    OP->>C: 自动加上CHECK约束
+    Note over OP,C: 备份后再DROP TABLE
 ```
 
 ### 4.4 DEFAULT 分区是双刃剑
