@@ -13,7 +13,7 @@ ref: http-caching-cdn-design
   <div><dt>조건부 재검증</dt><dd>304</dd></div>
   <div><dt>SWR 예시</dt><dd>600s</dd></div>
   <div><dt>gzip 응답 ETag</dt><dd>Weak</dd></div>
-  <div><dt>Nginx stale</dt><dd>updating</dd></div>
+  <div><dt>Nginx 락 대기</dt><dd>5s</dd></div>
 </dl>
 
 ## “CDN 붙였더니 남의 장바구니가 보입니다”

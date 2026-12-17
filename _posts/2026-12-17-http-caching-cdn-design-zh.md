@@ -14,7 +14,7 @@ permalink: /zh/posts/http-caching-cdn-design/
   <div><dt>条件再验证</dt><dd>304</dd></div>
   <div><dt>SWR 示例</dt><dd>600s</dd></div>
   <div><dt>gzip 响应 ETag</dt><dd>Weak</dd></div>
-  <div><dt>Nginx stale</dt><dd>updating</dd></div>
+  <div><dt>Nginx 锁等待</dt><dd>5s</dd></div>
 </dl>
 
 ## “加了 CDN 之后，用户看到了别人的购物车”

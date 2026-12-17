@@ -14,7 +14,7 @@ permalink: /en/posts/http-caching-cdn-design/
   <div><dt>Conditional hit</dt><dd>304</dd></div>
   <div><dt>SWR example</dt><dd>600s</dd></div>
   <div><dt>gzip ETag</dt><dd>Weak</dd></div>
-  <div><dt>Nginx stale</dt><dd>updating</dd></div>
+  <div><dt>Nginx lock wait</dt><dd>5s</dd></div>
 </dl>
 
 ## "We put a CDN in front and now users see someone else's cart"

@@ -14,7 +14,7 @@ permalink: /ja/posts/http-caching-cdn-design/
   <div><dt>条件付き再検証</dt><dd>304</dd></div>
   <div><dt>SWRの例</dt><dd>600s</dd></div>
   <div><dt>gzip応答のETag</dt><dd>Weak</dd></div>
-  <div><dt>Nginx stale</dt><dd>updating</dd></div>
+  <div><dt>Nginx ロック待ち</dt><dd>5s</dd></div>
 </dl>
 
 ## 「CDNを入れたら他人のカートが見えてしまった」
@@ -353,7 +353,7 @@ FilterRegistrationBean<ShallowEtagHeaderFilter> shallowEtag() {
 
 覚えておくべき限界が四つあります。
 
-- **サーバーの費用は減りません。** 応答（ビューのレンダリング・シリアライズ）は毎回最後まで作り、本文だけ送らないだけです。フィルターの javadoc も 「saves bandwidth, not server performance」と明記しています。
+- **サーバーの費用は減りません。** 応答（ビューのレンダリング・シリアライズ）は毎回最後まで作り、本文だけ送らないだけです。フィルターの javadoc も「saves bandwidth, not server performance」と明記しています。
 - **`no-store` の応答は除外** されます（2xx・GET・未コミット応答が対象）。`If-Match`・`If-Unmodified-Since` と安全でないメソッドはこのフィルターの範囲外なので `ServletWebRequest.checkNotModified` を使います。
 - **非同期リクエスト** は `DispatcherType.ASYNC` までフィルターがマッピングされていないと、最後の非同期ディスパッチで ETag を作れません。Spring Boot で `FilterRegistrationBean` に登録すると既定は `REQUEST` だけなので、上の例のように `ASYNC` を入れます。
 - **ストリーミング応答**（SSE・ファイルダウンロード）は本文全体をバッファに溜めてはいけないので、応答を書く前に `ShallowEtagHeaderFilter.disableContentCaching(request)` を呼んで回避します。
