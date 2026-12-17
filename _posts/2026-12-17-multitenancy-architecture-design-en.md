@@ -254,7 +254,7 @@ class Invoice {
 ```
 
 - It is **filled in automatically** on insert from the current tenant.
-- JPQL/HQL and `findById` **automatically add** `tenant_id = ?`. Calling `findById` with another tenant's ID returns `Optional.empty()` rather than infamously returning the row.
+- JPQL/HQL and `findById` **automatically add** `tenant_id = ?`. Calling `findById` with another tenant's ID returns `Optional.empty()` instead of the row.
 
 What it does not cover:
 
