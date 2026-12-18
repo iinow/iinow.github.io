@@ -115,7 +115,7 @@ URI를 깨끗하게 두고 버전을 헤더로 분리합니다. Spring Framework
 
 ### 2.4 미디어 타입 파라미터 — `Accept: application/json;version=1.0`
 
-콘텐츠 협상(CORS·`Accept` 헤더)에 버전을 싣는 REST 원칙에 가장 충실한 방식입니다. `application/vnd.example.v1+json` 같은 벤더 미디어 타입도 같은 계열입니다. Spring Framework 7은 `useMediaTypeParameter(MediaType.APPLICATION_JSON, "version")`으로 지원합니다.
+콘텐츠 협상(`Accept` 헤더)에 버전을 싣는 REST 원칙에 가장 충실한 방식입니다. `application/vnd.example.v1+json` 같은 벤더 미디어 타입도 같은 계열입니다. Spring Framework 7은 `useMediaTypeParameter(MediaType.APPLICATION_JSON, "version")`으로 지원합니다.
 
 - 장점: 같은 URL로 표현 형식과 버전을 함께 협상하고, `Vary: Accept`에 이미 포함되는 헤더라 캐시 규칙과 잘 맞습니다.
 - 단점: 설정과 디버깅이 가장 복잡하고, 브라우저·모니터링 도구·게이트웨이가 미디어 타입 파라미터를 제대로 표시하거나 라우팅에 쓰지 못하는 경우가 많습니다. `Accept` 헤더를 쓰는 클라이언트 라이브러리마다 기본값이 달라 오작동하기도 합니다.
