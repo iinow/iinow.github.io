@@ -199,7 +199,7 @@ The latest PgBouncer is **1.26.2** (2026-12-15, codename "Ten for the price of o
 
 The preceding releases complete the picture. 1.26.1 (2026-10-14) fixed a SCRAM user authentication bypass (CVE-2026-107350) and two infinite-loop DoS issues. 1.26.0 (2026-09-23) added `search_path` and `default_transaction_read_only` to the default tracked parameters, added `pool_idle_timeout`, allowed per-user and per-database `query_wait_timeout`, and removed the deprecated online restart (`-R`). **Anything below 1.26.2 has a large security gap; as of this writing, 1.26.2 is the floor.**
 
-One correction to the brief: `max_prepared_statements` defaulting to `200` was not changed in 1.26.2. It has been the default since **1.24.0 (2025-01-10)**; 1.26.2 fixes CVE-2026-145681 for environments where that feature is enabled.
+One common misreading: `max_prepared_statements` defaulting to `200` was not changed in 1.26.2. It has been the default since **1.24.0 (2025-01-10)**; 1.26.2 fixes CVE-2026-145681 for environments where that feature is enabled.
 
 ### 3.2 The three pooling modes
 
