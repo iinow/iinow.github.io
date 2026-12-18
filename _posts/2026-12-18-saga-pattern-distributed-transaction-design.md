@@ -403,7 +403,7 @@ flowchart TD
   A -->|"재고 없음 · NonRetryable"| X["catch TemporalFailure"]
   B -->|"한도 초과 · NonRetryable"| X
   C -->|"재시도 후 실패"| X
-  X --> D["newDetachedCancellationScope<br/>saga.compensate()"]
+  X --> D["newDetached<br/>CancellationScope<br/>saga.compensate()"]
   D --> E["역순 보상<br/>배송 취소 → 결제 환불 → 재고 해제"]
   E --> F["원래 예외 rethrow"]
 ```

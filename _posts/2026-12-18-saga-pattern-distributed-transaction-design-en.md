@@ -404,7 +404,7 @@ flowchart TD
   A -->|"Out of stock · NonRetryable"| X["catch TemporalFailure"]
   B -->|"Over limit · NonRetryable"| X
   C -->|"Failed after retries"| X
-  X --> D["newDetachedCancellationScope<br/>saga.compensate()"]
+  X --> D["newDetached<br/>CancellationScope<br/>saga.compensate()"]
   D --> E["Reverse compensation<br/>cancel shipment → refund → release stock"]
   E --> F["rethrow original exception"]
 ```

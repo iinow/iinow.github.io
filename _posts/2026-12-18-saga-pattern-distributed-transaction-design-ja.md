@@ -404,7 +404,7 @@ flowchart TD
   A -->|"在庫なし · NonRetryable"| X["catch TemporalFailure"]
   B -->|"限度超過 · NonRetryable"| X
   C -->|"再試行後も失敗"| X
-  X --> D["newDetachedCancellationScope<br/>saga.compensate()"]
+  X --> D["newDetached<br/>CancellationScope<br/>saga.compensate()"]
   D --> E["逆順補償<br/>配送取消 → 返金 → 在庫解放"]
   E --> F["元の例外をrethrow"]
 ```
