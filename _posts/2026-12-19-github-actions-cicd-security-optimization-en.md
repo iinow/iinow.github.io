@@ -240,7 +240,7 @@ When a fork PR runs on `pull_request`, the workflow runs from the PR's merge com
 
 `pull_request_target` is different. It runs with **the trusted workflow from the default branch, the base repository's read/write token, and access to repository and organization secrets**. By default it does not execute fork code, which is why it is safe and why it exists — for automation that reacts to fork PRs, such as labeling, triage, and posting authenticated status checks.
 
-The trouble starts when a workflow author points `actions/checkout` at the fork with `ref: ${{ github.event.pull_request.head.sha }}`, `refs/pull/${{ github.event.pull_request.number }}/merge`, or `repository: ${{ github.event.pull_request.head.repo.full_name }}` and then runs the result. The checkout itself is harmless, but the next steps — `make test`, `npm install`, `gradle build` — execute scripts, dependencies, and configuration from the PR with the base repository's secrets and write token in reach. That is a **pwn request**. Fetching the PR with `git fetch` or `gh pr checkout`, or downloading and running an artifact from the fork's `pull_request` run, carries the same risk.
+The trouble starts when a workflow author points `actions/checkout` at the fork with `ref: {% raw %}${{ github.event.pull_request.head.sha }}{% endraw %}`, `refs/pull/{% raw %}${{ github.event.pull_request.number }}{% endraw %}/merge`, or `repository: {% raw %}${{ github.event.pull_request.head.repo.full_name }}{% endraw %}` and then runs the result. The checkout itself is harmless, but the next steps — `make test`, `npm install`, `gradle build` — execute scripts, dependencies, and configuration from the PR with the base repository's secrets and write token in reach. That is a **pwn request**. Fetching the PR with `git fetch` or `gh pr checkout`, or downloading and running an artifact from the fork's `pull_request` run, carries the same risk.
 
 **`actions/checkout` v7** (June 18, 2026) blocks this pattern by default. In `pull_request_target` or `workflow_run` (when the triggering event is `pull_request*`), checkout fails when the PR comes from a fork and `repository:` points at the fork or `ref:` matches `refs/pull/N/head`, `refs/pull/N/merge`, or the fork's head/merge SHA. If you truly need it, opt in explicitly with `allow-unsafe-pr-checkout: true` — an input name deliberately long enough to stand out in code review. This protection covers fork PR refs only; it does not stop `git fetch` inside a `run:` step or the same trick under another event such as `issue_comment`.
 
@@ -249,9 +249,9 @@ The decision rule is simple.
 - If you must **build or test** fork PR code, use `pull_request`. Follow-up work that truly needs secrets or a write token belongs in a separate `workflow_run` workflow that consumes artifacts only.
 - If you use `pull_request_target`, treat checked-out PR contents as **data only** (labeling, counting diffs, scanning comment bodies). Do not run build scripts, dependency installs, or test commands.
 
-### 3.2 Never interpolate ${{ }} into inline scripts
+### 3.2 Never interpolate {% raw %}${{ }}{% endraw %} into inline scripts
 
-A `${{ }}` expression inside `run:` is substituted as text **before** the shell executes the script. Put a value an outsider controls into it and that value becomes shell commands.
+A `{% raw %}${{ }}{% endraw %}` expression inside `run:` is substituted as text **before** the shell executes the script. Put a value an outsider controls into it and that value becomes shell commands.
 
 | Untrusted input | Controlled by |
 |---|---|
@@ -267,13 +267,13 @@ Branch names allow quotes and special characters, so a branch like `zzz";echo${I
 ```yaml
 # Vulnerable: the PR title is substituted into shell code
 - run: |
-    title="${{ github.event.pull_request.title }}"
+    title="{% raw %}${{ github.event.pull_request.title }}{% endraw %}"
     if [[ $title =~ ^fix ]]; then echo "hotfix"; fi
 
 # Safe: pass through env and quote the shell variable
 - name: Check PR title
   env:
-    PR_TITLE: ${{ github.event.pull_request.title }}
+    PR_TITLE: {% raw %}${{ github.event.pull_request.title }}{% endraw %}
   run: |
     if [[ "$PR_TITLE" =~ ^fix ]]; then
       echo "hotfix"
@@ -282,7 +282,7 @@ Branch names allow quotes and special characters, so a branch like `zzz";echo${I
     echo "regular change"
 ```
 
-The `${{ }}` on the `env:` side is stored as an environment variable value, not spliced into script text, and the script reads it as the shell variable `"$PR_TITLE"`. The double quotes also prevent word splitting and glob expansion. `actions/github-script` follows the same rule: do not interpolate into `script:`, pass via `env:` and read `process.env.PR_TITLE`. Passing a context value as an action's `with:` argument is safe as long as the action does not interpolate it into a shell; if an action reassembles inputs into shell commands, routing through `env:` is safer.
+The `{% raw %}${{ }}{% endraw %}` on the `env:` side is stored as an environment variable value, not spliced into script text, and the script reads it as the shell variable `"$PR_TITLE"`. The double quotes also prevent word splitting and glob expansion. `actions/github-script` follows the same rule: do not interpolate into `script:`, pass via `env:` and read `process.env.PR_TITLE`. Passing a context value as an action's `with:` argument is safe as long as the action does not interpolate it into a shell; if an action reassembles inputs into shell commands, routing through `env:` is safer.
 
 ### 3.3 persist-credentials: false — credentials left behind by checkout
 
@@ -425,7 +425,7 @@ jobs:
         with:
           context: .
           push: true
-          tags: ghcr.io/my-org/app:${{ github.sha }}
+          tags: ghcr.io/my-org/app:{% raw %}${{ github.sha }}{% endraw %}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 ```

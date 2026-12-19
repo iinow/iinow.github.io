@@ -240,7 +240,7 @@ sequenceDiagram
 
 `pull_request_target` は違います。**既定ブランチの信頼されたワークフロー、ベースリポジトリの読み書きトークン、リポジトリ・組織のシークレットへのアクセス**をそのまま与えます。既定の動作ではフォークのコードを実行しないので安全であり、ラベリング・トリアージ・認証付きステータスチェックのようにフォーク PR に反応する自動化のために存在するイベントです。
 
-問題は、ワークフローの作者が `actions/checkout` に `ref: ${{ github.event.pull_request.head.sha }}` や `refs/pull/${{ github.event.pull_request.number }}/merge`、`repository: ${{ github.event.pull_request.head.repo.full_name }}` を指定して**フォークの PR コードをチェックアウトしたうえで実行**するときに起きます。チェックアウト自体は危険ではありませんが、続く `make test`、`npm install`、`gradle build` のようなステップが PR に含まれるスクリプト・依存・設定を、ベースリポジトリのシークレットと書き込みトークンの下で実行してしまいます。これが **pwn request** です。`git fetch`、`gh pr checkout`、フォークの `pull_request` 実行から受け取ったアーティファクトをダウンロードして実行する場合も同じ危険があります。
+問題は、ワークフローの作者が `actions/checkout` に `ref: {% raw %}${{ github.event.pull_request.head.sha }}{% endraw %}` や `refs/pull/{% raw %}${{ github.event.pull_request.number }}{% endraw %}/merge`、`repository: {% raw %}${{ github.event.pull_request.head.repo.full_name }}{% endraw %}` を指定して**フォークの PR コードをチェックアウトしたうえで実行**するときに起きます。チェックアウト自体は危険ではありませんが、続く `make test`、`npm install`、`gradle build` のようなステップが PR に含まれるスクリプト・依存・設定を、ベースリポジトリのシークレットと書き込みトークンの下で実行してしまいます。これが **pwn request** です。`git fetch`、`gh pr checkout`、フォークの `pull_request` 実行から受け取ったアーティファクトをダウンロードして実行する場合も同じ危険があります。
 
 2026 年 6 月 18 日の **`actions/checkout` v7** はこのパターンを既定で止めます。`pull_request_target` や `workflow_run`（トリガーが `pull_request*` のとき）で、PR がフォークから来ており、`repository:` がフォークを指すか、`ref:` が `refs/pull/N/head`・`refs/pull/N/merge`・フォークの head/merge SHA に一致するとチェックアウトが失敗します。どうしても必要なら `allow-unsafe-pr-checkout: true` で明示的にオプトインします。この入力名はコードレビューで目立つようにわざと長く付けられています。ただしこの保護はフォーク PR の ref にだけ効きます — `run:` の中で `git fetch` する場合や、`issue_comment` のような別のイベントで同じことをする場合は止めません。
 
@@ -249,9 +249,9 @@ sequenceDiagram
 - フォーク PR のコードを**ビルド・テスト**する必要があるなら `pull_request` を使います。シークレットや書き込みトークンが本当に必要な後続処理は、アーティファクトだけを受け取る別の `workflow_run` ワークフローで行います。
 - `pull_request_target` を使うなら、チェックアウトした PR の内容は**データとしてだけ**扱います（ラベル付け、diff の計数、コメント本文の検査）。ビルドスクリプト・依存のインストール・テストコマンドは実行しません。
 
-### 3.2 インラインスクリプトに ${{ }} を直接埋め込まない
+### 3.2 インラインスクリプトに {% raw %}${{ }}{% endraw %} を直接埋め込まない
 
-`run:` の中の `${{ }}` 式は、シェルが実行される**前に**テキストとして置換されます。イシュー・PR・コメント・コミットメッセージのように外部の人が内容を決められる値をそのまま入れると、その値がそのままシェルコマンドになります。
+`run:` の中の `{% raw %}${{ }}{% endraw %}` 式は、シェルが実行される**前に**テキストとして置換されます。イシュー・PR・コメント・コミットメッセージのように外部の人が内容を決められる値をそのまま入れると、その値がそのままシェルコマンドになります。
 
 | 信頼できない入力 | 決める人 |
 |---|---|
@@ -267,13 +267,13 @@ sequenceDiagram
 ```yaml
 # 脆弱: PR タイトルがシェルコードとして置換される
 - run: |
-    title="${{ github.event.pull_request.title }}"
+    title="{% raw %}${{ github.event.pull_request.title }}{% endraw %}"
     if [[ $title =~ ^fix ]]; then echo "hotfix"; fi
 
 # 安全: env で渡し、シェル変数を二重引用符で参照する
 - name: Check PR title
   env:
-    PR_TITLE: ${{ github.event.pull_request.title }}
+    PR_TITLE: {% raw %}${{ github.event.pull_request.title }}{% endraw %}
   run: |
     if [[ "$PR_TITLE" =~ ^fix ]]; then
       echo "hotfix"
@@ -282,7 +282,7 @@ sequenceDiagram
     echo "regular change"
 ```
 
-`env:` 側の `${{ }}` はシェルスクリプトのテキストではなく環境変数の値として保存され、スクリプトが組み立てられた後は `"$PR_TITLE"` というシェル変数としてだけ読まれます。二重引用符で囲んで単語分割とグロブ展開も防ぎます。`actions/github-script` も同じです — `script:` の中に直接補間せず、`env:` で渡して `process.env.PR_TITLE` で読みます。コンテキスト値をアクションの `with:` 引数として渡す方式は、アクションがそれをシェルに補間しない限り安全ですが、入力をシェルコマンドに組み直すアクションなら `env:` 経由のほうが安全です。
+`env:` 側の `{% raw %}${{ }}{% endraw %}` はシェルスクリプトのテキストではなく環境変数の値として保存され、スクリプトが組み立てられた後は `"$PR_TITLE"` というシェル変数としてだけ読まれます。二重引用符で囲んで単語分割とグロブ展開も防ぎます。`actions/github-script` も同じです — `script:` の中に直接補間せず、`env:` で渡して `process.env.PR_TITLE` で読みます。コンテキスト値をアクションの `with:` 引数として渡す方式は、アクションがそれをシェルに補間しない限り安全ですが、入力をシェルコマンドに組み直すアクションなら `env:` 経由のほうが安全です。
 
 ### 3.3 persist-credentials: false — チェックアウトの後に残る認証情報
 
@@ -425,7 +425,7 @@ jobs:
         with:
           context: .
           push: true
-          tags: ghcr.io/my-org/app:${{ github.sha }}
+          tags: ghcr.io/my-org/app:{% raw %}${{ github.sha }}{% endraw %}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 ```

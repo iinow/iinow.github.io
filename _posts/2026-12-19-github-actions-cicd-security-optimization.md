@@ -239,7 +239,7 @@ sequenceDiagram
 
 `pull_request_target`은 이와 다릅니다. **기본 브랜치의 신뢰된 워크플로, 기본 저장소의 읽기·쓰기 토큰, 저장소·조직 시크릿 접근**을 그대로 줍니다. 기본 동작에서는 포크 코드를 실행하지 않기 때문에 안전하고, 라벨링·트리아지·인증된 상태 체크처럼 포크 PR에 반응하는 자동화에 쓰라고 만든 이벤트입니다.
 
-문제는 워크플로 작성자가 `actions/checkout`에 `ref: ${{ github.event.pull_request.head.sha }}`나 `refs/pull/${{ github.event.pull_request.number }}/merge`, `repository: ${{ github.event.pull_request.head.repo.full_name }}`를 지정해 **포크의 PR 코드를 체크아웃한 뒤 실행**할 때 생깁니다. 체크아웃 자체는 위험하지 않지만, 이어지는 `make test`, `npm install`, `gradle build` 같은 단계가 PR에 들어 있는 스크립트·의존성·설정을 실행하면서 기본 저장소의 시크릿과 쓰기 토큰 위에서 공격자 코드가 돕니다. 이것이 **pwn request**입니다. `git fetch`, `gh pr checkout`, 포크의 `pull_request` 실행에서 받은 아티팩트를 내려받아 실행하는 경우도 같은 위험입니다.
+문제는 워크플로 작성자가 `actions/checkout`에 `ref: {% raw %}${{ github.event.pull_request.head.sha }}{% endraw %}`나 `refs/pull/{% raw %}${{ github.event.pull_request.number }}{% endraw %}/merge`, `repository: {% raw %}${{ github.event.pull_request.head.repo.full_name }}{% endraw %}`를 지정해 **포크의 PR 코드를 체크아웃한 뒤 실행**할 때 생깁니다. 체크아웃 자체는 위험하지 않지만, 이어지는 `make test`, `npm install`, `gradle build` 같은 단계가 PR에 들어 있는 스크립트·의존성·설정을 실행하면서 기본 저장소의 시크릿과 쓰기 토큰 위에서 공격자 코드가 돕니다. 이것이 **pwn request**입니다. `git fetch`, `gh pr checkout`, 포크의 `pull_request` 실행에서 받은 아티팩트를 내려받아 실행하는 경우도 같은 위험입니다.
 
 2026년 6월 18일에 나온 **`actions/checkout` v7**은 이 패턴을 기본 차단합니다. `pull_request_target`이나 `workflow_run`(트리거가 `pull_request*`일 때)에서 PR이 포크에서 왔고 `repository:`가 포크를 가리키거나 `ref:`가 `refs/pull/N/head`·`refs/pull/N/merge`·포크의 head/merge SHA면 체크아웃이 실패합니다. 정말 필요하면 `allow-unsafe-pr-checkout: true`로 명시적 옵트인을 해야 하고, 이 입력 이름은 코드 리뷰에서 눈에 띄도록 일부러 길게 지었습니다. 다만 이 보호는 포크 PR ref에만 적용됩니다 — `run:`에서 `git fetch`로 가져오거나, `issue_comment` 같은 다른 이벤트로 같은 짓을 하는 경우는 막지 않습니다.
 
@@ -248,9 +248,9 @@ sequenceDiagram
 - 포크 PR의 코드를 **빌드·테스트**해야 한다면 `pull_request`를 씁니다. 시크릿이나 쓰기 토큰이 꼭 필요한 후속 작업은 별도 `workflow_run` 워크플로에서 아티팩트만 받아 처리합니다.
 - `pull_request_target`을 쓴다면 체크아웃한 PR 내용은 **데이터로만** 다룹니다(라벨 붙이기, diff 세기, 코멘트 본문 검사). 빌드 스크립트·의존성 설치·테스트 명령은 실행하지 않습니다.
 
-### 3.2 인라인 스크립트에 ${{ }}를 직접 넣지 않는다
+### 3.2 인라인 스크립트에 {% raw %}${{ }}{% endraw %}를 직접 넣지 않는다
 
-`run:` 안의 `${{ }}` 표현식은 셸이 실행되기 **전에** 텍스트로 치환됩니다. 이슈·PR·코멘트·커밋 메시지처럼 외부인이 내용을 정할 수 있는 값을 그대로 넣으면, 그 값이 곧 셸 명령이 됩니다.
+`run:` 안의 `{% raw %}${{ }}{% endraw %}` 표현식은 셸이 실행되기 **전에** 텍스트로 치환됩니다. 이슈·PR·코멘트·커밋 메시지처럼 외부인이 내용을 정할 수 있는 값을 그대로 넣으면, 그 값이 곧 셸 명령이 됩니다.
 
 | 비신뢰 입력 | 정하는 사람 |
 |---|---|
@@ -266,13 +266,13 @@ sequenceDiagram
 ```yaml
 # 취약: PR 제목이 셸 코드로 치환된다
 - run: |
-    title="${{ github.event.pull_request.title }}"
+    title="{% raw %}${{ github.event.pull_request.title }}{% endraw %}"
     if [[ $title =~ ^fix ]]; then echo "hotfix"; fi
 
 # 안전: env로 넘기고 셸 변수를 큰따옴표로 참조한다
 - name: Check PR title
   env:
-    PR_TITLE: ${{ github.event.pull_request.title }}
+    PR_TITLE: {% raw %}${{ github.event.pull_request.title }}{% endraw %}
   run: |
     if [[ "$PR_TITLE" =~ ^fix ]]; then
       echo "hotfix"
@@ -281,7 +281,7 @@ sequenceDiagram
     echo "regular change"
 ```
 
-`env:` 쪽의 `${{ }}`는 셸 스크립트 텍스트가 아니라 환경 변수 값으로 저장되고, 스크립트가 조립된 뒤에는 `"$PR_TITLE"`라는 셸 변수로만 읽힙니다. 큰따옴표로 감싸 단어 분할과 글롭 확장도 막습니다. `actions/github-script`도 마찬가지입니다 — `script:` 안에 직접 보간하지 말고 `env:`로 넘겨 `process.env.PR_TITLE`로 읽습니다. 컨텍스트 값을 액션의 `with:` 인자로 넘기는 방식은 액션이 이를 셸에 보간하지 않는 한 안전하지만, 입력값을 셸 명령으로 다시 조립하는 액션이라면 `env:` 경유가 낫습니다.
+`env:` 쪽의 `{% raw %}${{ }}{% endraw %}`는 셸 스크립트 텍스트가 아니라 환경 변수 값으로 저장되고, 스크립트가 조립된 뒤에는 `"$PR_TITLE"`라는 셸 변수로만 읽힙니다. 큰따옴표로 감싸 단어 분할과 글롭 확장도 막습니다. `actions/github-script`도 마찬가지입니다 — `script:` 안에 직접 보간하지 말고 `env:`로 넘겨 `process.env.PR_TITLE`로 읽습니다. 컨텍스트 값을 액션의 `with:` 인자로 넘기는 방식은 액션이 이를 셸에 보간하지 않는 한 안전하지만, 입력값을 셸 명령으로 다시 조립하는 액션이라면 `env:` 경유가 낫습니다.
 
 ### 3.3 persist-credentials: false — 체크아웃 뒤 남는 자격 증명
 
@@ -424,7 +424,7 @@ jobs:
         with:
           context: .
           push: true
-          tags: ghcr.io/my-org/app:${{ github.sha }}
+          tags: ghcr.io/my-org/app:{% raw %}${{ github.sha }}{% endraw %}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 ```

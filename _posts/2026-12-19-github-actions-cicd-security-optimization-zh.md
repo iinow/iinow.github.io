@@ -240,7 +240,7 @@ sequenceDiagram
 
 `pull_request_target` 不同。它拥有**默认分支上受信任的工作流、基础仓库的读写令牌，以及仓库和组织密钥的访问权**。默认行为下它不会执行 fork 代码，所以是安全的，也正是为响应 fork PR 的自动化（打标签、分诊、发布带认证的状态检查）而生。
 
-问题出在工作流作者用 `ref: ${{ github.event.pull_request.head.sha }}`、`refs/pull/${{ github.event.pull_request.number }}/merge` 或 `repository: ${{ github.event.pull_request.head.repo.full_name }}` 让 `actions/checkout` **检出 fork 的 PR 代码后再执行**的时候。检出本身并无危险，但紧接着的 `make test`、`npm install`、`gradle build` 等步骤会在基础仓库的密钥和写令牌之下执行 PR 里的脚本、依赖和配置。这就是 **pwn request**。用 `git fetch`、`gh pr checkout` 获取 PR，或者下载并运行 fork 的 `pull_request` 运行产物，风险相同。
+问题出在工作流作者用 `ref: {% raw %}${{ github.event.pull_request.head.sha }}{% endraw %}`、`refs/pull/{% raw %}${{ github.event.pull_request.number }}{% endraw %}/merge` 或 `repository: {% raw %}${{ github.event.pull_request.head.repo.full_name }}{% endraw %}` 让 `actions/checkout` **检出 fork 的 PR 代码后再执行**的时候。检出本身并无危险，但紧接着的 `make test`、`npm install`、`gradle build` 等步骤会在基础仓库的密钥和写令牌之下执行 PR 里的脚本、依赖和配置。这就是 **pwn request**。用 `git fetch`、`gh pr checkout` 获取 PR，或者下载并运行 fork 的 `pull_request` 运行产物，风险相同。
 
 2026 年 6 月 18 日发布的 **`actions/checkout` v7** 默认拦截这种模式。在 `pull_request_target` 或 `workflow_run`（触发事件为 `pull_request*`）中，若 PR 来自 fork，且 `repository:` 指向 fork，或者 `ref:` 匹配 `refs/pull/N/head`、`refs/pull/N/merge`、fork 的 head/merge SHA，检出就会失败。确实需要时必须用 `allow-unsafe-pr-checkout: true` 显式开启。这个输入名故意起得很长，好让它在代码评审里显眼。不过该保护只覆盖 fork PR 的 ref —— 在 `run:` 里用 `git fetch`，或换 `issue_comment` 等事件做同样的事，它拦不住。
 
@@ -249,9 +249,9 @@ sequenceDiagram
 - 需要**构建或测试** fork PR 代码时，用 `pull_request`。真正需要密钥或写令牌的后续处理，放到单独的 `workflow_run` 工作流里，只消费产物。
 - 必须用 `pull_request_target` 时，检出的 PR 内容只能当作**数据**处理（打标签、统计 diff、检查评论正文），不要执行构建脚本、安装依赖或跑测试命令。
 
-### 3.2 不要把 ${{ }} 直接插进内联脚本
+### 3.2 不要把 {% raw %}${{ }}{% endraw %} 直接插进内联脚本
 
-`run:` 中的 `${{ }}` 表达式会在 shell 执行脚本**之前**按文本替换。把外部人员能决定内容的 issue、PR、评论、提交信息原样放进去，那个值就成了 shell 命令。
+`run:` 中的 `{% raw %}${{ }}{% endraw %}` 表达式会在 shell 执行脚本**之前**按文本替换。把外部人员能决定内容的 issue、PR、评论、提交信息原样放进去，那个值就成了 shell 命令。
 
 | 不可信输入 | 由谁决定 |
 |---|---|
@@ -267,13 +267,13 @@ sequenceDiagram
 ```yaml
 # 易受攻击：PR 标题被替换成 shell 代码
 - run: |
-    title="${{ github.event.pull_request.title }}"
+    title="{% raw %}${{ github.event.pull_request.title }}{% endraw %}"
     if [[ $title =~ ^fix ]]; then echo "hotfix"; fi
 
 # 安全：通过 env 传入，并用双引号引用 shell 变量
 - name: Check PR title
   env:
-    PR_TITLE: ${{ github.event.pull_request.title }}
+    PR_TITLE: {% raw %}${{ github.event.pull_request.title }}{% endraw %}
   run: |
     if [[ "$PR_TITLE" =~ ^fix ]]; then
       echo "hotfix"
@@ -282,7 +282,7 @@ sequenceDiagram
     echo "regular change"
 ```
 
-`env:` 一侧的 `${{ }}` 保存为环境变量的值，而不是拼进脚本文本；脚本组装完成后只把它当作 shell 变量 `"$PR_TITLE"` 读取。双引号还防止了分词和通配符展开。`actions/github-script` 同理：不要直接插进 `script:`，而是通过 `env:` 传入、用 `process.env.PR_TITLE` 读取。把上下文值作为动作的 `with:` 参数传入，只要动作不把它再拼进 shell 就是安全的；如果动作会把输入重新组装成 shell 命令，走 `env:` 更稳妥。
+`env:` 一侧的 `{% raw %}${{ }}{% endraw %}` 保存为环境变量的值，而不是拼进脚本文本；脚本组装完成后只把它当作 shell 变量 `"$PR_TITLE"` 读取。双引号还防止了分词和通配符展开。`actions/github-script` 同理：不要直接插进 `script:`，而是通过 `env:` 传入、用 `process.env.PR_TITLE` 读取。把上下文值作为动作的 `with:` 参数传入，只要动作不把它再拼进 shell 就是安全的；如果动作会把输入重新组装成 shell 命令，走 `env:` 更稳妥。
 
 ### 3.3 persist-credentials: false — 检出后留在磁盘上的凭证
 
@@ -425,7 +425,7 @@ jobs:
         with:
           context: .
           push: true
-          tags: ghcr.io/my-org/app:${{ github.sha }}
+          tags: ghcr.io/my-org/app:{% raw %}${{ github.sha }}{% endraw %}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 ```
