@@ -129,7 +129,7 @@ flowchart TD
 
 向云部署时，与其把长期有效的访问密钥放进 GitHub Secrets，不如用 **OIDC（OpenID Connect）** 为每次运行签发短期令牌，再向云端换取临时凭证。令牌的签发者（`iss`）是 `https://token.actions.githubusercontent.com`，默认受众（`aud`）是仓库所有者（组织或用户）的 URL。需要自定义受众时，可以通过动作工具包的 `core.getIDToken(audience)` 请求令牌。
 
-在工作流中，作业或工作流需要在 `permissions` 中给出 `id-token: write`。文档说明这项权限并不授予写仓库资源的权限，只是允许请求和使用 OIDC 令牌。最小权限原则依然适用：把工作流默认设为只读，只给需要令牌的作业加 `id-token: write`。
+在工作流中，作业或工作流需要在 `permissions` 中给出 `id-token: write`。文档说明这项权限并不授予写仓库资源的权限，只是允许请求和使用 OIDC 令牌。最小权限原则依然适用：把工作流默认设为只读，只给需要令牌的作业加 `id-token: write`，这就是所谓“最小权限”。
 
 ```yaml
 name: deploy
@@ -213,7 +213,7 @@ repo:octo-org@123456/octo-repo@456789:ref:refs/heads/main
 
 ### 2.3 Dependabot 请求的令牌 event_name 是 dynamic
 
-文档里有一个隐藏的坑：Dependabot。**Dependabot 更新作业请求的 OIDC 令牌，其 `event_name` 声明为 `dynamic`。** 因此，如果信任策略想通过限制 `event_name` 为 `push` 这类值来只放行 GitHub Actions 工作流，就必须精确列出允许的事件名，让 Dependabot 的令牌落在外面。上面 AWS 示例中的 `StringNotEquals: dynamic` 是反方向的示例（把 Dependabot 令牌挡在工作流部署角色之外）—— 以哪个声明作为信任边界，取决于该角色的权限。
+文档里有一个隐藏的“坑”：Dependabot。**Dependabot 更新作业请求的 OIDC 令牌，其 `event_name` 声明为 `dynamic`。** 因此，如果信任策略想通过限制 `event_name` 为 `push` 这类值来只放行 GitHub Actions 工作流，就必须精确列出允许的事件名，让 Dependabot 的令牌落在外面。上面 AWS 示例中的 `StringNotEquals: dynamic` 是反方向的示例（把 Dependabot 令牌挡在工作流部署角色之外）—— 以哪个声明作为信任边界，取决于该角色的权限。
 
 ```mermaid
 sequenceDiagram
