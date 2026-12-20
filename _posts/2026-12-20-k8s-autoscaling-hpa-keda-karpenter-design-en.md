@@ -556,7 +556,7 @@ flowchart TD
   B --> C{"Disruption budget headroom available?"}
   C -->|"No"| W["DisruptionBlocked, wait"]
   C -->|"Yes"| D["Scheduling simulation, pre-spin replacement"]
-  D --> E["karpenter.sh/disrupted:NoSchedule taint"]
+  D --> E["karpenter.sh/disrupted:NoSchedule<br/>taint"]
   E --> F["Evict pods via the Eviction API (PDBs respected)"]
   F --> G["Clean up volume attachments, terminate NodeClaim"]
   G --> H["Delete node, remove finalizer"]

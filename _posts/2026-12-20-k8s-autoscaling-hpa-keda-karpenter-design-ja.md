@@ -558,7 +558,7 @@ flowchart TD
   B --> C{"NodePool Disruption Budget に余裕がある?"}
   C -->|"いいえ"| W["DisruptionBlocked・待機"]
   C -->|"はい"| D["スケジューリングのシミュレーション・代替ノードを先に起動"]
-  D --> E["karpenter.sh/disrupted:NoSchedule taint"]
+  D --> E["karpenter.sh/disrupted:NoSchedule<br/>taint"]
   E --> F["Eviction API で Pod を追い出す (PDB 遵守)"]
   F --> G["ボリュームの付け替えを整理し NodeClaim を終了"]
   G --> H["ノードを削除しファイナライザーを外す"]

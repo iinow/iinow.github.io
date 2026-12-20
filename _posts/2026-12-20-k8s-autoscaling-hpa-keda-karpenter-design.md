@@ -557,7 +557,7 @@ flowchart TD
   B --> C{"NodePool Disruption Budget 여유 있음?"}
   C -->|"아니오"| W["DisruptionBlocked·대기"]
   C -->|"예"| D["스케줄링 시뮬레이션·대체 노드 미리 기동"]
-  D --> E["karpenter.sh/disrupted:NoSchedule taint"]
+  D --> E["karpenter.sh/disrupted:NoSchedule<br/>taint"]
   E --> F["Eviction API로 파드 축출 (PDB 준수)"]
   F --> G["볼륨 연결 정리 후 NodeClaim 종료"]
   G --> H["노드 삭제·finalizer 제거"]
