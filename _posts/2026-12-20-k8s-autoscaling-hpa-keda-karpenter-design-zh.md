@@ -556,7 +556,7 @@ flowchart TD
   B --> C{"NodePool Disruption Budget 还有余量?"}
   C -->|"否"| W["DisruptionBlocked，等待"]
   C -->|"是"| D["调度模拟，预先启动替代节点"]
-  D --> E["karpenter.sh/disrupted:NoSchedule<br/>taint"]
+  D --> E["karpenter.sh/disrupted<br/>NoSchedule taint"]
   E --> F["通过 Eviction API 驱逐 Pod (遵守 PDB)"]
   F --> G["清理卷挂载后终止 NodeClaim"]
   G --> H["删除节点，移除 finalizer"]
