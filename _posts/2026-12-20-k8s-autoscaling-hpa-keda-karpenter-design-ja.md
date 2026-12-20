@@ -168,7 +168,7 @@ spec:
 
 ### 2.3 Kubernetes v1.37 — メトリクスごとの tolerance が GA
 
-v1.37（2026-08-26）で KEP-4951 の `HPAConfigurableTolerance` が GA になりました。v1.33 でアルファに入った機能なので、1.33〜1.36 のクラスターではフィーチャーゲートを有効にする必要がありましたが、今は固定されて無効化・オプトアウトはできません（ゲートを明示しても Kubernetes は無視し、エラーも出しません）。
+v1.37（2026-08-26）で KEP-4951 の `HPAConfigurableTolerance` が GA になりました。v1.33 でアルファに入り、v1.35 でベータ（既定で有効）を経て、今はゲートが固定されて無効化・オプトアウトはできません（ゲートを明示しても Kubernetes は無視し、エラーも出しません）。
 
 - `spec.behavior.scaleUp.tolerance` と `scaleDown.tolerance` に方向別の許容誤差を指定できます。型は `Quantity` で、`0.05` は 5%、`0.1` は 10% を意味し、0 以上である必要があります。
 - 指定しなければクラスター全体の既定値 10%（`--horizontal-pod-autoscaler-tolerance`）が使われます。

@@ -168,7 +168,7 @@ spec:
 
 ### 2.3 Kubernetes v1.37 — per-metric tolerance goes GA
 
-Kubernetes v1.37 (2026-08-26) promoted `HPAConfigurableTolerance` from KEP-4951 to GA. It arrived as alpha in v1.33, where clusters had to enable the feature gate; it is now locked on and cannot be disabled or opted out of (setting the gate explicitly is ignored without error).
+Kubernetes v1.37 (2026-08-26) promoted `HPAConfigurableTolerance` from KEP-4951 to GA. It arrived as alpha in v1.33 and moved to beta, enabled by default, in v1.35; it is now locked on and cannot be disabled or opted out of (setting the gate explicitly is ignored without error).
 
 - `spec.behavior.scaleUp.tolerance` and `scaleDown.tolerance` take a per-direction tolerance. The type is `Quantity`, `0.05` means 5% and `0.1` means 10%, and it must be zero or greater.
 - When unset, the cluster-wide default of 10% applies (`--horizontal-pod-autoscaler-tolerance`).

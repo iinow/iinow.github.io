@@ -168,7 +168,7 @@ spec:
 
 ### 2.3 Kubernetes v1.37 — 按指标配置的 tolerance 正式 GA
 
-v1.37（2026-08-26）将 KEP-4951 的 `HPAConfigurableTolerance` 升为 GA。它在 v1.33 以 Alpha 引入，1.33 至 1.36 需要开启特性门控；现在门控已锁定，不能关闭或退出（显式写入门控也会被 Kubernetes 忽略，且不报错）。
+v1.37（2026-08-26）将 KEP-4951 的 `HPAConfigurableTolerance` 升为 GA。它在 v1.33 以 Alpha 引入，v1.35 进入 Beta 并默认启用；现在门控已锁定，不能关闭或退出（显式写入门控也会被 Kubernetes 忽略，且不报错）。
 
 - 可以在 `spec.behavior.scaleUp.tolerance` 和 `scaleDown.tolerance` 分别指定容忍度。类型为 `Quantity`，`0.05` 表示 5%，`0.1` 表示 10%，必须大于等于 0。
 - 不设置时使用集群级默认 10%（`--horizontal-pod-autoscaler-tolerance`）。

@@ -167,7 +167,7 @@ spec:
 
 ### 2.3 Kubernetes v1.37 — 메트릭별 tolerance GA
 
-v1.37(2026-08-26)에서 KEP-4951의 `HPAConfigurableTolerance`가 GA가 됐습니다. v1.33에서 알파로 들어온 기능이라 1.33~1.36 클러스터에서는 피처 게이트를 켜야 했지만, 이제 잠겨서 끄거나 옵트아웃할 수 없습니다(게이트를 명시적으로 적어도 Kubernetes는 무시하고, 오류도 내지 않습니다).
+v1.37(2026-08-26)에서 KEP-4951의 `HPAConfigurableTolerance`가 GA가 됐습니다. v1.33에서 알파로 들어오고 v1.35에서 베타(기본 활성)를 거쳤으며, 이제 게이트가 잠겨 끄거나 옵트아웃할 수 없습니다(게이트를 명시적으로 적어도 Kubernetes는 무시하고, 오류도 내지 않습니다).
 
 - `spec.behavior.scaleUp.tolerance`와 `scaleDown.tolerance`에 방향별 허용 오차를 지정할 수 있습니다. 타입은 `Quantity`이고 `0.05`는 5%, `0.1`은 10%를 뜻하며 0 이상이어야 합니다.
 - 지정하지 않으면 클러스터 전체 기본값 10%(`--horizontal-pod-autoscaler-tolerance`)가 적용됩니다.
