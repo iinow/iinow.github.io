@@ -237,7 +237,7 @@ wal_summary_keep_time = '30d'
 - `wal_summary_keep_time` defaults to 10 days (a minutes-unit setting). Set it comfortably higher than the gap between a backup and the later incremental that depends on it. If required summaries have been removed or the summarizer cannot keep up, the incremental backup fails. The server looks for the summaries right after fixing the current backup's start LSN and will wait for ones not yet on disk, but waiting does not help if they are already gone.
 - Because the required summary LSN range must be continuous, do not skip a link in the chain or mix in a manifest from another server.
 
-### 3.2 pg_basebackup --incremental
+### 3.2 `pg_basebackup --incremental`
 
 An incremental backup is taken by handing the server the previous backup's manifest (`backup_manifest`), which sits in the root of the backup directory.
 

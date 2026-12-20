@@ -237,7 +237,7 @@ wal_summary_keep_time = '30d'
 - `wal_summary_keep_time` 默认 10 天（以分钟为单位设置）。要设得比依赖它的增量备份间隔宽裕得多。所需摘要被删除或摘要进程跟不上，增量备份就会失败。服务器在确定本次备份起始 LSN 后马上查找所需摘要，尚未落盘的会等待出现，但若已被删除，等待也无济于事。
 - 所需摘要的 LSN 范围必须连续，所以不能跳过链条中间的备份，也不能混用其他服务器的清单。
 
-### 3.2 pg_basebackup --incremental
+### 3.2 `pg_basebackup --incremental`
 
 增量备份通过把上一次备份的清单（`backup_manifest`，位于备份目录根部）交给服务器来获取。
 
@@ -398,7 +398,7 @@ pg1-user=postgres
 ### 4.4 PITR 恢复步骤
 
 ```bash
-# 1) 在空的标目录中按指定时间恢复
+# 1) 在空的目标目录中按指定时间恢复
 pgbackrest --stanza=app restore \
   --type=time --target="2026-12-20 12:55:00+09" \
   --target-action=promote \

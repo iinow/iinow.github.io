@@ -63,7 +63,7 @@ RPO(Recovery Point Objective)는 "얼마나 많은 데이터를 잃을 수 있�
 | 목표 | 필요한 것 | 현실적 수단 |
 |---|---|---|
 | RPO 24시간, RTO 수 시간 | 하루 1회 풀 백업 | `pg_dump` 또는 `pg_basebackup` 일일 실행 |
-| RPO 수 분, RTO 수십 분~수 시간 | 주 1회~일 1회 물리 풀 + WAL 아카이브 | `pg_backup`/pgBackRest 풀 + `archive_timeout` 60초 내외 |
+| RPO 수 분, RTO 수십 분~수 시간 | 주 1회~일 1회 물리 풀 + WAL 아카이브 | `pg_basebackup`·pgBackRest 풀 + `archive_timeout` 60초 내외 |
 | RPO 0(동기 복제), RTO 분 | 동기 스탠바이 + 별도 아카이브 백업 | `synchronous_commit`·동기 스탠바이 + 오브젝트 스토리지 백업 |
 | 리전 소실 대비 | 오프사이트 오브젝트 스토리지 베이스·WAL | 다른 리전 S3 버킷, 버전 관리·Object Lock |
 
@@ -236,7 +236,7 @@ wal_summary_keep_time = '30d'
 - `wal_summary_keep_time` 기본값은 10일(분 단위 설정)입니다. 증분 백업을 받는 간격보다 넉넉히 크게 잡아야 합니다. 요약 파일이 지워졌거나 요약기가 따라가지 못하면 증분 백업은 실패합니다. 서버는 현재 백업의 시작 LSN을 정한 직후 필요한 요약 파일을 찾으므로, 방금 만든 요약이 디스크에 아직 없으면 나타날 때까지 기다립니다. 하지만 이미 지워졌다면 기다려도 소용없습니다.
 - 요약 파일이 필요한 LSN 범위가 연속적이어야 하므로, 증분 백업 기반 백업을 중간에 건너뛰거나 다른 서버의 매니페스트를 섞으면 안 됩니다.
 
-### 3.2 pg_basebackup --incremental
+### 3.2 `pg_basebackup --incremental`
 
 증분 백업은 이전 백업의 매니페스트(`backup_manifest`)를 서버에 넘겨 받는 방식입니다. 매니페스트는 백업 디렉터리 루트에 있습니다.
 
