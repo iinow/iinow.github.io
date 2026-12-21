@@ -385,15 +385,13 @@ static_resources:
 
 ```mermaid
 flowchart TD
-  S1["1. 部署双信任包<br/>旧根 + 新根"] --> G1{"每个信任库都有<br/>新根了吗?"}
-  G1 -- "否" --> S1
-  G1 -- "是" --> S2["2. 切换到新根签发的中间 CA<br/>开始签发新 leaf"]
-  S2 --> G2{"旧根证书链<br/>已经归零?"}
-  G2 -- "否：等待 leaf 最长有效期" --> S2
-  G2 -- "是" --> S3["3. 部署去掉旧根的信任包"]
-  S3 --> G3{"握手错误为 0，<br/>宽限期已过?"}
-  G3 -- "否" --> S3
-  G3 -- "是" --> S4["4. 销毁旧根密钥<br/>删除回滚包"]
+  S1["1. 部署双信任包<br/>旧根 + 新根"] -->|"所有消费方信任新根"| S2["2. 切换中间 CA<br/>新根签发、开始发新 leaf"]
+  S2 -->|"leaf 最长有效期已过<br/>旧根链归零"| S3["3. 部署去掉旧根的信任包"]
+  S3 -->|"宽限期错误为 0"| S4["4. 销毁旧根密钥<br/>删除回滚包"]
+  S1 -. "消费方未更新" .-> R1["检查 Bundle 与重载器并重新下发"]
+  R1 -.-> S1
+  S2 -. "旧链仍有残留" .-> R2["排查长连接与手工配置的服务器"]
+  R2 -.-> S2
 ```
 
 1. **部署双信任包**：把新根证书与旧根一起放进所有信任库。在 trust-manager `Bundle` 的 `sources` 同时放旧、新根的 Secret，通过 `target` 同步到所有命名空间的 ConfigMap/Secret。各消费方路径不同：Spring Boot 用 `reload-on-update` 静默重读，Envoy 用 SDS 或 `watched_directory`，NGINX 用重载器，外部伙伴要通知并确认。用 `openssl` 指纹比对或文件哈希确认 **所有消费方都持有新根指纹** 后再进入下一步。
@@ -401,27 +399,29 @@ flowchart TD
 3. **等待与确认**：等待 **leaf 最长有效期 + 余量**，让旧根链的 leaf 自然到期。公信证书至少 47 天，Istio 工作负载至少 24 小时。通过握手失败率、证书校验错误、`openssl s_client` 抽样或指标确认旧根链使用量为 0。还有残留就找长连接、手工配置的服务器或定时任务。
 4. **移除并废弃旧根**：部署去掉旧根的信任包，在宽限期内观察错误。之后删除旧根私钥和回滚包。删除前把移除前的信任包另行保存，以备回滚。
 
-- `Bundle` 示例：
-  ```yaml
-  apiVersion: trust.cert-manager.io/v1alpha1
-  kind: Bundle
-  metadata:
-    name: internal-root-ca
-  spec:
-    sources:
-    - secret:
-        name: root-ca-old
-        key: tls.crt
-    - secret:
-        name: root-ca-new
-        key: tls.crt
-    target:
-      configMap:
-        key: ca.crt
-      additionalFormats:
-        pkcs12:
-          key: ca.p12
-  ```
+`Bundle` 示例：
+
+```yaml
+apiVersion: trust.cert-manager.io/v1alpha1
+kind: Bundle
+metadata:
+  name: internal-root-ca
+spec:
+  sources:
+  - secret:
+      name: root-ca-old
+      key: tls.crt
+  - secret:
+      name: root-ca-new
+      key: tls.crt
+  target:
+    configMap:
+      key: ca.crt
+    additionalFormats:
+      pkcs12:
+        key: ca.p12
+```
+
 - 使用 `useDefaultCAs: true` 的包会连同公信根一起分发。像 eMudhra 这样公信根变化时，默认 CA 包镜像也要升级（3.4 节）。
 - 中间 CA 轮换时根不变，只要在链里带上中间 CA 就够，让新旧中间 CA 有一段重叠签发期，然后短期完成。工作负载 leaf 轮换的关键完全在于有没有 SDS、`reload-on-update` 这样的自动路径。
 

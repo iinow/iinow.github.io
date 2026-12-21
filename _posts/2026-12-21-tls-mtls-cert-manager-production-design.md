@@ -317,7 +317,7 @@ server {
 }
 ```
 
-`ssl_certificate`·`ssl_crl`·`ssl_client_certificate` 파일은 **nobody가 자동으로 다시 읽지 않습니다**. cert-manager Secret을 볼륨으로 마운트했다면 파일이 바뀐 뒤 `nginx -s reload`가 실행돼야 합니다. ingress-nginx 같은 컨트롤러는 Secret 감시로 이 리로드를 해 주지만, 직접 띄운 nginx는 리로더(예: stakater/reloader 같은 사이드카·에이전트)나 자체 감시 스크립트가 필요합니다.
+`ssl_certificate`·`ssl_crl`·`ssl_client_certificate` 파일은 **자동으로 다시 읽지 않습니다**. cert-manager Secret을 볼륨으로 마운트했다면 파일이 바뀐 뒤 `nginx -s reload`가 실행돼야 합니다. ingress-nginx 같은 컨트롤러는 Secret 감시로 이 리로드를 해 주지만, 직접 띄운 nginx는 리로더(예: stakater/reloader 같은 사이드카·에이전트)나 자체 감시 스크립트가 필요합니다.
 
 **Envoy** — 하위(Downstream)는 TLS 1.3 + 클라이언트 인증서 필수, 상위(Upstream)는 SDS로 워크로드 인증서를 받는 예입니다.
 
@@ -384,15 +384,13 @@ SDS(Secret Discovery Service)로 배포하면 인증서가 바뀔 때 Envoy가 �
 
 ```mermaid
 flowchart TD
-  S1["1. 이중 트러스트 번들 배포<br/>기존 루트 + 새 루트"] --> G1{"모든 신뢰 저장소에<br/>새 루트가 있나?"}
-  G1 -- "아니요" --> S1
-  G1 -- "예" --> S2["2. 새 루트로 서명한 중간 CA로 전환<br/>새 leaf 발급 시작"]
-  S2 --> G2{"구 루트 체인이<br/>0이 됐나?"}
-  G2 -- "아니요: leaf 최대 수명 이상 대기" --> S2
-  G2 -- "예" --> S3["3. 구 루트를 뺀 번들 배포"]
-  S3 --> G3{"핸드셰이크 오류 0,<br/>유예 기간 경과?"}
-  G3 -- "아니요" --> S3
-  G3 -- "예" --> S4["4. 구 루트 키 폐기<br/>롤백 번들 삭제"]
+  S1["1. 이중 트러스트 번들 배포<br/>기존 루트 + 새 루트"] -->|"모든 소비자가 새 루트 신뢰 확인"| S2["2. 중간 CA 전환<br/>새 루트로 서명·새 leaf 발급"]
+  S2 -->|"leaf 최대 수명 경과<br/>구 루트 체인 0 확인"| S3["3. 구 루트를 뺀 번들 배포"]
+  S3 -->|"유예 기간 오류 0"| S4["4. 구 루트 키 폐기<br/>롤백 번들 삭제"]
+  S1 -. "미반영 소비자" .-> R1["Bundle·리로더 점검 후 재배포"]
+  R1 -.-> S1
+  S2 -. "구 체인 잔존" .-> R2["장수명 연결·수동 설정 서버 점검"]
+  R2 -.-> S2
 ```
 
 1. **이중 트러스트 번들 배포**: 새 루트 인증서를 기존 루트와 함께 모든 신뢰 저장소에 넣습니다. trust-manager `Bundle`의 `sources`에 구·신 루트 Secret을 모두 넣고 `target`으로 ConfigMap/Secret을 모든 네임스페이스에 동기화합니다. 소비자마다 반영 경로가 다릅니다. Spring Boot는 `reload-on-update`로 조용히 다시 읽고, Envoy는 SDS나 `watched_directory`, NGINX는 리로더, 외부 파트너는 변경 공지와 확인이 필요합니다. **모든 소비자가 새 루트 지문을 들고 있는지** `openssl` 지문 비교나 파일 해시로 확인한 뒤 다음 단계로 갑니다.
@@ -400,27 +398,29 @@ flowchart TD
 3. **대기와 확인**: **leaf 최대 수명 + 여유**만큼 기다려 구 루트 체인 leaf가 자연 만료되게 합니다. 공개 인증서면 47일 이상, Istio 워크로드면 24시간 이상입니다. 핸드셰이크 실패율, 인증서 검증 오류, `openssl s_client` 샘플링이나 메트릭으로 구 루트 체인 사용량이 0인지 확인합니다. 남아 있으면 장수명 연결·수동 설정 서버·크론잡을 찾습니다.
 4. **구 루트 제거와 폐기**: 구 루트를 뺀 번들을 배포하고 유예 기간 동안 오류를 지켜봅니다. 그 뒤 구 루트 개인키와 롤백용 번들을 삭제합니다. 롤백이 필요할 때만 구 루트를 다시 넣을 수 있게 제거 전 번들을 따로 보관합니다.
 
-- `Bundle` 예시는 이렇습니다.
-  ```yaml
-  apiVersion: trust.cert-manager.io/v1alpha1
-  kind: Bundle
-  metadata:
-    name: internal-root-ca
-  spec:
-    sources:
-    - secret:
-        name: root-ca-old
-        key: tls.crt
-    - secret:
-        name: root-ca-new
-        key: tls.crt
-    target:
-      configMap:
-        key: ca.crt
-      additionalFormats:
-        pkcs12:
-          key: ca.p12
-  ```
+`Bundle` 예시는 이렇습니다.
+
+```yaml
+apiVersion: trust.cert-manager.io/v1alpha1
+kind: Bundle
+metadata:
+  name: internal-root-ca
+spec:
+  sources:
+  - secret:
+      name: root-ca-old
+      key: tls.crt
+  - secret:
+      name: root-ca-new
+      key: tls.crt
+  target:
+    configMap:
+      key: ca.crt
+    additionalFormats:
+      pkcs12:
+        key: ca.p12
+```
+
 - `useDefaultCAs: true`를 쓰는 번들은 공개 루트까지 함께 배포됩니다. eMudhra처럼 공개 루트가 바뀌면 기본 CA 패키지 이미지도 올려야 합니다(3.4절).
 - 중간 CA 회전은 루트가 그대로라 중간 CA를 체인에 함께 보내기만 하면 되므로, 신·구 중간 CA를 동시에 서명하는 기간을 두고 짧게 끝냅니다. 워크로드 leaf 회전은 SDS·`reload-on-update` 같은 자동 경로가 있는지가 전부입니다.
 

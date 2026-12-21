@@ -385,15 +385,13 @@ Internal PKI usually has three layers: **workload (leaf) certificates** (hours t
 
 ```mermaid
 flowchart TD
-  S1["1. Deploy dual-trust bundle<br/>old root + new root"] --> G1{"Does every trust store<br/>carry the new root?"}
-  G1 -- "No" --> S1
-  G1 -- "Yes" --> S2["2. Switch intermediate CA<br/>signed by new root, issue new leaves"]
-  S2 --> G2{"Old-root chains<br/>down to zero?"}
-  G2 -- "No: wait full leaf lifetime" --> S2
-  G2 -- "Yes" --> S3["3. Deploy bundle without old root"]
-  S3 --> G3{"Zero handshake errors,<br/>grace period passed?"}
-  G3 -- "No" --> S3
-  G3 -- "Yes" --> S4["4. Destroy old root key,<br/>delete rollback bundle"]
+  S1["1. Deploy dual-trust bundle<br/>old root + new root"] -->|"every consumer trusts new root"| S2["2. Switch intermediate CA<br/>signed by new root, issue leaves"]
+  S2 -->|"full leaf lifetime passed<br/>old-root chains at zero"| S3["3. Deploy bundle without old root"]
+  S3 -->|"zero errors in grace period"| S4["4. Destroy old root key<br/>delete rollback bundle"]
+  S1 -. "consumer missing it" .-> R1["Check Bundle and reloader, redeploy"]
+  R1 -.-> S1
+  S2 -. "old chain remains" .-> R2["Find long-lived links or manual servers"]
+  R2 -.-> S2
 ```
 
 1. **Deploy the dual-trust bundle**: put the new root alongside the old root in every trust store. Add both root Secrets to `sources` of the trust-manager `Bundle` and sync it through `target` to ConfigMaps/Secrets in every namespace. Each consumer has its own path: Spring Boot rereads quietly with `reload-on-update`, Envoy via SDS or `watched_directory`, NGINX via a reloader, external partners via notice and confirmation. Confirm **every consumer holds the new root fingerprint** via `openssl` fingerprint comparison or file hashes before moving on.
@@ -401,27 +399,29 @@ flowchart TD
 3. **Wait and verify**: wait **the maximum leaf lifetime plus margin** so old-root leaves expire naturally — 47 days or more for public certificates, 24 hours or more for Istio workloads. Verify old-root chain usage is zero with handshake failure rates, certificate verification errors, and `openssl s_client` sampling or metrics. If anything remains, look for long-lived connections, manually configured servers, or cron jobs.
 4. **Remove and retire the old root**: deploy the bundle without the old root and watch errors through a grace period. Then delete the old root private key and the rollback bundle. Keep the pre-removal bundle somewhere safe in case a rollback is needed before deletion.
 
-- An example `Bundle`:
-  ```yaml
-  apiVersion: trust.cert-manager.io/v1alpha1
-  kind: Bundle
-  metadata:
-    name: internal-root-ca
-  spec:
-    sources:
-    - secret:
-        name: root-ca-old
-        key: tls.crt
-    - secret:
-        name: root-ca-new
-        key: tls.crt
-    target:
-      configMap:
-        key: ca.crt
-      additionalFormats:
-        pkcs12:
-          key: ca.p12
-  ```
+An example `Bundle`:
+
+```yaml
+apiVersion: trust.cert-manager.io/v1alpha1
+kind: Bundle
+metadata:
+  name: internal-root-ca
+spec:
+  sources:
+  - secret:
+      name: root-ca-old
+      key: tls.crt
+  - secret:
+      name: root-ca-new
+      key: tls.crt
+  target:
+    configMap:
+      key: ca.crt
+    additionalFormats:
+      pkcs12:
+        key: ca.p12
+```
+
 - A bundle with `useDefaultCAs: true` also distributes public roots. When a public root changes, as with eMudhra, the default CA package image must be updated too (section 3.4).
 - Intermediate CA rotation keeps the root, so sending the intermediate in the chain is enough; overlap old and new intermediates for signing, then retire the old one. Leaf rotation is entirely about having an automated path such as SDS or `reload-on-update`.
 

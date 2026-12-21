@@ -385,15 +385,13 @@ SDS（Secret Discovery Service）で配布すれば、証明書が変わって�
 
 ```mermaid
 flowchart TD
-  S1["1. 二重信頼バンドルを配布<br/>旧ルート + 新ルート"] --> G1{"すべての信頼ストアに<br/>新ルートがあるか?"}
-  G1 -- "いいえ" --> S1
-  G1 -- "はい" --> S2["2. 新ルートで署名した中間 CA に切替<br/>新しい leaf を発行開始"]
-  S2 --> G2{"旧ルートのチェーンが<br/>0 になったか?"}
-  G2 -- "いいえ: leaf 最大期間以上待つ" --> S2
-  G2 -- "はい" --> S3["3. 旧ルートを外したバンドルを配布"]
-  S3 --> G3{"ハンドシェイクエラー 0、<br/>猶予期間が過ぎたか?"}
-  G3 -- "いいえ" --> S3
-  G3 -- "はい" --> S4["4. 旧ルート鍵を破棄<br/>ロールバックバンドルを削除"]
+  S1["1. 二重信頼バンドルを配布<br/>旧ルート + 新ルート"] -->|"全消費者が新ルートを信頼"| S2["2. 中間 CA を切り替え<br/>新ルートで署名・新 leaf 発行"]
+  S2 -->|"leaf 最大期間経過<br/>旧チェーン 0 を確認"| S3["3. 旧ルートを外したバンドルを配布"]
+  S3 -->|"猶予期間のエラー 0"| S4["4. 旧ルート鍵を破棄<br/>ロールバックバンドル削除"]
+  S1 -. "未反映の消費者" .-> R1["Bundle・リローダーを点検して再配布"]
+  R1 -.-> S1
+  S2 -. "旧チェーン残存" .-> R2["長時間接続・手動設定サーバーを点検"]
+  R2 -.-> S2
 ```
 
 1. **二重信頼バンドルの配布**: 新しいルート証明書を既存のルートと一緒にすべての信頼ストアへ入れます。trust-manager `Bundle` の `sources` に旧・新ルートの Secret を両方入れ、`target` で ConfigMap/Secret を全ネームスペースへ同期します。取り込み経路は消費者ごとに違います。Spring Boot は `reload-on-update` で静かに読み直し、Envoy は SDS か `watched_directory`、NGINX はリローダー、外部パートナーは変更通知と確認が必要です。**すべての消費者が新しいルートの指紋を持っているか** を `openssl` の指紋比較やファイルハッシュで確認してから次へ進みます。
@@ -401,27 +399,29 @@ flowchart TD
 3. **待機と確認**: **leaf の最大有効期間 + 余裕** だけ待って、旧ルートのチェーンの leaf が自然に期限切れになるようにします。公開証明書なら 47 日以上、Istio のワークロードなら 24 時間以上です。ハンドシェイク失敗率、証明書検証エラー、`openssl s_client` のサンプリングやメトリクスで旧ルートチェーンの使用量が 0 か確認します。残っていれば、長時間の接続・手動設定のサーバー・cron ジョブを探します。
 4. **旧ルートの除去と破棄**: 旧ルートを外したバンドルを配布し、猶予期間エラーを見守ります。その後、旧ルートの秘密鍵とロールバック用バンドルを削除します。削除前のバンドルは、戻す必要が出たときのために別に保管しておきます。
 
-- `Bundle` の例です。
-  ```yaml
-  apiVersion: trust.cert-manager.io/v1alpha1
-  kind: Bundle
-  metadata:
-    name: internal-root-ca
-  spec:
-    sources:
-    - secret:
-        name: root-ca-old
-        key: tls.crt
-    - secret:
-        name: root-ca-new
-        key: tls.crt
-    target:
-      configMap:
-        key: ca.crt
-      additionalFormats:
-        pkcs12:
-          key: ca.p12
-  ```
+`Bundle` の例です。
+
+```yaml
+apiVersion: trust.cert-manager.io/v1alpha1
+kind: Bundle
+metadata:
+  name: internal-root-ca
+spec:
+  sources:
+  - secret:
+      name: root-ca-old
+      key: tls.crt
+  - secret:
+      name: root-ca-new
+      key: tls.crt
+  target:
+    configMap:
+      key: ca.crt
+    additionalFormats:
+      pkcs12:
+        key: ca.p12
+```
+
 - `useDefaultCAs: true` を使うバンドルは公開ルートも一緒に配布します。eMudhra のように公開ルートが変わるときは既定 CA パッケージのイメージも上げます（3.4 節）。
 - 中間 CA のローテーションはルートがそのままなので、チェーンに中間 CA を一緒に送れば足ります。新旧の中間 CA を重ねて署名する期間を置き、短く終わらせます。ワークロード leaf のローテーションは、SDS・`reload-on-update` のような自動経路があるかどうかに尽きます。
 
