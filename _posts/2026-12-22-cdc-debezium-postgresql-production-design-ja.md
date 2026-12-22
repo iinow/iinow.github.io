@@ -247,7 +247,7 @@ flowchart TD
   D -->|"いいえ"| F{"max_slot_wal_keep_size を<br/>設定したか"}
   F -->|"はい"| G["上限超過で wal_removed<br/>スロット無効化 · プライマリ保護"]
   F -->|"いいえ"| H["pg_wal がディスクを埋める<br/>プライマリ障害"]
-  C --> I["監視：safe_wal_size · inactive_since<br/>再スナップショット手順を準備"]
+  C --> I["監視：safe_wal_size · inactive_since<br/>再スナップショット準備"]
   E --> I
   G --> I
 ```
@@ -309,7 +309,7 @@ sequenceDiagram
   participant S as スタンバイ
   participant D as Debezium コネクター
   D->>P: slot.failover=true の論理スロットでストリーミング
-  Note over S: primary_slot_name · sync_replication_slots=on<br/>hot_standby_feedback=on · dbname を含む
+  Note over S: primary_slot_name<br/>sync_replication_slots=on<br/>hot_standby_feedback=on · dbname を含む
   P->>S: WAL ストリーミング（物理スロット standby_a）
   S->>S: slotsync ワーカーが failover スロットを同期
   Note over P: synchronized_standby_slots=standby_a<br/>消費者はスタンバイより先行できない

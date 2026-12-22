@@ -308,7 +308,7 @@ sequenceDiagram
   participant S as 스탠바이
   participant D as Debezium 커넥터
   D->>P: slot.failover=true 논리 슬롯으로 스트리밍
-  Note over S: primary_slot_name · sync_replication_slots=on<br/>hot_standby_feedback=on · dbname 포함
+  Note over S: primary_slot_name<br/>sync_replication_slots=on<br/>hot_standby_feedback=on · dbname 포함
   P->>S: WAL 스트리밍 (물리 슬롯 standby_a)
   S->>S: slotsync 워커가 failover 슬롯 동기화
   Note over P: synchronized_standby_slots=standby_a<br/>컨슈머가 스탠바이보다 앞서지 못함

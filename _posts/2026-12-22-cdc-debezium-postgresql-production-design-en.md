@@ -247,7 +247,7 @@ flowchart TD
   D -->|"No"| F{"Is max_slot_wal_keep_size<br/>set?"}
   F -->|"Yes"| G["Over the cap, wal_removed<br/>slot invalidated · primary protected"]
   F -->|"No"| H["pg_wal fills the disk<br/>primary outage"]
-  C --> I["Monitor safe_wal_size · inactive_since<br/>keep a re-snapshot runbook ready"]
+  C --> I["Monitor safe_wal_size · inactive_since<br/>re-snapshot runbook ready"]
   E --> I
   G --> I
 ```
@@ -309,7 +309,7 @@ sequenceDiagram
   participant S as Standby
   participant D as Debezium connector
   D->>P: Streams with slot.failover=true logical slot
-  Note over S: primary_slot_name · sync_replication_slots=on<br/>hot_standby_feedback=on · dbname included
+  Note over S: primary_slot_name<br/>sync_replication_slots=on<br/>hot_standby_feedback=on · dbname included
   P->>S: WAL streaming (physical slot standby_a)
   S->>S: slotsync worker syncs failover slot
   Note over P: synchronized_standby_slots=standby_a<br/>consumer cannot outrun the standby

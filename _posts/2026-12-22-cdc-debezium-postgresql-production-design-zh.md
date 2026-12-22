@@ -309,7 +309,7 @@ sequenceDiagram
   participant S as 备库
   participant D as Debezium 连接器
   D->>P: 用 slot.failover=true 逻辑槽位流式读取
-  Note over S: primary_slot_name · sync_replication_slots=on<br/>hot_standby_feedback=on · 含 dbname
+  Note over S: primary_slot_name<br/>sync_replication_slots=on<br/>hot_standby_feedback=on · 含 dbname
   P->>S: WAL 流（物理槽位 standby_a）
   S->>S: slotsync 进程同步 failover 槽位
   Note over P: synchronized_standby_slots=standby_a<br/>消费者不能跑在备库前面
