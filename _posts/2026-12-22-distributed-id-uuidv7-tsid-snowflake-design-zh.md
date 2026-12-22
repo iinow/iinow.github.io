@@ -111,7 +111,7 @@ flowchart TD
   B --> C["rand_a 12 位<br/>随机数、亚毫秒或计数器"]
   C --> D["var 2 位<br/>10 = RFC 9562 变体"]
   D --> E["rand_b 62 位<br/>随机数或单调计数器"]
-  E --> F["合计 128 位<br/>48 位 ms 可表示到约 10889 年"]
+  E --> F["合计 128 位<br/>48 位 ms 可表示到约<br/>10889 年"]
 ```
 
 在去掉连字符的文本形式中，第 13 个十六进制字符是版本（`7`），第 17 个是变体（`8`、`9`、`a`、`b`）。以 PostgreSQL 文档的示例 `019535d9-3df7-79fb-b466-fa907fa17f9e` 为例：
@@ -131,9 +131,9 @@ flowchart TD
   A["UUID v7 生成请求"] --> B{"与上一个 UUID 同一毫秒？"}
   B -->|"否"| C["用新时间戳和新种子初始化"]
   B -->|"是"| D["保证同一 ms 内单调递增"]
-  D --> E["Method 1：rand_a 12 位固定计数器<br/>最高位 0 作回绕保护"]
-  D --> F["Method 2：rand_b 62 位随机种子计数器<br/>按随机整数递增"]
-  D --> G["Method 3：在 rand_a 12 位存放<br/>1/4096 ms 时间分数"]
+  D --> E["Method 1：rand_a 12 位<br/>固定计数器<br/>最高位 0 作回绕保护"]
+  D --> F["Method 2：rand_b 62 位<br/>随机种子计数器<br/>按随机整数递增"]
+  D --> G["Method 3：rand_a 12 位<br/>存放 1/4096 ms 时间分数"]
   E --> H{"计数器回绕"}
   F --> H
   H -->|"是"| I["等到下一 ms，或<br/>推进时间戳后重新初始化"]
@@ -562,7 +562,7 @@ flowchart TD
   B -->|"否"| D{"是否 PostgreSQL 18+"}
   D -->|"是"| E["默认用 uuidv7()<br/>每秒数百万发号时考虑 TSID 或应用生成"]
   D -->|"否"| F{"需要 64 位整数 ID 吗"}
-  F -->|"是"| G["TSID（节点 10 位、计数器 12 位）<br/>大规模 worker、自定义纪元用 Snowflake + lease"]
+  F -->|"是"| G["TSID（节点 10 位、计数器 12 位）<br/>大规模 worker、自定义纪元<br/>用 Snowflake + lease"]
   F -->|"否"| H["在应用中生成 UUID v7<br/>Hibernate VERSION_7 或 uuid-creator"]
 ```
 
