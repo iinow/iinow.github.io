@@ -99,7 +99,7 @@ The two generations **do not interoperate**. A legacy client cannot call a moder
 
 ```mermaid
 flowchart TD
-  A["Pick the MCP generation for a client-server pair"] --> B{"Do both sides support 2026-07-28"}
+  A["Pick the MCP generation for a client-server pair"] --> B{"Do both sides support<br/>2026-07-28"}
   B -->|"Yes"| C["Modern: protocol=MODERN<br/>stateless, no sticky sessions"]
   B -->|"No"| D{"Are legacy clients still around"}
   D -->|"Yes"| E["Legacy: protocol=STREAMABLE<br/>pre-2025-11-25 handshake"]

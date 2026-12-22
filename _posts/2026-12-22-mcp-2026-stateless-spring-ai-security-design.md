@@ -102,7 +102,7 @@ flowchart TD
   B -->|"예"| C["Modern: protocol=MODERN<br/>무상태, 스티키 세션 불필요"]
   B -->|"아니요"| D{"이전 세대 클라이언트가 남아 있는가"}
   D -->|"예"| E["Legacy: protocol=STREAMABLE<br/>2025-11-25 이전 핸드셰이크 사용"]
-  D -->|"아니요"| F["Modern으로 통일<br/>게이트웨이도 Mcp 헤더 라우팅 준비"]
+  D -->|"아니요"| F["Modern으로 통일<br/>게이트웨이도 Mcp 헤더<br/>라우팅 준비"]
   C --> G["MRTR이 필요하면 InputRequiredResult<br/>변경 알림은 subscriptions/listen"]
   E --> H["세션 저장소나 스티키 라우팅 유지<br/>페이드아웃 계획 수립"]
 ```
