@@ -562,7 +562,7 @@ flowchart TD
   B -->|"否"| D{"是否 PostgreSQL 18+"}
   D -->|"是"| E["默认用 uuidv7()<br/>每秒数百万发号时考虑 TSID 或应用生成"]
   D -->|"否"| F{"需要 64 位整数 ID 吗"}
-  F -->|"是"| G["TSID（节点 10 位、计数器 12 位）<br/>大规模 worker、自定义纪元<br/>用 Snowflake + lease"]
+  F -->|"是"| G["TSID（节点 10 位<br/>计数器 12 位）<br/>大规模 worker、自定义纪元<br/>用 Snowflake + lease"]
   F -->|"否"| H["在应用中生成 UUID v7<br/>Hibernate VERSION_7 或 uuid-creator"]
 ```
 
