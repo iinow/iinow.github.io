@@ -11,10 +11,10 @@ permalink: /en/posts/cdc-debezium-postgresql-production-design/
 ---
 
 <dl class="facts">
-  <div><dt>Debezium</dt><dd>3.8.0</dd></div>
-  <div><dt>Supported</dt><dd>PG 15–19</dd></div>
-  <div><dt>Idle slot cap</dt><dd>PG 18+</dd></div>
-  <div><dt>Output plugin</dt><dd>pgoutput</dd></div>
+  <div><dt>Debezium</dt><dd class="long">3.8.0</dd></div>
+  <div><dt>Supported</dt><dd class="long">PG 15–19</dd></div>
+  <div><dt>Idle slot cap</dt><dd class="long">PG 18+</dd></div>
+  <div><dt>Output plugin</dt><dd class="long">pgoutput</dd></div>
 </dl>
 
 Change Data Capture (CDC) reads the log a database already writes and streams it out as change events. In PostgreSQL that means decoding the Write-Ahead Log (WAL) through **logical decoding** and shipping the result to a broker such as Kafka. Debezium's PostgreSQL connector sits on top of that layer, and **Debezium 3.8.0.Final** went GA on **17 December 2026**. It adds support for PostgreSQL 19 and SQL Server 2025, and the PostgreSQL connector gains an option to drain the replication stream during shutdown plus faster `pgoutput` string decoding.
@@ -44,8 +44,8 @@ Every change in PostgreSQL is written to the **WAL** before it overwrites a tabl
 flowchart TD
   A["Application transaction<br/>INSERT · UPDATE · DELETE"] --> B["PostgreSQL WAL<br/>wal_level = logical"]
   B --> C["Logical decoding pgoutput<br/>publication filter"]
-  C --> D["Replication slot<br/>restart_lsn · confirmed_flush_lsn"]
-  D --> E["Debezium connector<br/>snapshot · offsets · schema history"]
+  C --> D["Replication slot<br/>restart_lsn<br/>confirmed_flush_lsn"]
+  D --> E["Debezium connector<br/>snapshot · offsets<br/>schema history"]
   E --> F["Kafka topics<br/>topic.prefix.schema.table"]
   F --> G["Downstream consumers<br/>inbox deduplication"]
 ```
@@ -309,7 +309,7 @@ sequenceDiagram
   participant S as Standby
   participant D as Debezium connector
   D->>P: Streams with slot.failover=true logical slot
-  Note over P,S: Standby primary_slot_name · sync_replication_slots=on<br/>hot_standby_feedback=on · primary_conninfo includes dbname
+  Note over S: primary_slot_name · sync_replication_slots=on<br/>hot_standby_feedback=on · dbname included
   P->>S: WAL streaming (physical slot standby_a)
   S->>S: slotsync worker syncs failover slot
   Note over P: synchronized_standby_slots=standby_a<br/>consumer cannot outrun the standby

@@ -11,10 +11,10 @@ permalink: /ja/posts/cdc-debezium-postgresql-production-design/
 ---
 
 <dl class="facts">
-  <div><dt>Debezium</dt><dd>3.8.0</dd></div>
-  <div><dt>対応バージョン</dt><dd>PG 15–19</dd></div>
-  <div><dt>アイドル上限</dt><dd>PG 18+</dd></div>
-  <div><dt>出力プラグイン</dt><dd>pgoutput</dd></div>
+  <div><dt>Debezium</dt><dd class="long">3.8.0</dd></div>
+  <div><dt>対応バージョン</dt><dd class="long">PG 15–19</dd></div>
+  <div><dt>アイドル上限</dt><dd class="long">PG 18+</dd></div>
+  <div><dt>出力プラグイン</dt><dd class="long">pgoutput</dd></div>
 </dl>
 
 CDC（Change Data Capture）は、データベースがすでに書いているログを読み取り、変更イベントとして流し出す仕組みです。PostgreSQL では WAL（Write-Ahead Log）を**論理デコーディング（logical decoding）**で解きほぐし、その結果を Kafka などのブローカーへ送ります。Debezium の PostgreSQL コネクターはこの層の上で動き、**2026 年 12 月 17 日に Debezium 3.8.0.Final** が GA になりました。PostgreSQL 19 と SQL Server 2025 をサポートし、PostgreSQL コネクターにはシャットダウン中にレプリケーションストリームを掃き出すオプションと `pgoutput` の文字列デコーディング最適化が入りました。
@@ -42,10 +42,10 @@ PostgreSQL の変更はすべて、テーブルページを上書きする前に
 
 ```mermaid
 flowchart TD
-  A["アプリケーションのトランザクション<br/>INSERT · UPDATE · DELETE"] --> B["PostgreSQL WAL<br/>wal_level = logical"]
+  A["アプリのトランザクション<br/>INSERT · UPDATE · DELETE"] --> B["PostgreSQL WAL<br/>wal_level = logical"]
   B --> C["論理デコーディング pgoutput<br/>パブリケーションで絞り込み"]
-  C --> D["レプリケーションスロット<br/>restart_lsn · confirmed_flush_lsn"]
-  D --> E["Debezium コネクター<br/>スナップショット · オフセット · スキーマ履歴"]
+  C --> D["レプリケーションスロット<br/>restart_lsn<br/>confirmed_flush_lsn"]
+  D --> E["Debezium コネクター<br/>スナップショット · オフセット<br/>スキーマ履歴"]
   E --> F["Kafka トピック<br/>topic.prefix.schema.table"]
   F --> G["ダウンストリーム消費者<br/>インボックスで重複排除"]
 ```
@@ -247,7 +247,7 @@ flowchart TD
   D -->|"いいえ"| F{"max_slot_wal_keep_size を<br/>設定したか"}
   F -->|"はい"| G["上限超過で wal_removed<br/>スロット無効化 · プライマリ保護"]
   F -->|"いいえ"| H["pg_wal がディスクを埋める<br/>プライマリ障害"]
-  C --> I["監視：safe_wal_size · inactive_since<br/>再スナップショットの手順を準備"]
+  C --> I["監視：safe_wal_size · inactive_since<br/>再スナップショット手順を準備"]
   E --> I
   G --> I
 ```
@@ -309,7 +309,7 @@ sequenceDiagram
   participant S as スタンバイ
   participant D as Debezium コネクター
   D->>P: slot.failover=true の論理スロットでストリーミング
-  Note over P,S: スタンバイ primary_slot_name · sync_replication_slots=on<br/>hot_standby_feedback=on · primary_conninfo に dbname を含む
+  Note over S: primary_slot_name · sync_replication_slots=on<br/>hot_standby_feedback=on · dbname を含む
   P->>S: WAL ストリーミング（物理スロット standby_a）
   S->>S: slotsync ワーカーが failover スロットを同期
   Note over P: synchronized_standby_slots=standby_a<br/>消費者はスタンバイより先行できない

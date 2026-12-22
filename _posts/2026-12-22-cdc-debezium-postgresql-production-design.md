@@ -10,10 +10,10 @@ ref: cdc-debezium-postgresql-production-design
 ---
 
 <dl class="facts">
-  <div><dt>Debezium</dt><dd>3.8.0</dd></div>
-  <div><dt>지원 버전</dt><dd>PG 15–19</dd></div>
-  <div><dt>유휴 슬롯 상한</dt><dd>PG 18+</dd></div>
-  <div><dt>출력 플러그인</dt><dd>pgoutput</dd></div>
+  <div><dt>Debezium</dt><dd class="long">3.8.0</dd></div>
+  <div><dt>지원 버전</dt><dd class="long">PG 15–19</dd></div>
+  <div><dt>유휴 슬롯 상한</dt><dd class="long">PG 18+</dd></div>
+  <div><dt>출력 플러그인</dt><dd class="long">pgoutput</dd></div>
 </dl>
 
 CDC(Change Data Capture)는 데이터베이스가 이미 남기는 로그를 읽어 변경 이벤트를 흘려보내는 방식입니다. PostgreSQL에서는 WAL(Write-Ahead Log)을 **논리적 디코딩(logical decoding)** 으로 풀어내고, 그 결과를 Kafka 같은 브로커로 내보냅니다. Debezium의 PostgreSQL 커넥터는 이 계층 위에서 동작하며, **2026년 12월 17일 Debezium 3.8.0.Final**이 GA로 나왔습니다. PostgreSQL 19와 SQL Server 2025를 지원하고, PostgreSQL 커넥터에는 셧다운 중 복제 스트림을 비워 내는 옵션과 `pgoutput` 문자열 디코딩 최적화가 들어왔습니다.
@@ -43,7 +43,7 @@ PostgreSQL의 모든 변경은 테이블 페이지에 바로 덮어쓰이기 전
 flowchart TD
   A["애플리케이션 트랜잭션<br/>INSERT · UPDATE · DELETE"] --> B["PostgreSQL WAL<br/>wal_level = logical"]
   B --> C["논리 디코딩 pgoutput<br/>발행(publication) 필터"]
-  C --> D["복제 슬롯<br/>restart_lsn · confirmed_flush_lsn"]
+  C --> D["복제 슬롯<br/>restart_lsn<br/>confirmed_flush_lsn"]
   D --> E["Debezium 커넥터<br/>스냅샷 · 오프셋 · 스키마 이력"]
   E --> F["Kafka 토픽<br/>topic.prefix.schema.table"]
   F --> G["다운스트림 컨슈머<br/>인박스 중복 제거"]
@@ -308,7 +308,7 @@ sequenceDiagram
   participant S as 스탠바이
   participant D as Debezium 커넥터
   D->>P: slot.failover=true 논리 슬롯으로 스트리밍
-  Note over P,S: 스탠바이 primary_slot_name · sync_replication_slots=on<br/>hot_standby_feedback=on · primary_conninfo dbname 포함
+  Note over S: primary_slot_name · sync_replication_slots=on<br/>hot_standby_feedback=on · dbname 포함
   P->>S: WAL 스트리밍 (물리 슬롯 standby_a)
   S->>S: slotsync 워커가 failover 슬롯 동기화
   Note over P: synchronized_standby_slots=standby_a<br/>컨슈머가 스탠바이보다 앞서지 못함

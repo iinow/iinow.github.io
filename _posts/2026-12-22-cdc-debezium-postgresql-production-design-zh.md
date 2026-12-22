@@ -11,10 +11,10 @@ permalink: /zh/posts/cdc-debezium-postgresql-production-design/
 ---
 
 <dl class="facts">
-  <div><dt>Debezium</dt><dd>3.8.0</dd></div>
-  <div><dt>支持版本</dt><dd>PG 15–19</dd></div>
-  <div><dt>空闲槽位上限</dt><dd>PG 18+</dd></div>
-  <div><dt>输出插件</dt><dd>pgoutput</dd></div>
+  <div><dt>Debezium</dt><dd class="long">3.8.0</dd></div>
+  <div><dt>支持版本</dt><dd class="long">PG 15–19</dd></div>
+  <div><dt>空闲槽位上限</dt><dd class="long">PG 18+</dd></div>
+  <div><dt>输出插件</dt><dd class="long">pgoutput</dd></div>
 </dl>
 
 CDC（Change Data Capture）读取数据库本来就在写的日志，把变更作为事件流发送出去。在 PostgreSQL 中，这意味着用**逻辑解码（logical decoding）**把 WAL（Write-Ahead Log）解析出来，再把结果发往 Kafka 这类消息系统。Debezium 的 PostgreSQL 连接器就在这一层之上工作，**2026 年 12 月 17 日 Debezium 3.8.0.Final** 正式 GA。它支持 PostgreSQL 19 和 SQL Server 2025，PostgreSQL 连接器还新增了在关闭期间排空复制流的选项，以及 `pgoutput` 字符串解码优化。
@@ -44,7 +44,7 @@ PostgreSQL 的每一次变更在覆盖表页之前都会先写入 **WAL**。逻�
 flowchart TD
   A["业务事务<br/>INSERT · UPDATE · DELETE"] --> B["PostgreSQL WAL<br/>wal_level = logical"]
   B --> C["逻辑解码 pgoutput<br/>按发布过滤"]
-  C --> D["复制槽位<br/>restart_lsn · confirmed_flush_lsn"]
+  C --> D["复制槽位<br/>restart_lsn<br/>confirmed_flush_lsn"]
   D --> E["Debezium 连接器<br/>快照 · 偏移 · 模式历史"]
   E --> F["Kafka 主题<br/>topic.prefix.schema.table"]
   F --> G["下游消费者<br/>收件箱去重"]
@@ -309,7 +309,7 @@ sequenceDiagram
   participant S as 备库
   participant D as Debezium 连接器
   D->>P: 用 slot.failover=true 逻辑槽位流式读取
-  Note over P,S: 备库 primary_slot_name · sync_replication_slots=on<br/>hot_standby_feedback=on · primary_conninfo 含 dbname
+  Note over S: primary_slot_name · sync_replication_slots=on<br/>hot_standby_feedback=on · 含 dbname
   P->>S: WAL 流（物理槽位 standby_a）
   S->>S: slotsync 进程同步 failover 槽位
   Note over P: synchronized_standby_slots=standby_a<br/>消费者不能跑在备库前面
