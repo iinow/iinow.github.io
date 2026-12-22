@@ -72,8 +72,8 @@ WebAuthn 按认证器是否允许备份来划分凭据。认证器数据中的 *
 
 ```mermaid
 flowchart TD
-  A["确定账户的保证级别与恢复策略"] --> B{"是否需要 AAL3 这类<br/>硬件级保证"}
-  B -->|"是"| C["只允许设备绑定 Passkey<br/>BE=0、强制 UV、安全密钥或 TPM"]
+  A["确定账户的保证级别<br/>与恢复策略"] --> B{"是否需要 AAL3 这类<br/>硬件级保证"}
+  B -->|"是"| C["只允许设备绑定 Passkey<br/>BE=0、强制 UV<br/>安全密钥或 TPM"]
   B -->|"否"| D["允许同步 Passkey<br/>BE=1、iCloud 或 Google 密码管理器"]
   C --> E["注册两把以上备用密钥<br/>核对 attestation 与厂商策略"]
   D --> F["鼓励多设备、多提供方注册<br/>并强制恢复码"]
