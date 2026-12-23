@@ -134,9 +134,9 @@ SETTINGS index_granularity = 8192;
 flowchart TD
   A["Most-filtered columns first<br/>low cardinality to high"] --> B["Append the column that<br/>uniquely identifies a row"]
   B --> C{"ReplacingMergeTree?"}
-  C -->|"Yes"| D["Sorting-key columns immutable<br/>partition key inside sorting key"]
+  C -->|"Yes"| D["Sorting columns immutable<br/>partition key in sort key"]
   C -->|"No"| E["Settle the key by<br/>filters and compression"]
-  D --> F["PARTITION BY monthly<br/>for TTL and part management"]
+  D --> F["PARTITION BY monthly<br/>for TTL and parts"]
   E --> F
 ```
 
@@ -307,10 +307,10 @@ FROM system.view_refreshes;
 
 ```mermaid
 flowchart TD
-  A{"Computed only from new blocks<br/>of a single table?"} -->|"Yes"| B["Incremental MV<br/>transform at INSERT time"]
+  A{"Only from new blocks<br/>of one table?"} -->|"Yes"| B["Incremental MV<br/>transform at INSERT time"]
   A -->|"No"| C{"Periodic full<br/>recomputation acceptable?"}
   C -->|"Yes"| D["Refreshable MV<br/>REFRESH EVERY ... TO"]
-  C -->|"No"| E["Redesign source<br/>denormalize · adjust ORDER BY"]
+  C -->|"No"| E["Redesign source<br/>denormalize · new key order"]
   B --> F["Target table<br/>Summing · AggregatingMergeTree"]
   D --> G["Watch system.view_refreshes<br/>for success and next time"]
 ```

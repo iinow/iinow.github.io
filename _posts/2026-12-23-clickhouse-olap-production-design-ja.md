@@ -43,7 +43,7 @@ flowchart TD
   A["INSERT ブロック<br/>ソートキーで整列"] --> B["新しいパート<br/>ディスクへ書き込み"]
   B --> C["バックグラウンドマージ<br/>同一パーティション内のみ"]
   C --> D["大きなパート<br/>8,192 行のグラニュール"]
-  D --> E["SELECT<br/>疎インデックスでグラニュールをスキップ"]
+  D --> E["SELECT<br/>疎インデックスでスキップ"]
   B -.-> F["増分 MV のトリガー<br/>新しいブロックだけ変換"]
   F --> G["対象テーブル<br/>Summing · AggregatingMergeTree"]
 ```
@@ -134,7 +134,7 @@ SETTINGS index_granularity = 8192;
 flowchart TD
   A["よく絞り込む列を先頭に<br/>低カーディナリティから高へ"] --> B["行を一意に決める列を<br/>末尾に追加"]
   B --> C{"ReplacingMergeTree か"}
-  C -->|"はい"| D["ソートキー列は不変<br/>パーティションキーをソートキーに含める"]
+  C -->|"はい"| D["ソートキー列は不変<br/>パーティションキーを含む"]
   C -->|"いいえ"| E["フィルタと圧縮を基準に<br/>ソートキーを確定"]
   D --> F["PARTITION BY は月単位<br/>TTL · パート管理用"]
   E --> F
@@ -307,7 +307,7 @@ FROM system.view_refreshes;
 
 ```mermaid
 flowchart TD
-  A{"単一テーブルの<br/>新しいブロックだけで更新できるか"} -->|"はい"| B["増分 MV<br/>INSERT 時に変換"]
+  A{"単一テーブルの<br/>新しいブロックで<br/>更新できるか"} -->|"はい"| B["増分 MV<br/>INSERT 時に変換"]
   A -->|"いいえ"| C{"定期的な全体再計算が<br/>許容できるか"}
   C -->|"はい"| D["Refreshable MV<br/>REFRESH EVERY ... TO"]
   C -->|"いいえ"| E["元テーブルを再設計<br/>非正規化 · ORDER BY 見直し"]
