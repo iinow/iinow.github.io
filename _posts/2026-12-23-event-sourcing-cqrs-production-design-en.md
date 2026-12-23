@@ -255,10 +255,12 @@ sequenceDiagram
 | Strategy | How it works | Upside | Risk |
 |---|---|---|---|
 | Wall-clock timeout skip | Skip a gap that stays empty for N seconds | Simple to build | Mistakes a slow commit for a rollback and loses events; worse with short thresholds |
-| Settle-then-process / txid low-watermark | Advance to the max position among rows where `txid < pg_snapshot_xmin(pg_current_snapshot())` | No guessing; holes from finished transactions are skipped safely | A long-open transaction (even read-only) pins xmin and stalls progress |
+| Settle-then-process / txid low-watermark | Advance to the max position among rows where `txid < xmin` | No guessing; holes from finished transactions are skipped safely | A long-open transaction (even read-only) pins xmin and stalls progress |
 | Transaction-evidence probe (Marten `GapLivenessProbe`) | Check `pg_locks`, `pg_stat_activity`, and `pg_snapshot_xip` for a transaction that could still fill the gap; skip only proven-dead gaps | Safe, and still releases rolled-back holes | More code to write and observe |
 | Global advisory lock on appends | No gaps at all | Simple | Serializes writes; does not scale |
 | Per-stream ordering only | Project using stream versions | Simplest when global order is unnecessary | Unusable for projections that need cross-stream order |
+
+Here `xmin` is the snapshot's `pg_snapshot_xmin(pg_current_snapshot())` value. The full expression and query are in section 3.4.
 
 ### 3.4 Computing the HWM in PostgreSQL
 

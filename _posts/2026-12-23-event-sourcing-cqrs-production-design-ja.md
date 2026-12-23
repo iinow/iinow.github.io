@@ -255,10 +255,12 @@ sequenceDiagram
 | 戦略 | 動作 | 利点 | リスク |
 |---|---|---|---|
 | 壁時計タイムアウト飛ばし | ギャップが N 秒空いたら飛ばす | 実装が簡単 | 遅いコミットをロールバックと誤認してイベントを失う。閾値が短いほど頻発 |
-| settle-then-process / txid low-watermark | `txid < pg_snapshot_xmin(pg_current_snapshot())` の行の最大位置まで進む | 推測なし。終了したトランザクションのロールバック穴は安全に通れる | 長く開いたトランザクション（読み取り含む）が xmin を掴んで停滞 |
+| settle-then-process / txid low-watermark | `txid < xmin` の行の最大位置まで進む | 推測なし。終了したトランザクションのロールバック穴は安全に通れる | 長く開いたトランザクション（読み取り含む）が xmin を掴んで停滞 |
 | トランザクション生存証拠（Marten GapLivenessProbe） | `pg_locks`・`pg_stat_activity`・`pg_snapshot_xip` でギャップを埋め得るトランザクションが生きているか確認し、死んだギャップだけ飛ばす | 安全で、ロールバック穴からも解放される | 実装の複雑さ、観測・ログが必要 |
 | 全体 advisory lock で直列 append | ギャップ自体が生じない | 単純 | 書き込みが直列化され、拡張できない |
 | ストリーム単位の順序だけ保証 | ストリームごとのバージョンでプロジェクション | 全体順が不要なら最も単純 | ストリーム間の順序が要るプロジェクションには不向き |
+
+ここで `xmin` はスナップショットの `pg_snapshot_xmin(pg_current_snapshot())` の値です。式全体とクエリは 3.4 節にあります。
 
 ### 3.4 PostgreSQL で HWM を計算する
 

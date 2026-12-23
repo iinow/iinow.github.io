@@ -254,10 +254,12 @@ sequenceDiagram
 | 전략 | 동작 | 장점 | 위험 |
 |---|---|---|---|
 | 벽시계 타임아웃 스킵 | 갭이 N초 이상 비면 건너뛴다 | 구현이 간단 | 느린 커밋을 롤백으로 오인해 이벤트를 잃는다. 임계값이 짧으면 더 잦음 |
-| settle-then-process / txid low-watermark | `txid < pg_snapshot_xmin(pg_current_snapshot())`인 행 중 최대 위치까지 진행 | 추측 없음. 끝난 트랜잭션의 롤백 구멍은 안전하게 지나감 | 오래 열린 트랜잭션(읽기 포함)이 xmin을 붙잡아 정체 |
+| settle-then-process / txid low-watermark | `txid < xmin`인 행 중 최대 위치까지 진행 | 추측 없음. 끝난 트랜잭션의 롤백 구멍은 안전하게 지나감 | 오래 열린 트랜잭션(읽기 포함)이 xmin을 붙잡아 정체 |
 | 트랜잭션 생존 증거(Marten GapLivenessProbe) | `pg_locks`·`pg_stat_activity`·`pg_snapshot_xip`로 갭을 채울 트랜잭션이 살아 있는지 확인 후, 죽은 갭만 건너뜀 | 안전하면서도 롤백 구멍에서 풀려남 | 구현 복잡도, 관찰·로그 필요 |
 | 전역 advisory lock으로 직렬 append | 갭 자체가 없음 | 단순 | 쓰기 처리량 직렬화, 확장 불가 |
 | 스트림별 순서만 보장 | 스트림별 버전으로 프로젝션 | 전역 순서 불필요한 경우 가장 단순 | 스트림 간 순서가 필요한 프로젝션에는 부적합 |
+
+여기서 `xmin`은 스냅샷의 `pg_snapshot_xmin(pg_current_snapshot())` 값입니다. 전체 표현식과 쿼리는 3.4절에 있습니다.
 
 ### 3.4 PostgreSQL에서 HWM 계산하기
 

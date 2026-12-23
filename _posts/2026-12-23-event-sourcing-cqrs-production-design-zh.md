@@ -256,10 +256,12 @@ sequenceDiagram
 | 策略 | 做法 | 优点 | 风险 |
 |---|---|---|---|
 | 墙上时钟超时跳过 | 空洞超过 N 秒就跳过 | 实现简单 | 把慢提交误判为回滚而丢事件；阈值越短越频繁 |
-| settle-then-process / txid low-watermark | 推进到 `txid < pg_snapshot_xmin(pg_current_snapshot())` 的行中的最大位置 | 不靠猜测；已结束事务造成的回滚空洞可安全越过 | 长期未关闭的事务（包括只读）会卡住 xmin 导致停滞 |
+| settle-then-process / txid low-watermark | 推进到 `txid < xmin` 的行中的最大位置 | 不靠猜测；已结束事务造成的回滚空洞可安全越过 | 长期未关闭的事务（包括只读）会卡住 xmin 导致停滞 |
 | 事务存活证据（Marten `GapLivenessProbe`） | 用 `pg_locks`、`pg_stat_activity`、`pg_snapshot_xip` 确认还能填充断层的事务是否存活，只跳过已证死的断层 | 安全，又能从回滚空洞中脱身 | 实现复杂，需要观测与日志 |
 | 全局 advisory lock 串行 append | 根本不产生断层 | 简单 | 写吞吐串行化，无法扩展 |
 | 只保证流内顺序 | 按流版本投影 | 不需要全局顺序时最简单 | 需要跨流顺序的投影不适用 |
+
+这里的 `xmin` 是快照的 `pg_snapshot_xmin(pg_current_snapshot())` 值，完整表达式与查询见 3.4 节。
 
 ### 3.4 在 PostgreSQL 中计算 HWM
 
