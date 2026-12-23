@@ -40,7 +40,7 @@ Java SDK の Workflow コードは、Workflow 実行ごとに一つのグロー�
 
 ```mermaid
 flowchart TD
-  C["クライアント<br/>Workflow を開始"] --> S["Temporal Server<br/>Event History にコマンドを記録"]
+  C["クライアント<br/>Workflow を開始"] --> S["Temporal Server<br/>Event History に<br/>コマンドを記録"]
   S --> T["Task Queue"]
   T --> W["Worker<br/>Event History を Replay"]
   W -->|"新しい Command"| S

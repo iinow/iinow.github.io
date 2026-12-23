@@ -328,7 +328,7 @@ flowchart TD
   A["새 빌드 배포<br/>Build ID = 1.43"] --> B["Ramping 5%<br/>새 Workflow만 5%"]
   B --> C{"오류율 · 지연 정상?"}
   C -->|"아니오"| D["Ramping 해제<br/>즉시 이전 빌드로"]
-  C -->|"예"| E["Current 승격<br/>AUTO_UPGRADE는 새 빌드로 이동"]
+  C -->|"예"| E["Current 승격<br/>AUTO_UPGRADE는<br/>새 빌드로 이동"]
   E --> F["이전 빌드 Worker 유지<br/>PINNED Workflow 완료까지"]
   F --> G["Drain 완료 후<br/>이전 빌드 종료"]
 ```

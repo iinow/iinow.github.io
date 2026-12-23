@@ -93,7 +93,7 @@ When a Workflow Task reaches a Worker, the SDK replays the full Event History fr
 
 ```mermaid
 flowchart TD
-  A["Workflow Task arrives<br/>full Event History"] --> B["Re-run code from the start<br/>rebuild state from recorded results"]
+  A["Workflow Task arrives<br/>full Event History"] --> B["Re-run code from the start<br/>rebuild state from<br/>recorded results"]
   B --> C{"Do generated Commands<br/>match recorded Events<br/>in order?"}
   C -->|"match"| D["Replay to latest event<br/>then run new code"]
   C -->|"mismatch"| E["NonDeterministicError<br/>Workflow Task fails · retries"]
@@ -328,8 +328,8 @@ temporal workflow update-options --workflow-id "$WF_ID" \
 flowchart TD
   A["Deploy new build<br/>Build ID = 1.43"] --> B["Ramp 5%<br/>only new workflows"]
   B --> C{"Error rate · latency OK?"}
-  C -->|"No"| D["Stop ramp<br/>instant rollback to previous build"]
-  C -->|"Yes"| E["Promote to Current<br/>AUTO_UPGRADE moves to new build"]
+  C -->|"No"| D["Stop ramp<br/>instant rollback to<br/>previous build"]
+  C -->|"Yes"| E["Promote to Current<br/>AUTO_UPGRADE moves<br/>to new build"]
   E --> F["Keep old-build Workers<br/>until PINNED workflows finish"]
   F --> G["Retire old build<br/>after drainage"]
 ```
