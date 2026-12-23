@@ -44,7 +44,7 @@ flowchart TD
   B --> C["argocd-repo-server<br/>Kustomize · Helm · 插件渲染"]
   C --> D["argocd-application-controller<br/>与线上比较 · OutOfSync 判定"]
   E["目标集群 API 服务器<br/>线上状态"] --> D
-  D -->|"需要同步"| F["执行 Sync<br/>Phase → Wave → Kind → Name"]
+  D -->|"需要同步"| F["执行 Sync<br/>Phase → Wave<br/>Kind → Name"]
   F --> E
   C --> G["Redis 缓存<br/>渲染后的清单"]
   H["argocd-server<br/>UI · CLI · API"] --> D
@@ -409,7 +409,7 @@ flowchart TD
   B -->|"没有"| D{"把密文放进 Git<br/>在集群内解密吗"}
   D -->|"是"| E["Sealed Secrets<br/>或 Secrets Store CSI Driver"]
   D -->|"否"| F{"确实需要<br/>渲染期注入吗"}
-  F -->|"是"| G["使用 AVP · KSOPS<br/>Redis 明文缓存 · 必须配 NetworkPolicy"]
+  F -->|"是"| G["使用 AVP · KSOPS<br/>Redis 明文缓存<br/>必须配 NetworkPolicy"]
   F -->|"否"| H["密钥值在 Git 外管理<br/>清单只做引用"]
 ```
 

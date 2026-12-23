@@ -40,10 +40,10 @@ Argo CD를 이루는 구성요소는 역할이 분명합니다. `argocd-repo-ser
 ```mermaid
 flowchart TD
   A["개발자 · CI<br/>이미지 빌드 후 매니페스트 커밋"] --> B["배포 매니페스트 Git 저장소<br/>원하는 상태"]
-  B --> C["argocd-repo-server<br/>Kustomize · Helm · 플러그인 렌더"]
-  C --> D["argocd-application-controller<br/>라이브 상태와 비교 · OutOfSync 판정"]
+  B --> C["argocd-repo-server<br/>Kustomize · Helm<br/>플러그인 렌더"]
+  C --> D["argocd-application-controller<br/>라이브 상태와 비교<br/>OutOfSync 판정"]
   E["대상 클러스터 API 서버<br/>라이브 상태"] --> D
-  D -->|"동기화 필요"| F["Sync 실행<br/>Phase → Wave → Kind → Name 순"]
+  D -->|"동기화 필요"| F["Sync 실행<br/>Phase → Wave<br/>Kind → Name 순"]
   F --> E
   C --> G["Redis 캐시<br/>렌더된 매니페스트"]
   H["argocd-server<br/>UI · CLI · API"] --> D
@@ -170,7 +170,7 @@ spec:
 flowchart TD
   A["Git 디렉터리 생성기<br/>workloads/*"] --> C["Matrix 생성기<br/>모든 조합 계산"]
   B["Cluster 생성기<br/>environment 레이블"] --> C
-  C --> D["파라미터 조합<br/>path.basename × 클러스터 이름"]
+  C --> D["파라미터 조합<br/>서비스 × 클러스터"]
   D --> E["템플릿 렌더<br/>Application CR 생성 · 갱신"]
   E --> F["staging Application"]
   E --> G["production Application"]
@@ -408,7 +408,7 @@ flowchart TD
   B -->|"아니요"| D{"암호문을 Git에 두고<br/>클러스터에서 복호화할까"}
   D -->|"예"| E["Sealed Secrets<br/>또는 Secrets Store CSI Driver"]
   D -->|"아니요"| F{"매니페스트 생성 시점 주입이<br/>꼭 필요한가"}
-  F -->|"예"| G["AVP · KSOPS 사용<br/>Redis 평문 캐시 · NetworkPolicy 필수"]
+  F -->|"예"| G["AVP · KSOPS 사용<br/>Redis 평문 캐시<br/>NetworkPolicy 필수"]
   F -->|"아니요"| H["비밀값은 Git 밖에서 관리<br/>매니페스트는 참조만"]
 ```
 

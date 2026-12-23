@@ -40,11 +40,11 @@ Argo CD の構成要素は役割がはっきりしています。`argocd-repo-se
 
 ```mermaid
 flowchart TD
-  A["開発者 · CI<br/>イメージビルド後マニフェストをコミット"] --> B["デプロイ用マニフェストの Git リポジトリ<br/>あるべき状態"]
-  B --> C["argocd-repo-server<br/>Kustomize · Helm · プラグインでレンダリング"]
-  C --> D["argocd-application-controller<br/>ライブ状態と比較 · OutOfSync 判定"]
-  E["対象クラスターの API サーバー<br/>ライブ状態"] --> D
-  D -->|"同期が必要"| F["Sync 実行<br/>Phase → Wave → Kind → Name の順"]
+  A["開発者 · CI<br/>イメージをビルドし<br/>マニフェストをコミット"] --> B["デプロイ用マニフェストの<br/>Git リポジトリ<br/>あるべき状態"]
+  B --> C["argocd-repo-server<br/>Kustomize · Helm<br/>プラグインでレンダリング"]
+  C --> D["argocd-application-controller<br/>ライブ状態と比較<br/>OutOfSync 判定"]
+  E["対象クラスターの<br/>API サーバー<br/>ライブ状態"] --> D
+  D -->|"同期が必要"| F["Sync 実行<br/>Phase → Wave<br/>Kind → Name の順"]
   F --> E
   C --> G["Redis キャッシュ<br/>レンダリング済みマニフェスト"]
   H["argocd-server<br/>UI · CLI · API"] --> D
@@ -169,9 +169,9 @@ spec:
 
 ```mermaid
 flowchart TD
-  A["Git ディレクトリジェネレーター<br/>workloads/*"] --> C["Matrix ジェネレーター<br/>すべての組み合わせを計算"]
+  A["Git ディレクトリ<br/>ジェネレーター<br/>workloads/*"] --> C["Matrix ジェネレーター<br/>すべての組み合わせを計算"]
   B["Cluster ジェネレーター<br/>environment ラベル"] --> C
-  C --> D["パラメーターの組<br/>path.basename × クラスター名"]
+  C --> D["パラメーターの組<br/>サービス × クラスター"]
   D --> E["テンプレートのレンダリング<br/>Application CR を作成 · 更新"]
   E --> F["staging の Application"]
   E --> G["production の Application"]
@@ -404,12 +404,12 @@ Argo CD のドキュメントはシークレットの入れ方を 2 つに分け
 
 ```mermaid
 flowchart TD
-  A["シークレットをどこで注入するか"] --> B{"クラスターの外に<br/>シークレットストアがあるか"}
+  A["シークレットの注入先"] --> B{"クラスターの外に<br/>シークレットストアがあるか"}
   B -->|"はい"| C["External Secrets Operator<br/>external-secrets.io/v1"]
   B -->|"いいえ"| D{"暗号文を Git に置き<br/>クラスター内で復号するか"}
-  D -->|"はい"| E["Sealed Secrets<br/>または Secrets Store CSI Driver"]
+  D -->|"はい"| E["Sealed Secrets<br/>または Secrets Store<br/>CSI Driver"]
   D -->|"いいえ"| F{"レンダリング時の注入が<br/>本当に必要か"}
-  F -->|"はい"| G["AVP · KSOPS を使う<br/>Redis の平文キャッシュ · NetworkPolicy 必須"]
+  F -->|"はい"| G["AVP · KSOPS を使う<br/>Redis の平文キャッシュ<br/>NetworkPolicy 必須"]
   F -->|"いいえ"| H["秘密の値は Git の外で管理<br/>マニフェストは参照だけ"]
 ```
 

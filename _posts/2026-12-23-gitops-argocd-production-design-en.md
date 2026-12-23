@@ -40,11 +40,11 @@ The default reconciliation timeout is 120 seconds plus up to 60 seconds of jitte
 
 ```mermaid
 flowchart TD
-  A["Developer · CI<br/>build image, commit manifests"] --> B["Deploy manifest Git repo<br/>desired state"]
-  B --> C["argocd-repo-server<br/>Kustomize · Helm · plugin render"]
-  C --> D["argocd-application-controller<br/>diff against live · OutOfSync check"]
+  A["Developer · CI<br/>build image<br/>commit manifests"] --> B["Deploy manifest Git repo<br/>desired state"]
+  B --> C["argocd-repo-server<br/>render manifests<br/>Kustomize · Helm · plugin"]
+  C --> D["argocd-application-controller<br/>diff against live<br/>OutOfSync check"]
   E["Target cluster API server<br/>live state"] --> D
-  D -->|"sync needed"| F["Sync run<br/>Phase → Wave → Kind → Name"]
+  D -->|"sync needed"| F["Sync run<br/>Phase → Wave<br/>Kind → Name"]
   F --> E
   C --> G["Redis cache<br/>rendered manifests"]
   H["argocd-server<br/>UI · CLI · API"] --> D
@@ -171,8 +171,8 @@ spec:
 flowchart TD
   A["Git directory generator<br/>workloads/*"] --> C["Matrix generator<br/>all combinations"]
   B["Cluster generator<br/>environment label"] --> C
-  C --> D["Parameter set<br/>path.basename × cluster name"]
-  D --> E["Template render<br/>create · update Application CR"]
+  C --> D["Parameter set<br/>service × cluster"]
+  D --> E["Template render<br/>create · update<br/>Application CR"]
   E --> F["staging Application"]
   E --> G["production Application"]
   F --> H["Application controller<br/>Sync · Wave · Hook"]
@@ -404,13 +404,13 @@ If render-time injection cannot be avoided, the documentation advises network po
 
 ```mermaid
 flowchart TD
-  A["Where should secrets be injected"] --> B{"Is there an external<br/>secret store"}
+  A["Where to inject<br/>secrets"] --> B{"Is there an external<br/>secret store"}
   B -->|"yes"| C["External Secrets Operator<br/>external-secrets.io/v1"]
   B -->|"no"| D{"Keep ciphertext in Git and<br/>decrypt inside the cluster"}
   D -->|"yes"| E["Sealed Secrets<br/>or Secrets Store CSI Driver"]
   D -->|"no"| F{"Is render-time injection<br/>truly required"}
-  F -->|"yes"| G["AVP · KSOPS<br/>plaintext Redis cache · NetworkPolicy required"]
-  F -->|"no"| H["Keep secret values outside Git<br/>manifests only reference them"]
+  F -->|"yes"| G["AVP · KSOPS<br/>plaintext Redis cache<br/>NetworkPolicy required"]
+  F -->|"no"| H["Secrets stay outside Git<br/>manifests only<br/>reference them"]
 ```
 
 ### 5.2 External Secrets Operator — `external-secrets.io/v1`
