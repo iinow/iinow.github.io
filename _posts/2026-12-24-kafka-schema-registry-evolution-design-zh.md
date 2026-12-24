@@ -440,4 +440,4 @@ Apicurio Registry 3.4.1 有 `VALIDITY`、`COMPATIBILITY`、`INTEGRITY`、`GOVERN
 
 ---
 
-Schema 演进的关键不是“把 Schema 写好”，而是**在注册那一刻让机器判断这次变更会破坏什么**。无论用 Confluent Schema Registry 8.4.1 还是 Apicurio Registry 3.4.1，线格式与 schema ID、按 subject 的兼容性模式、与模式匹配的部署顺序这些原则都一样。关掉生产生产者的自动注册、让 CI 做兼容性把关、把客户端换到支持 `AssociatedNameStrategy` 的版本，并用 Migration Rules 或 Inter-topic 迁移隔离破坏性变更，Schema 变更就会成为发布流程的一部分，而不是一次故障。
+Schema 演进的关键不是“把 Schema 写好”，而是**在注册那一刻让机器判断这次变更会破坏什么**。无论用 Confluent Schema Registry 8.4.1 还是 Apicurio Registry 3.4.1，线格式与 schema ID、按 subject 的兼容性模式、与模式匹配的部署顺序这些原则都一样。关掉生产者的自动注册、让 CI 做兼容性把关、把客户端换到支持 `AssociatedNameStrategy` 的版本，并用 Migration Rules 或 Inter-topic 迁移隔离破坏性变更，Schema 变更就会成为发布流程的一部分，而不是一次故障。
