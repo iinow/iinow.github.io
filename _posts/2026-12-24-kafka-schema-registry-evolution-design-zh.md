@@ -418,7 +418,7 @@ Apicurio Registry 3.4.1 有 `VALIDITY`、`COMPATIBILITY`、`INTEGRITY`、`GOVERN
 - [ ] 每个 topic 都有事件契约（Schema、负责人、兼容性模式），并明确了是否沿用默认的 `BACKWARD`。
 - [ ] 需要重放或多个消费者落后的 topic 评估了 `BACKWARD_TRANSITIVE` 或 `FULL_TRANSITIVE`，Protobuf 默认用 `BACKWARD_TRANSITIVE`。
 - [ ] 定好了 Subject 策略，客户端版本支持 `AssociatedNameStrategy`（Java 8.3.0+ 等）。
-- [ ] 生产生产者设置 `auto.register.schemas=false`，只有 CI/CD 注册 Schema。
+- [ ] 生产环境的生产者设置 `auto.register.schemas=false`，只有 CI/CD 注册 Schema。
 - [ ] CI 必须通过 `/compatibility/subjects/{subject}/versions/latest?verbose=true` 或 Maven `test-compatibility` 才允许发布。
 - [ ] 有意识地选了 `use.latest.version` 与 `latest.compatibility.strict` 的组合，并文档化 `strict=false` 的理由。
 - [ ] 消费者包在 `ErrorHandlingDeserializer` 里，确认了 `specific.avro.reader=true`（或 Protobuf 具体类型），反序列化失败送往 DLT。
