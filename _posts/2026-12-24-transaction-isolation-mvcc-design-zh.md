@@ -199,7 +199,7 @@ PostgreSQL 文档 67.3 这样描述子事务：可以用 `SAVEPOINT` 显式开�
 实践中这个陷阱出现在三个地方。
 
 - **在循环里反复使用 PL/pgSQL `BEGIN ... EXCEPTION ... END` 块**：每次迭代都产生子事务。在批量导入或回填中做“逐行异常处理”，一个事务可能打开数千个子事务。尽量按集合处理，或者拆成批次。
-- **只设 `SAVEPOINT` 不 `RELEASE SAVEPOINT`**：在嵌套的 `REQUIRED` 中使用 `NESTED` 传播（Spring `PROPAGATION_NESTED`），或者驱动、ORM 自动设置的 savepoint 没有释放，打开数量就会累积。Spring 默认的 `@Transactional` `REQUIRED` 不使用 savepoint，而是加入现有事务。传播行为见 [Spring @Transactional 实战陷阱](/zh/posts/spring-transactional-pitfalls/)。
+- **只设 `SAVEPOINT` 不 `RELEASE SAVEPOINT`**：在嵌套的 `REQUIRED` 中使用 `NESTED` 传播（Spring `PROPAGATION_NESTED`），或者驱动、ORM 自动设置的 savepoint 没有释放，打开数量就会累积。Spring 的 `@Transactional` 默认 `REQUIRED` 不使用 savepoint，而是加入现有事务。传播行为见 [Spring @Transactional 实战陷阱](/zh/posts/spring-transactional-pitfalls/)。
 - **subxid 消耗与快照开销**：subxid 同样消耗 xid 空间，并增加快照中运行中列表的管理成本。事务不要拖得太长；错误处理放到事务外面，通过短事务回滚和重试来处理。
 
 ### 3.3 Serializable Snapshot Isolation（SSI）
@@ -214,7 +214,7 @@ flowchart TD
   T2["T2 · SELECT count = 2<br/>快照读"] --> R2["rw 边 ②<br/>T1 更新 T2 读过的行"]
   R1 --> D["两条 rw 边相连<br/>危险结构 · 枢纽为 T1 或 T2"]
   R2 --> D
-  D --> E["枢纽先提交时<br/>另一方的 COMMIT 得到 40001"]
+  D --> E["枢纽先提交<br/>对方 COMMIT 报 40001"]
 ```
 
 #### 3.3.1 `SIReadLock` 的升级与参数
@@ -359,7 +359,7 @@ Spring `@Transactional(isolation = ...)` 默认是 `Isolation.DEFAULT`。它不�
 // Declare the SERIALIZABLE transaction with a template; wrap it with retry outside.
 private final TransactionTemplate serializableTx;
 
-public SerializableTxTemplate(PlatformTransactionManager txManager) {
+TransferService(PlatformTransactionManager txManager) {
     this.serializableTx = new TransactionTemplate(txManager);
     this.serializableTx.setIsolationLevel(TransactionDefinition.ISOLATION_SERIALIZABLE);
     this.serializableTx.setTimeout(5); // seconds · bound the lock wait

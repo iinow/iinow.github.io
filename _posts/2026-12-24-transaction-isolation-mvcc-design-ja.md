@@ -210,9 +210,9 @@ SSI の道具は **述語ロック（predicate lock）** です。PostgreSQL は
 
 ```mermaid
 flowchart TD
-  T1["T1 · SELECT count = 2<br/>スナップショット読み取り"] --> R1["rw 辺 ①<br/>T2 が T1 の読んだ行を UPDATE"]
-  T2["T2 · SELECT count = 2<br/>スナップショット読み取り"] --> R2["rw 辺 ②<br/>T1 が T2 の読んだ行を UPDATE"]
-  R1 --> D["rw 辺が二つつながる<br/>危険な構造 · ピボットは T1 か T2"]
+  T1["T1 · SELECT count = 2<br/>スナップショット読み取り"] --> R1["rw 辺 ①<br/>T2 が T1 の行を UPDATE"]
+  T2["T2 · SELECT count = 2<br/>スナップショット読み取り"] --> R2["rw 辺 ②<br/>T1 が T2 の行を UPDATE"]
+  R1 --> D["rw 辺が二つつながる<br/>危険な構造<br/>ピボットは T1 か T2"]
   R2 --> D
   D --> E["ピボットが先にコミットすると<br/>相手の COMMIT が 40001"]
 ```
@@ -359,7 +359,7 @@ Spring の `@Transactional(isolation = ...)` の既定値は `Isolation.DEFAULT`
 // Declare the SERIALIZABLE transaction with a template; wrap it with retry outside.
 private final TransactionTemplate serializableTx;
 
-public SerializableTxTemplate(PlatformTransactionManager txManager) {
+TransferService(PlatformTransactionManager txManager) {
     this.serializableTx = new TransactionTemplate(txManager);
     this.serializableTx.setIsolationLevel(TransactionDefinition.ISOLATION_SERIALIZABLE);
     this.serializableTx.setTimeout(5); // seconds · bound the lock wait

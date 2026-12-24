@@ -212,9 +212,9 @@ SSI's tool is the **predicate lock**. PostgreSQL records locks based on data act
 flowchart TD
   T1["T1 · SELECT count = 2<br/>snapshot read"] --> R1["rw edge 1<br/>T2 updates row T1 read"]
   T2["T2 · SELECT count = 2<br/>snapshot read"] --> R2["rw edge 2<br/>T1 updates row T2 read"]
-  R1 --> D["Two rw edges form a<br/>dangerous structure · pivot T1 or T2"]
+  R1 --> D["Two rw edges form<br/>a dangerous structure<br/>pivot T1 or T2"]
   R2 --> D
-  D --> E["If pivot commits first<br/>the other COMMIT gets 40001"]
+  D --> E["If pivot commits first<br/>the other COMMIT<br/>gets 40001"]
 ```
 
 #### 3.3.1 `SIReadLock` promotion and parameters
@@ -359,7 +359,7 @@ Spring's `@Transactional(isolation = ...)` defaults to `Isolation.DEFAULT`. Noth
 // Declare the SERIALIZABLE transaction with a template; wrap it with retry outside.
 private final TransactionTemplate serializableTx;
 
-public SerializableTxTemplate(PlatformTransactionManager txManager) {
+TransferService(PlatformTransactionManager txManager) {
     this.serializableTx = new TransactionTemplate(txManager);
     this.serializableTx.setIsolationLevel(TransactionDefinition.ISOLATION_SERIALIZABLE);
     this.serializableTx.setTimeout(5); // seconds · bound the lock wait

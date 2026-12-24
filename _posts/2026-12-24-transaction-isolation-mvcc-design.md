@@ -185,7 +185,7 @@ PostgreSQL의 모든 행 버전은 힙 튜플 헤더에 `xmin`(이 버전을 만
 
 스냅샷(snapshot)은 `xmin`(이 시점에 진행 중인 가장 오래된 xid), `xmax`(아직 발급되지 않은 첫 xid), `xip`(진행 중인 xid 목록)으로 구성됩니다. 백엔드는 공유 메모리의 `ProcArray`에서 활동 중인 트랜잭션을 읽어 스냅샷을 만들고, `xmax`의 상한은 `latestCompletedXid + 1`로 잡습니다. 어떤 버전이 보이는지는 이 스냅샷과 튜플의 `xmin`/`xmax`를 비교해 정합니다.
 
-여기서 성능과 직결되는 것이 **Hint Bit**입니다. 튜플의 생성·삭제 트랜잭션이커밋됐는지 확인하려면 `pg_xact`(CLOG)를 봐야 하는데, 매 읽기마다 그럽니다. PostgreSQL은 한 번 확인한 결과를 튜플 헤더의 4개 비트에 남깁니다. `HEAP_XMIN_COMMITTED`·`HEAP_XMIN_INVALID`·`HEAP_XMAX_COMMITTED`·`HEAP_XMAX_INVALID`가 그것입니다. 이후 읽기는 이 비트만 보면 됩니다. Hint Bit를 세우는 것은 페이지를 수정하는 일이므로 WAL과 버퍼 dirty를 유발합니다. 읽기 전용 replica에서도 첫 읽기가 Hint Bit를 세우려면 페이지 수정이 필요해 `hot_standby` 충돌이 생기는 이유가 여기 있습니다.
+여기서 성능과 직결되는 것이 **Hint Bit**입니다. 튜플의 생성·삭제 트랜잭션이 커밋됐는지 확인하려면 `pg_xact`(CLOG)를 봐야 하는데, 매 읽기마다 그럽니다. PostgreSQL은 한 번 확인한 결과를 튜플 헤더의 4개 비트에 남깁니다. `HEAP_XMIN_COMMITTED`·`HEAP_XMIN_INVALID`·`HEAP_XMAX_COMMITTED`·`HEAP_XMAX_INVALID`가 그것입니다. 이후 읽기는 이 비트만 보면 됩니다. Hint Bit를 세우는 것은 페이지를 수정하는 일이므로 WAL과 버퍼 dirty를 유발합니다. 읽기 전용 replica에서도 첫 읽기가 Hint Bit를 세우려면 페이지 수정이 필요해 `hot_standby` 충돌이 생기는 이유가 여기 있습니다.
 
 MVCC의 나머지 절반은 청소입니다. 어떤 버전도 볼 수 없는 시점이 지나야 `VACUUM`이 dead tuple을 정리하고 인덱스를 정리합니다. 긴 트랜잭션이 `xmin` horizon을 붙잡으면 청소가 밀립니다. 그래서 `idle_in_transaction_session_timeout`과 짧은 트랜잭션이 격리 수준만큼이나 중요합니다(자세한 튜닝은 [PostgreSQL VACUUM과 Autovacuum 실무 튜닝](/posts/postgresql-vacuum-autovacuum-tuning/)).
 
@@ -249,7 +249,7 @@ LIMIT 20;
 
 - **읽기 전용 트랜잭션**: 문서는 가능한 한 `READ ONLY`로 선언하라고 권합니다. 읽기 전용 트랜잭션은 대개 시작 시점에 자신이 충돌할 수 없다는 것을 판단해 predicate lock을 아예 잡지 않거나 커밋 전에 해제합니다. `SERIALIZABLE READ ONLY DEFERRABLE`은 안전한 스냅샷을 얻을 수 있을 때까지 **기다리는** 유일한 경우입니다(Serializable이지만 블로킹). SSI에서 유일하게 블로킹이 일어나는 지점입니다.
 - **SIReadLock은 커밋 후에도 남는다**: 문서는 "SIRead 잠금은 겹치는 읽기-쓰기 트랜잭션이 끝날 때까지 커밋 이후에도 유지돼야 하는 경우가 많다"고 설명합니다. 그래서 오래된 트랜잭션이 predicate lock 테이블을 붙잡습니다.
-- **유니크 제약 위반(`23505`) 예외**: 문서는 "키가 없는지 명시적으로 확인한 뒤 삽입해도, 겹치는 Serializable 트랜잭션과의 충돌로 유니크 제약 위반이 날 수 있다"고 명시합니다. 이는 직렬화 실패의 일종이지만 서버가 읽기-쓰기 연결을 보지 못해 `40001` 대신 `23505`로 보고되는 것입니다. 나머지 SSI에서도 `SELECT ... FOR UPDATE`와 명시적 잠금이 필요 없어지는 것은 아닙니다. 문서는 더 이상 필요 없는 명시적 잠금은 제거하라고 권하지만, `FOR UPDATE`가 필요한 애플리케이션 로직은 그대로 둡니다.
+- **유니크 제약 위반(`23505`) 예외**: 문서는 "키가 없는지 명시적으로 확인한 뒤 삽입해도, 겹치는 Serializable 트랜잭션과의 충돌로 유니크 제약 위반이 날 수 있다"고 명시합니다. 이는 직렬화 실패의 일종이지만 서버가 읽기-쓰기 연결을 보지 못해 `40001` 대신 `23505`로 보고되는 것입니다. 또한 SSI를 쓴다고 해서 `SELECT ... FOR UPDATE`와 명시적 잠금이 모두 필요 없어지는 것은 아닙니다. 문서는 더 이상 필요 없는 명시적 잠금은 제거하라고 권하지만, `FOR UPDATE`가 필요한 애플리케이션 로직은 그대로 둡니다.
 
 ```sql
 BEGIN ISOLATION LEVEL SERIALIZABLE;
@@ -358,7 +358,7 @@ Spring의 `@Transactional(isolation = ...)` 기본값은 `Isolation.DEFAULT`입�
 // SERIALIZABLE 트랜잭션은 트랜잭션 템플릿으로 명시하고, 재시도는 바깥에서 감쌉니다.
 private final TransactionTemplate serializableTx;
 
-public SerializableTxTemplate(PlatformTransactionManager txManager) {
+TransferService(PlatformTransactionManager txManager) {
     this.serializableTx = new TransactionTemplate(txManager);
     this.serializableTx.setIsolationLevel(TransactionDefinition.ISOLATION_SERIALIZABLE);
     this.serializableTx.setTimeout(5); // 초 · 락 대기를 제한
