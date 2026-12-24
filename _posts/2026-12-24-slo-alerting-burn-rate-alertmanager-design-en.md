@@ -150,13 +150,13 @@ flowchart TB
     direction TB
     A0["0 min · 15% errors start"] --> A1["5 min · 1h average over threshold → firing"]
     A1 --> A2["10 min · errors stop"]
-    A2 --> A3["70 min · 1h average drops → resolved"]
+    A2 --> A3["70 min · 1h average drops<br/>alert resolved"]
   end
   subgraph S2["Multi-window · 1h long + 5m short"]
     direction TB
     B0["0 min · 15% errors start"] --> B1["5 min · both 1h and 5m over threshold → firing"]
     B1 --> B2["10 min · errors stop"]
-    B2 --> B3["15 min · 5m average drops → resolved"]
+    B2 --> B3["15 min · 5m average drops<br/>alert resolved"]
   end
 ```
 
