@@ -426,7 +426,7 @@ byte[] newWrappedDek = res.ciphertextBlob().asByteArray();
 flowchart TB
   R["需要轮换"] --> Q{"哪种轮换?"}
   Q -->|"同一 KMS 密钥<br/>自动轮换"| A1["KMS 只更换密钥材料<br/>原 wrapped DEK 继续可用<br/>无需额外操作"]
-  Q -->|"迁移到新 KEK 密钥"| A2["用 ReEncrypt 重新包装 DEK<br/>· O(行数)"]
+  Q -->|"迁移到新 KEK 密钥"| A2["用 ReEncrypt<br/>重新包装 DEK · O(行数)"]
   A2 --> Q2{"数据也要<br/>重加密?"}
   Q2 -->|"否"| DONE["完成<br/>保留旧密钥"]
   Q2 -->|"是 · 疑似 DEK 暴露"| A3["用新 DEK 批量重加密<br/>Keyset 分页 · CAS · 可恢复"]

@@ -333,7 +333,7 @@ flowchart TB
   DEK --> W
   G --> CT["暗号文 + 128 ビットタグ"]
   W --> WDEK["wrapped DEK"]
-  CT --> DB[("customer_profiles<br/>暗号文 · nonce · wrapped DEK")]
+  CT --> DB[("customer_profiles<br/>暗号文 · nonce<br/>wrapped DEK")]
   WDEK --> DB
   DB --> U["KMS Decrypt<br/>同じ EncryptionContext"]
   K --> U
@@ -426,7 +426,7 @@ byte[] newWrappedDek = res.ciphertextBlob().asByteArray();
 flowchart TB
   R["ローテーションが必要"] --> Q{"どのローテーション?"}
   Q -->|"同じ KMS キー<br/>自動ローテーション"| A1["KMS が鍵素材だけ交換<br/>既存 wrapped DEK はそのまま<br/>追加作業なし"]
-  Q -->|"新しい KEK キーへ移行"| A2["ReEncrypt で wrapped DEK を<br/>包み直す · O(行数)"]
+  Q -->|"新しい KEK キーへ移行"| A2["ReEncrypt で<br/>wrapped DEK を包み直す<br/>O(行数)"]
   A2 --> Q2{"データも<br/>再暗号化する?"}
   Q2 -->|"いいえ"| DONE["完了<br/>古いキーは保管"]
   Q2 -->|"はい · DEK 露出の疑い"| A3["新しい DEK でバッチ再暗号化<br/>キーセット · CAS · 再開可能"]
