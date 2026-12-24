@@ -78,7 +78,7 @@ flowchart TB
   A["User request<br/>5xx · latency"] --> B["SLI source metric<br/>http_requests_total"]
   B --> C["Recording rule<br/>slo:sli_error:ratio_rate5m"]
   C --> D["Burn-rate alert rules<br/>Prometheus 3.17"]
-  D -->|"ALERTS series"| E["Alertmanager 0.35.1<br/>routing · grouping · inhibition · mute"]
+  D -->|"ALERTS series"| E["Alertmanager 0.35.1<br/>routing · grouping<br/>inhibition · mute"]
   E -->|"page"| F["On-call page<br/>PagerDuty · phone"]
   E -->|"ticket"| G["Slack · issue tracker<br/>next business day"]
   E -->|"Watchdog"| H["External dead man's switch"]
@@ -147,11 +147,13 @@ The workbook's guideline is to make the short window 1/12 of the long window (5m
 ```mermaid
 flowchart TB
   subgraph S1["Single window · 1h error rate at 14.4×"]
+    direction TB
     A0["0 min · 15% errors start"] --> A1["5 min · 1h average over threshold → firing"]
     A1 --> A2["10 min · errors stop"]
     A2 --> A3["70 min · 1h average drops → resolved"]
   end
   subgraph S2["Multi-window · 1h long + 5m short"]
+    direction TB
     B0["0 min · 15% errors start"] --> B1["5 min · both 1h and 5m over threshold → firing"]
     B1 --> B2["10 min · errors stop"]
     B2 --> B3["15 min · 5m average drops → resolved"]
@@ -415,9 +417,9 @@ A single `group_by` value of `'...'` disables aggregation entirely and passes al
 ```mermaid
 flowchart TD
   R["root route<br/>group_by: alertname, service, cluster<br/>group_wait 30s · group_interval 5m · repeat_interval 4h"]
-  R -->|"severity=page"| P["pagerduty-pages receiver<br/>group_wait 10s · repeat_interval 1h"]
+  R -->|"severity=page"| P["pagerduty-pages receiver<br/>group_wait 10s<br/>repeat_interval 1h"]
   R -->|"severity=ticket"| T["slack-tickets receiver<br/>group_by: service, slo<br/>repeat_interval 12h"]
-  T -->|"service=payments-api"| TJ["jira-payments receiver<br/>mute_time_intervals: off-hours"]
+  T -->|"service=payments-api"| TJ["jira-payments receiver<br/>mute_time_intervals<br/>off-hours"]
   R -->|"alertname=Watchdog"| W["deadmans-switch receiver<br/>group_interval 1m · repeat_interval 5m"]
   R -->|"anything else"| D["slack-triage default receiver"]
 ```
@@ -455,7 +457,7 @@ inhibit_rules:
 ```mermaid
 flowchart TB
   S1["source · ClusterDown<br/>cluster=prod-a"] -->|"equal: cluster"| T1["target · other page and ticket<br/>alerts in the same cluster"]
-  S2["source · NodeDown<br/>cluster=prod-a · node=ip-10-0-1-7"] -->|"equal: cluster, node"| T2["target · Pod alerts<br/>on that node"]
+  S2["source · NodeDown<br/>cluster=prod-a<br/>node=ip-10-0-1-7"] -->|"equal: cluster, node"| T2["target · Pod alerts<br/>on that node"]
 ```
 
 Know exactly what `equal` means to avoid unwanted inhibition.

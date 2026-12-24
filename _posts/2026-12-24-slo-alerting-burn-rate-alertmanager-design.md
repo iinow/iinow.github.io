@@ -146,11 +146,13 @@ SRE Workbook Table 5-8이 권장하는 시작값은 세 줄(Page 빠름 1h/5m/14
 ```mermaid
 flowchart TB
   subgraph S1["단일 창 · 1h 오류율이 14.4× 기준"]
+    direction TB
     A0["0분 · 오류 15% 시작"] --> A1["5분 · 1h 평균 초과 → 발화"]
     A1 --> A2["10분 · 오류 종료"]
     A2 --> A3["70분 · 1h 평균이 내려감 → 해제"]
   end
   subgraph S2["다중 창 · 1h 장기 + 5m 단기"]
+    direction TB
     B0["0분 · 오류 15% 시작"] --> B1["5분 · 1h와 5m 모두 초과 → 발화"]
     B1 --> B2["10분 · 오류 종료"]
     B2 --> B3["15분 · 5m 평균이 내려감 → 해제"]
@@ -414,9 +416,9 @@ time_intervals:
 ```mermaid
 flowchart TD
   R["root route<br/>group_by: alertname, service, cluster<br/>group_wait 30s · group_interval 5m · repeat_interval 4h"]
-  R -->|"severity=page"| P["pagerduty-pages 수신자<br/>group_wait 10s · repeat_interval 1h"]
+  R -->|"severity=page"| P["pagerduty-pages 수신자<br/>group_wait 10s<br/>repeat_interval 1h"]
   R -->|"severity=ticket"| T["slack-tickets 수신자<br/>group_by: service, slo<br/>repeat_interval 12h"]
-  T -->|"service=payments-api"| TJ["jira-payments 수신자<br/>mute_time_intervals: off-hours"]
+  T -->|"service=payments-api"| TJ["jira-payments 수신자<br/>mute_time_intervals<br/>off-hours"]
   R -->|"alertname=Watchdog"| W["deadmans-switch 수신자<br/>group_interval 1m · repeat_interval 5m"]
   R -->|"그 외"| D["slack-triage 기본 수신자"]
 ```
@@ -454,7 +456,7 @@ inhibit_rules:
 ```mermaid
 flowchart TB
   S1["source · ClusterDown<br/>cluster=prod-a"] -->|"equal: cluster"| T1["target · 같은 클러스터의<br/>page · ticket 알림"]
-  S2["source · NodeDown<br/>cluster=prod-a · node=ip-10-0-1-7"] -->|"equal: cluster, node"| T2["target · 그 노드 위<br/>Pod 관련 알림"]
+  S2["source · NodeDown<br/>cluster=prod-a<br/>node=ip-10-0-1-7"] -->|"equal: cluster, node"| T2["target · 그 노드 위<br/>Pod 관련 알림"]
 ```
 
 `equal`의 정확한 의미를 알아야 원치 않는 억제를 막을 수 있습니다.

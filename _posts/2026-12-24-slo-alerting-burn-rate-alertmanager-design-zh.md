@@ -147,11 +147,13 @@ Workbook 的指导是短窗口取长窗口的 1/12（5m/1h、30m/6h、2h/1d、6h
 ```mermaid
 flowchart TB
   subgraph S1["单窗口 · 1h 错误率对照 14.4× 阈值"]
+    direction TB
     A0["0 分 · 15% 错误开始"] --> A1["5 分 · 1h 均值超阈值 → 触发"]
     A1 --> A2["10 分 · 错误停止"]
     A2 --> A3["70 分 · 1h 均值回落 → 恢复"]
   end
   subgraph S2["多窗口 · 1h 长窗 + 5m 短窗"]
+    direction TB
     B0["0 分 · 15% 错误开始"] --> B1["5 分 · 1h 与 5m 都超阈值 → 触发"]
     B1 --> B2["10 分 · 错误停止"]
     B2 --> B3["15 分 · 5m 均值回落 → 恢复"]
@@ -415,9 +417,9 @@ time_intervals:
 ```mermaid
 flowchart TD
   R["root route<br/>group_by: alertname, service, cluster<br/>group_wait 30s · group_interval 5m · repeat_interval 4h"]
-  R -->|"severity=page"| P["pagerduty-pages 接收方<br/>group_wait 10s · repeat_interval 1h"]
+  R -->|"severity=page"| P["pagerduty-pages 接收方<br/>group_wait 10s<br/>repeat_interval 1h"]
   R -->|"severity=ticket"| T["slack-tickets 接收方<br/>group_by: service, slo<br/>repeat_interval 12h"]
-  T -->|"service=payments-api"| TJ["jira-payments 接收方<br/>mute_time_intervals: off-hours"]
+  T -->|"service=payments-api"| TJ["jira-payments 接收方<br/>mute_time_intervals<br/>off-hours"]
   R -->|"alertname=Watchdog"| W["deadmans-switch 接收方<br/>group_interval 1m · repeat_interval 5m"]
   R -->|"其他"| D["slack-triage 默认接收方"]
 ```
@@ -455,7 +457,7 @@ inhibit_rules:
 ```mermaid
 flowchart TB
   S1["source · ClusterDown<br/>cluster=prod-a"] -->|"equal: cluster"| T1["target · 同集群的<br/>page · ticket 告警"]
-  S2["source · NodeDown<br/>cluster=prod-a · node=ip-10-0-1-7"] -->|"equal: cluster, node"| T2["target · 该节点上的<br/>Pod 告警"]
+  S2["source · NodeDown<br/>cluster=prod-a<br/>node=ip-10-0-1-7"] -->|"equal: cluster, node"| T2["target · 该节点上的<br/>Pod 告警"]
 ```
 
 必须理解 `equal` 的准确含义，才不会出现意外的抑制。

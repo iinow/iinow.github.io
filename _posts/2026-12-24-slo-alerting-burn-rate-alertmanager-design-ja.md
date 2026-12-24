@@ -147,11 +147,13 @@ SRE WorkbookのTable 5-8が推奨する開始値は三行（Page高速 1h/5m/14.
 ```mermaid
 flowchart TB
   subgraph S1["単一ウィンドウ · 1hエラー率が14.4×基準"]
+    direction TB
     A0["0分 · 15%エラー開始"] --> A1["5分 · 1h平均が基準超え → 発火"]
     A1 --> A2["10分 · エラー停止"]
     A2 --> A3["70分 · 1h平均が下がる → 解除"]
   end
   subgraph S2["マルチウィンドウ · 1h長期 + 5m短期"]
+    direction TB
     B0["0分 · 15%エラー開始"] --> B1["5分 · 1hと5mの両方が基準超え → 発火"]
     B1 --> B2["10分 · エラー停止"]
     B2 --> B3["15分 · 5m平均が下がる → 解除"]
@@ -415,9 +417,9 @@ time_intervals:
 ```mermaid
 flowchart TD
   R["root route<br/>group_by: alertname, service, cluster<br/>group_wait 30s · group_interval 5m · repeat_interval 4h"]
-  R -->|"severity=page"| P["pagerduty-pages 受信先<br/>group_wait 10s · repeat_interval 1h"]
+  R -->|"severity=page"| P["pagerduty-pages 受信先<br/>group_wait 10s<br/>repeat_interval 1h"]
   R -->|"severity=ticket"| T["slack-tickets 受信先<br/>group_by: service, slo<br/>repeat_interval 12h"]
-  T -->|"service=payments-api"| TJ["jira-payments 受信先<br/>mute_time_intervals: off-hours"]
+  T -->|"service=payments-api"| TJ["jira-payments 受信先<br/>mute_time_intervals<br/>off-hours"]
   R -->|"alertname=Watchdog"| W["deadmans-switch 受信先<br/>group_interval 1m · repeat_interval 5m"]
   R -->|"その他"| D["slack-triage 既定の受信先"]
 ```
@@ -455,7 +457,7 @@ inhibit_rules:
 ```mermaid
 flowchart TB
   S1["source · ClusterDown<br/>cluster=prod-a"] -->|"equal: cluster"| T1["target · 同じクラスターの<br/>page · ticket アラート"]
-  S2["source · NodeDown<br/>cluster=prod-a · node=ip-10-0-1-7"] -->|"equal: cluster, node"| T2["target · そのノード上の<br/>Podアラート"]
+  S2["source · NodeDown<br/>cluster=prod-a<br/>node=ip-10-0-1-7"] -->|"equal: cluster, node"| T2["target · そのノード上の<br/>Podアラート"]
 ```
 
 `equal`の正確な意味を知らないと、意図しない抑制が起きます。
