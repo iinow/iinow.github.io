@@ -159,7 +159,7 @@ Avro 通过比对 reader Schema 与 writer Schema 来解析字段（Schema Resol
 | 标量类型扩展 | ✔ | ✔ | ✔ |
 | 标量类型收窄 | ✔ | ✔ | ✔ |
 
-Protobuf 字段的身份是**编号**而不是名字。改名不影响线上字节，但改编号或复用已删除的编号会让旧数据被解成别的字段。Protobuf 官方指南建议删字段时把编号和名字都写进 `reserved`。Confluent Schema Registry 因为有 transitive 检查、能在删除时不强制要求 `reserved`，但如果其他工具会看同一份 Schema，或者你没用 transitive 模式，`reserved` 就是一道保险。
+Protobuf 字段的身份是**编号**而不是名字。改名不影响线上字节，但改编号或复用已删除的编号会让旧数据被解成别的字段。Protobuf 官方指南建议删字段时把编号和名字都写进 `reserved`。Confluent Schema Registry 因为有 transitive 检查，能在删除时不强制要求 `reserved`，但如果其他工具会看同一份 Schema，或者你没用 transitive 模式，`reserved` 就是一道保险。
 
 `oneof` 还有额外规则：从 oneof 中删字段是 backward-incompatible；把已有字段移进 oneof 也 backward-incompatible，除非是把单个字段移进全新的 oneof。proto3 的 `optional` 表示显式存在性（presence），属于“可选字段”，增删都是 Full 兼容。还要注意有些其他实现对 Protobuf 的 `FORWARD`、`FORWARD_TRANSITIVE` 不做校验，所以别只记 Confluent 这张表，直接把“Protobuf 默认用 `BACKWARD_TRANSITIVE`”当作原则更稳。
 
@@ -226,8 +226,8 @@ flowchart TB
 ```mermaid
 flowchart TB
   V["value.subject.name.strategy"] --> T["TopicNameStrategy<br/>subject = topic-value"]
-  V --> R["RecordNameStrategy<br/>subject = com.shop.OrderCreated"]
-  V --> TR["TopicRecordNameStrategy<br/>subject = orders-com.shop.OrderCreated"]
+  V --> R["RecordNameStrategy<br/>subject =<br/>com.shop.OrderCreated"]
+  V --> TR["TopicRecordNameStrategy<br/>subject =<br/>orders-com.shop.OrderCreated"]
   T --> T1["每个 topic 一个 Schema<br/>ksqlDB 与默认管道"]
   R --> R1["按记录名跨 topic 检查兼容性<br/>一个 topic 多种事件"]
   TR --> TR1["topic 内按记录类型检查<br/>各 topic 可用不同版本"]

@@ -160,7 +160,7 @@ Avro는 reader 스키마와 writer 스키마를 대조해 필드를 해석합니
 
 Protobuf의 정체성은 필드 이름이 아니라 **필드 번호**입니다. 이름 변경은 와이어에 영향이 없지만, 번호를 바꾸거나 삭제된 번호를 재사용하면 옛 데이터가 다른 필드로 해석됩니다. 삭제한 필드는 번호와 이름을 `reserved`로 묶어 두는 것이 Protobuf 공식 문서의 권고입니다. Confluent Schema Registry는 transitive 검사를 할 수 있어 삭제 시 `reserved`를 요구하지는 않지만, 다른 도구가 같은 스키마를 보거나 transitive 모드를 쓰지 않는다면 `reserved`가 안전장치가 됩니다.
 
-`oneof`에는 별도 규칙이 있습니다. oneof에서 필드를 제거하는 것은 backward-incompatible이고, 기존 필드를 oneof 안으로 옮기는 것도 새 oneof에 단일 필드만 옮기는 경우가 아니면 backward-incompatible입니다. proto3의 `optional`은 명시적 존재(presence)를 표현하므로 "선택 필드"에 해당하며, 추가와 삭제가 모두 Full 호환입니다. 참고로 다른 구현체 중에는 Protobuf에서 `FORWARD`·`FORWARD_TRANSITIVE`를 검증하지 않는 곳도 있으므로, Confluent 기준 표 하나만 기억하기보다 "Protobuf는 `BACKWARD_TRANSITIVE`"를 기본으로 잡는 편이 안전합니다.
+`oneof`에는 별도 규칙이 있습니다. oneof에서 필드를 제거하는 것은 backward-incompatible이고, 기존 필드를 oneof 안으로 옮기는 것도 새 oneof에 단일 필드만 옮기는 경우가 아니면 backward-incompatible입니다. proto3의 `optional`은 명시적 존재(presence)를 표현하므로 "선택 필드"에 해당하며, 추가와 삭제가 모두 Full 호환입니다. 참고로 다른 구현체 중에는 Protobuf에서 `FORWARD`·`FORWARD_TRANSITIVE`를 검증하지 않는 곳도 있으므로, Confluent 기준 표 하나만 기억하기보다 “Protobuf는 `BACKWARD_TRANSITIVE`”를 기본으로 잡는 편이 안전합니다.
 
 ### 2.4 JSON Schema 진화 규칙과 정책
 

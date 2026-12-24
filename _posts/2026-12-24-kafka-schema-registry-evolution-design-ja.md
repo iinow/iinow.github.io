@@ -188,11 +188,11 @@ Confluent Platform 8.4では第三のポリシー**`LOGICAL`**が追加されま
 flowchart TB
   subgraph BW["BACKWARD · 新スキーマが古いデータを読む"]
     direction TB
-    A1["1. CIで新スキーマを登録"] --> A2["2. コンシューマーを新スキーマで配備"] --> A3["3. プロデューサーを新スキーマで配備"]
+    A1["1. CIで新スキーマを登録"] --> A2["2. コンシューマーを<br/>新スキーマで配備"] --> A3["3. プロデューサーを<br/>新スキーマで配備"]
   end
   subgraph FW["FORWARD · 古いスキーマが新しいデータを読む"]
     direction TB
-    C1["1. CIで新スキーマを登録"] --> C2["2. プロデューサーを新スキーマで配備"] --> C3["3. コンシューマーを新スキーマで配備"]
+    C1["1. CIで新スキーマを登録"] --> C2["2. プロデューサーを<br/>新スキーマで配備"] --> C3["3. コンシューマーを<br/>新スキーマで配備"]
   end
   subgraph FULL["FULL · 双方向に互換"]
     direction TB
@@ -226,11 +226,11 @@ flowchart TB
 ```mermaid
 flowchart TB
   V["value.subject.name.strategy"] --> T["TopicNameStrategy<br/>subject = topic-value"]
-  V --> R["RecordNameStrategy<br/>subject = com.shop.OrderCreated"]
-  V --> TR["TopicRecordNameStrategy<br/>subject = orders-com.shop.OrderCreated"]
+  V --> R["RecordNameStrategy<br/>subject =<br/>com.shop.OrderCreated"]
+  V --> TR["TopicRecordNameStrategy<br/>subject =<br/>orders-com.shop.OrderCreated"]
   T --> T1["トピックあたりスキーマ1つ<br/>ksqlDB・既定パイプライン"]
-  R --> R1["レコード名で全トピック共通に検査<br/>トピックに複数イベント型"]
-  TR --> TR1["トピック内でレコード型ごとに検査<br/>トピックごとに別バージョン可"]
+  R --> R1["レコード名で全トピック共通<br/>トピックに複数イベント型"]
+  TR --> TR1["トピック内で型ごとに検査<br/>トピックごとに別バージョン可"]
 ```
 
 ### 3.4 複数イベントのトピックとSchema References
