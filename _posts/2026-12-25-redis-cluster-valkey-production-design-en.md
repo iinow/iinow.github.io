@@ -291,7 +291,7 @@ flowchart TB
   D -->|"Yes"| FL["In-process snapshot<br/>writes briefly wait · no CoW"]
   D -->|"No · fallback"| FK["fork() + CoW<br/>memory up to 2×"]
   FK --> M{"Headroom RAM and<br/>overcommit_memory=1?"}
-  M -->|"Not enough"| E["fork fails · save fails<br/>writes refused after save error"]
+  M -->|"Not enough"| E["fork fails · save fails<br/>writes refused<br/>after save error"]
   M -->|"Enough"| O["Watch current_cow_peak"]
   FL --> O
 ```
