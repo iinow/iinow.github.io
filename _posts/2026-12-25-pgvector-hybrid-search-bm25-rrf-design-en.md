@@ -79,12 +79,12 @@ Managed services add more options. Neon replaced `pg_search` with its own `lakeb
 flowchart TB
   Q["User query"] --> E["Embed query: one model call"]
   Q --> T["BM25 query text"]
-  E --> V["Vector branch: HNSW top 100"]
-  T --> L["Lexical branch: BM25 top 100 (matches only)"]
-  V --> R["RRF sum: weight / (60 + rank)"]
+  E --> V["Vector branch<br/>HNSW top 100"]
+  T --> L["Lexical branch: BM25 top 100<br/>(matches only)"]
+  V --> R["RRF sum<br/>weight / (60 + rank)"]
   L --> R
   R --> K["Top 10 + same filters applied"]
-  K --> C["Optional: cross-encoder rerank"]
+  K --> C["Optional: rerank<br/>cross-encoder"]
 ```
 
 Two things matter here. ① **Embed the query only once** and use the vector in both branches. ② Each branch must hand over far more candidates (100–200) than the final count (10). RRF cannot revive a row that neither branch returned.
@@ -455,13 +455,13 @@ RRF(d) = Σ_b   weight_b / (k + rank_b(d))      (rank starts at 1, k = 60)
 
 ```mermaid
 flowchart TB
-  Q["Query: embedding + text"] --> V["Vector branch: HNSW top 100"]
-  Q --> L["Lexical branch: BM25 top 100, negative score only"]
+  Q["Query: embedding + text"] --> V["Vector branch<br/>HNSW top 100"]
+  Q --> L["Lexical branch: BM25 top 100<br/>negative score only"]
   V --> VR["Per rank: weight / (60 + rank)"]
   L --> LR["Per rank: weight / (60 + rank)"]
   VR --> SUM["Sum per id"]
   LR --> SUM
-  SUM --> OUT["rrf_score DESC, id ASC LIMIT 10"]
+  SUM --> OUT["rrf_score DESC, id ASC<br/>LIMIT 10"]
 ```
 
 ```sql

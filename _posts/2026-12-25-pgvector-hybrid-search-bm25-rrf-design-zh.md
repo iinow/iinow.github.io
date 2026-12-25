@@ -457,11 +457,11 @@ RRF(d) = Σ_b   weight_b / (k + rank_b(d))      (rank 从 1 开始，k = 60)
 flowchart TB
   Q["查询: 嵌入 + 文本"] --> V["向量分支: HNSW 前 100"]
   Q --> L["词法分支: BM25 前 100<br/>仅负分数行"]
-  V --> VR["每个名次: weight / (60 + rank)"]
-  L --> LR["每个名次: weight / (60 + rank)"]
+  V --> VR["每个名次<br/>weight / (60 + rank)"]
+  L --> LR["每个名次<br/>weight / (60 + rank)"]
   VR --> SUM["按 id 求和"]
   LR --> SUM
-  SUM --> OUT["rrf_score DESC, id ASC LIMIT 10"]
+  SUM --> OUT["rrf_score DESC, id ASC<br/>LIMIT 10"]
 ```
 
 ```sql

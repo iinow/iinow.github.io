@@ -461,7 +461,7 @@ flowchart TB
   L --> LR["順位ごとに<br/>weight / (60 + rank)"]
   VR --> SUM["同じ id を合算"]
   LR --> SUM
-  SUM --> OUT["rrf_score DESC, id ASC LIMIT 10"]
+  SUM --> OUT["rrf_score DESC, id ASC<br/>LIMIT 10"]
 ```
 
 ```sql

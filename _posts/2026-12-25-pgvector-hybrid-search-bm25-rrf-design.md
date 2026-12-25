@@ -79,7 +79,7 @@ flowchart TB
   Q["사용자 질의"] --> E["임베딩 생성: 모델 1회 호출"]
   Q --> T["BM25 질의 텍스트"]
   E --> V["벡터 가지: HNSW 상위 100"]
-  T --> L["어휘 가지: BM25 상위 100 (매칭 행만)"]
+  T --> L["어휘 가지: BM25 상위 100<br/>(매칭 행만)"]
   V --> R["RRF 합산<br/>weight / (60 + rank)"]
   L --> R
   R --> K["상위 10개 + 같은 필터 적용"]
@@ -281,7 +281,7 @@ flowchart TB
   end
   subgraph S2["MATERIALIZED CTE: 거리 필터를 바깥으로"]
     direction TB
-    A2["CTE: 가까운 순 10개만 HNSW 스캔"] --> B2["바깥에서 0.30 미만 필터"]
+    A2["CTE: 가까운 순 10개<br/>HNSW 스캔"] --> B2["바깥에서 0.30 미만 필터"]
     B2 --> C2["최대 10개 반환 (빠름)"]
   end
 ```
@@ -460,7 +460,7 @@ flowchart TB
   L --> LR["순위마다 weight / (60 + rank)"]
   VR --> SUM["같은 id끼리 합산"]
   LR --> SUM
-  SUM --> OUT["rrf_score DESC, id ASC LIMIT 10"]
+  SUM --> OUT["rrf_score DESC, id ASC<br/>LIMIT 10"]
 ```
 
 ```sql
