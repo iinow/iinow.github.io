@@ -125,9 +125,9 @@ _dmarc.mail.example.com.  TXT  "v=DMARC1; p=reject; rua=mailto:dmarc-reports@exa
 flowchart TB
   A["メール到着"] --> B["SPF検査 (MAIL FROM)"]
   A --> C["DKIM検証 (d=)"]
-  B --> D["Fromドメインとのアライメント確認"]
-  C --> E["Fromドメインとのアライメント確認"]
-  D --> F{"SPFまたはDKIMがアライメント通過?"}
+  B --> D["Fromドメインとの<br/>アライメント確認"]
+  C --> E["Fromドメインとの<br/>アライメント確認"]
+  D --> F{"SPFまたはDKIMが<br/>アライメント通過?"}
   E --> F
   F -- "はい" --> G["DMARC通過"]
   F -- "いいえ" --> H["ポリシー参照: p · sp · np"]
