@@ -231,7 +231,7 @@ flowchart TB
   P["Network partition occurs"] --> M{"Can reach a majority<br/>of masters?"}
   M -->|"Yes · majority"| W["Keep serving<br/>replica promoted<br/>after node-timeout"]
   M -->|"No · minority"| R["Refuses writes<br/>after node-timeout"]
-  W --> F["Writes in the window before promotion<br/>may be lost<br/>old master full-syncs on return"]
+  W --> F["Writes in the window before<br/>promotion may be lost<br/>old master full-syncs<br/>on return"]
 ```
 
 ## 4. CoW Memory, Linux Tuning, Valkey 9.2 Forkless, Hot Keys
@@ -291,7 +291,7 @@ flowchart TB
   D -->|"Yes"| FL["In-process snapshot<br/>writes briefly wait · no CoW"]
   D -->|"No · fallback"| FK["fork() + CoW<br/>memory up to 2×"]
   FK --> M{"Headroom RAM and<br/>overcommit_memory=1?"}
-  M -->|"Not enough"| E["fork fails · save fails<br/>stop-writes-on-bgsave-error"]
+  M -->|"Not enough"| E["fork fails · save fails<br/>writes refused after save error"]
   M -->|"Enough"| O["Watch current_cow_peak"]
   FL --> O
 ```

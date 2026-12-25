@@ -291,7 +291,7 @@ flowchart TB
   D -->|"可以"| FL["进程内快照<br/>写入短暂等待 · 无 CoW"]
   D -->|"不可以 · 回退"| FK["fork() + CoW<br/>内存最多 2 倍"]
   FK --> M{"有足够空闲 RAM 且<br/>overcommit_memory=1？"}
-  M -->|"不足"| E["fork 失败 · 保存失败<br/>stop-writes-on-bgsave-error"]
+  M -->|"不足"| E["fork 失败 · 保存失败<br/>保存失败后连写入也拒绝"]
   M -->|"充足"| O["监控 current_cow_peak"]
   FL --> O
 ```

@@ -292,7 +292,7 @@ flowchart TB
   D -->|"예"| FL["프로세스 내 스냅샷<br/>쓰기 잠깐 대기 · CoW 없음"]
   D -->|"아니오 · 폴백"| FK["fork() + CoW<br/>메모리 최대 2배"]
   FK --> M{"여유 RAM과<br/>overcommit_memory=1?"}
-  M -->|"부족"| E["fork 실패 · 저장 실패<br/>stop-writes-on-bgsave-error"]
+  M -->|"부족"| E["fork 실패 · 저장 실패<br/>저장 오류 뒤 쓰기도 거부"]
   M -->|"충분"| O["current_cow_peak 감시"]
   FL --> O
 ```
