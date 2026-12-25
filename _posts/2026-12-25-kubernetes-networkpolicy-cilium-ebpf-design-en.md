@@ -96,11 +96,11 @@ A connection walks through three tiers in order.
 
 ```mermaid
 flowchart TB
-  S["Connection · per direction"] --> A["Admin tier<br/>ClusterNetworkPolicy<br/>lowest priority first · rule order"]
+  S["Connection · per direction"] --> A["Admin tier<br/>ClusterNetworkPolicy<br/>low priority first<br/>first match wins"]
   A -->|"Accept or Deny"| F1["Final decision"]
   A -->|"Pass or no match"| N["NetworkPolicy tier<br/>NetworkPolicy · CiliumNetworkPolicy"]
   N -->|"Standard NetworkPolicy<br/>selects this direction"| F2["Final decision"]
-  N -->|"No policy<br/>selects the pod"| B["Baseline tier<br/>ClusterNetworkPolicy<br/>lowest priority first · rule order"]
+  N -->|"No policy<br/>selects the pod"| B["Baseline tier<br/>ClusterNetworkPolicy<br/>low priority first<br/>first match wins"]
   B -->|"Accept or Deny"| F3["Final decision"]
   B -->|"No match"| F4["Default allow<br/>(all pods may communicate)"]
 ```
