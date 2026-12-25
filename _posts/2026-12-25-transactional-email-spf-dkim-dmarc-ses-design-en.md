@@ -1,7 +1,7 @@
 ---
 layout: post
 title: "Transactional Email Design — SPF, DKIM, DMARC (RFC 9989), RFC 8058, SES Feedback & Spring Mail"
-summary: "DMARC after RFC 9989, SPF's 10-lookup cap and DKIM selector rotation, RFC 8058 one-click unsubscribe, SES v2 bounce pipeline, and Spring Boot 4 mail timeouts."
+summary: "DMARC after RFC 9989, SPF 10-lookup cap and DKIM selector rotation, RFC 8058 one-click unsubscribe, SES v2 bounce pipeline, and Spring Boot 4 mail timeouts."
 image: /img/og/transactional-email-spf-dkim-dmarc-ses-design-en.png
 image_alt: "Transactional Email Design — SPF, DKIM, DMARC (RFC 9989), RFC 8058, SES Feedback & Spring Mail"
 category: Dev
