@@ -50,7 +50,7 @@ ref: web-security-cors-csp-csrf-headers-design
 flowchart LR
   A1["XSS·DOM 주입"] --> H1["CSP nonce·strict-dynamic<br/>Trusted Types"]
   A2["CSRF"] --> H2["SameSite·Fetch Metadata<br/>CSRF 토큰"]
-  A3["iframe·창 참조<br/>교차 출처 읽기"] --> H3["frame-ancestors·COOP·CORP<br/>CORS 허용 목록"]
+  A3["iframe·창 참조<br/>교차 출처 읽기"] --> H3["frame-ancestors<br/>COOP·CORP<br/>CORS 허용 목록"]
   A4["플러그인·base 주입"] --> H4["object-src 'none'<br/>base-uri 'none'"]
   A5["평문 전송·MIME 스니핑"] --> H5["HSTS·nosniff·Referrer-Policy<br/>Permissions-Policy"]
 ```

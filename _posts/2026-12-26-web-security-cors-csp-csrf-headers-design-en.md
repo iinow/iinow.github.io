@@ -51,9 +51,9 @@ Each response header restricts something specific:
 flowchart LR
   A1["XSS · DOM injection"] --> H1["CSP nonce · strict-dynamic<br/>Trusted Types"]
   A2["CSRF"] --> H2["SameSite · Fetch Metadata<br/>CSRF token"]
-  A3["iframe · window refs<br/>cross-origin reads"] --> H3["frame-ancestors · COOP · CORP<br/>CORS allowlist"]
+  A3["iframe · window refs<br/>cross-origin reads"] --> H3["frame-ancestors · COOP<br/>CORP · CORS allowlist"]
   A4["plugin · base injection"] --> H4["object-src 'none'<br/>base-uri 'none'"]
-  A5["plain HTTP · MIME sniffing"] --> H5["HSTS · nosniff · Referrer-Policy<br/>Permissions-Policy"]
+  A5["plain HTTP · MIME sniffing"] --> H5["HSTS · nosniff<br/>Referrer-Policy<br/>Permissions-Policy"]
 ```
 
 The map runs from each threat (left) to the headers that answer it (right), and each row belongs to a different chapter. XSS is **code running inside the page**, so CSP is the primary tool. CSRF is about **requests that carry the cookie automatically**, so `SameSite`, Fetch Metadata, and tokens lead. The origin boundary is about **how the page relates to other pages, windows, and servers**, so COOP, COEP, CORP, and CORS handle it. The last two rows — plugin and `base` injection, plain HTTP and MIME sniffing — belong to CSP's supporting directives and the transport and interpretation layer headers.
