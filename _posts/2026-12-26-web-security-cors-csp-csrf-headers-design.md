@@ -47,22 +47,15 @@ ref: web-security-cors-csp-csrf-headers-design
 ### 1.2 위협에서 헤더로 — 전체 지도
 
 ```mermaid
-flowchart TB
-  subgraph S1["스크립트 실행"]
-    A1["XSS·DOM 주입"] --> B1["CSP nonce·strict-dynamic<br/>Trusted Types"]
-  end
-  subgraph S2["요청 위조"]
-    A2["CSRF"] --> B2["SameSite·Fetch Metadata<br/>CSRF 토큰"]
-  end
-  subgraph S3["출처 경계"]
-    A3["iframe·창 참조·교차 읽기"] --> B3["frame-ancestors·COOP·CORP<br/>CORS 허용 목록"]
-  end
-  S1 --> Z["전송과 응답: HTTPS·HSTS·nosniff<br/>Referrer-Policy·Permissions-Policy"]
-  S2 --> Z
-  S3 --> Z
+flowchart LR
+  A1["XSS·DOM 주입"] --> H1["CSP nonce·strict-dynamic<br/>Trusted Types"]
+  A2["CSRF"] --> H2["SameSite·Fetch Metadata<br/>CSRF 토큰"]
+  A3["iframe·창 참조<br/>교차 출처 읽기"] --> H3["frame-ancestors·COOP·CORP<br/>CORS 허용 목록"]
+  A4["플러그인·base 주입"] --> H4["object-src 'none'<br/>base-uri 'none'"]
+  A5["평문 전송·MIME 스니핑"] --> H5["HSTS·nosniff·Referrer-Policy<br/>Permissions-Policy"]
 ```
 
-지도의 왼쪽 세 덩어리가 서로 다른 장에서 다뤄지는 이유가 있습니다. XSS는 **페이지 안에서 코드가 도는 문제**라 CSP가 주력이고, CSRF는 **쿠키가 딸려 가는 요청**의 문제라 `SameSite`와 Fetch Metadata·토큰이 주력이며, 출처 경계는 **페이지가 다른 페이지·창·서버와 관계 맺는 방식**의 문제라 COOP·COEP·CORP와 CORS가 맡습니다. 아랫줄 네 헤더는 어느 공격에도 한 겹씩 붙는 공통 방어입니다.
+지도는 위협(왼쪽)에서 그에 대응하는 헤더(오른쪽)로 이어지고, 줄마다 다루는 장이 다릅니다. XSS는 **페이지 안에서 코드가 도는 문제**라 CSP가 주력이고, CSRF는 **쿠키가 딸려 가는 요청**의 문제라 `SameSite`와 Fetch Metadata·토큰이 주력이며, 출처 경계는 **페이지가 다른 페이지·창·서버와 관계 맺는 방식**의 문제라 COOP·COEP·CORP와 CORS가 맡습니다. 아래 두 줄(플러그인·`base` 주입, 평문·MIME 스니핑)은 CSP의 보조 지시어와 전송·해석 계층 헤더가 맡습니다.
 
 ### 1.3 Spring Security 7이 기본으로 붙이는 헤더 7종
 
@@ -115,19 +108,12 @@ CORS(Cross-Origin Resource Sharing)는 출처가 다른 스크립트가 읽을 �
 ### 2.2 단순 요청과 사전 요청
 
 ```mermaid
-flowchart TD
-  A["브라우저 요청<br/>Origin 헤더 포함"] --> Q1{"단순 요청인가<br/>메서드·헤더·Content-Type"}
-  Q1 -->|"예: GET·form POST"| P1["사전 요청 없이 전송<br/>서버가 먼저 처리"]
-  Q1 -->|"아니오"| O1["OPTIONS 사전 요청<br/>본 요청은 보류"]
-  O1 --> Q2{"Origin이 허용 목록과<br/>정확히 일치하나"}
-  Q2 -->|"아니오"| X["Access-Control-Allow-* 없음<br/>브라우저가 차단"]
-  Q2 -->|"예"| E["Allow-Origin에 Origin 반사<br/>Vary: Origin · Max-Age"]
-  E --> P1
-  P1 --> Q3{"자격 증명 포함인가"}
-  Q3 -->|"예"| R1["Allow-Credentials: true<br/>와일드카드 불가"]
-  Q3 -->|"아니오"| R2["공개 응답이면 * 허용 가능"]
-  R1 --> S["서버는 CORS와 무관하게<br/>인증·인가 수행"]
-  R2 --> S
+flowchart TB
+  Q1{"사전 요청이 필요한가<br/>메서드·헤더·Content-Type"} -->|"아니오"| Q2{"Origin이 허용 목록과<br/>정확히 일치하나"}
+  Q1 -->|"단순 요청: GET·form POST"| Z["서버가 먼저 처리<br/>응답 읽기는 브라우저가 판단<br/>자격 증명 시<br/>Allow-Credentials: true"]
+  Q2 -->|"아니오"| X["Allow-* 없음<br/>브라우저가 차단"]
+  Q2 -->|"예"| O["Allow-Origin에 Origin 반사<br/>Vary: Origin · Max-Age 캐시"]
+  O --> Z
 ```
 
 단순 요청은 메서드가 `GET`·`HEAD`·`POST`이고, 헤더가 CORS 안전 목록(예: `Accept`·`Content-Language`·`Content-Type` 값이 `application/x-www-form-urlencoded`, `multipart/form-data`, `text/plain`일 때)에 머물고, 읽기 차단 같은 부수 효과가 없는 경우입니다. 사전 요청은 `OPTIONS`로 먼저 허용 여부를 묻고, 허용되면 본 요청을 보냅니다. 사전 요청 결과는 `Access-Control-Max-Age`만큼 캐시됩니다.
@@ -258,13 +244,13 @@ CSP Level 3 명세(2026-12-08판)와 MDN 문서(2026-12-21 갱신) 기준으로,
 CSP는 한 번에 켜면 반드시 페이지가 깨집니다. `Content-Security-Policy-Report-Only`는 위반을 **차단하지 않고 보고만** 하므로, 현재 페이지가 어떤 지시어에 걸리는지 먼저 모읍니다.
 
 ```mermaid
-flowchart TD
-  A["인라인 스크립트·eval·이벤트 핸들러 목록화"] --> B["Report-Only + Reporting-Endpoints<br/>위반 보고 수집"]
-  B --> C{"모든 페이지 정리 완료?"}
-  C -->|"아니오: 수정·재수집"| B
-  C -->|"예"| D["요청마다 nonce 발급<br/>strict-dynamic로 전환"]
-  D --> E["정책 적용: default-src 'self'<br/>object-src 'none' · base-uri 'none'"]
-  E --> F["Trusted Types 적용<br/>require-trusted-types-for 'script'"]
+flowchart TB
+  A["1단계 · 위반 수집<br/>Report-Only +<br/>Reporting-Endpoints"] --> B["2단계 · 페이지 정리<br/>인라인·eval·onclick 제거"]
+  B --> C["위반 0건 확인"]
+  C -->|"남아 있으면 재수집"| A
+  C --> D["3단계 · 강제<br/>nonce + strict-dynamic"]
+  D --> E["4단계 · Trusted Types<br/>require-trusted-types-for 'script'"]
+  D -.-> R["회귀 감시<br/>report-to 유지"]
 ```
 
 보고는 두 경로로 받습니다. 최신 브라우저는 `Reporting-Endpoints: csp-endpoint="/csp-report"`와 `report-to csp-endpoint`를 쓰고, 보고 본문은 `type: "csp-violation"` 객체의 **배열**입니다. `report-uri`는 예전 형식(`{"csp-report": {...}}`)을 보내는 구형 브라우저용입니다. MDN에 따르면 두 지시어가 한 정책에 함께 있으면 `report-to`를 지원하는 브라우저는 `report-uri`를 **무시**하므로, 둘 다 적어 두고 수집기가 두 형식을 모두 받게 합니다. 보고 엔드포인트는 요청 본문 크기를 제한하고(예: 64KB), 사용자가 넣은 URL이 로그에 그대로 남지 않도록 마스킹합니다.
@@ -402,18 +388,15 @@ Spring Security의 기본은 이렇습니다.
 ### 4.5 Fetch Metadata + 토큰을 겹친 필터 흐름
 
 ```mermaid
-flowchart TD
-  A["상태 변경 요청<br/>POST·PUT·PATCH·DELETE"] --> B{"Sec-Fetch-Site<br/>헤더 존재?"}
-  B -->|"없음: 프록시 제거·구형 브라우저"| O{"Origin 또는 Referer<br/>허용 출처와 일치?"}
-  B -->|"cross-site"| X["403 거부"]
-  B -->|"same-site"| S{"형제 서브도메인<br/>신뢰 대상인가?"}
-  B -->|"same-origin · none"| T{"CSRF 토큰<br/>일치?"}
-  S -->|"아니오"| X
-  S -->|"예"| T
-  O -->|"아니오 · 없음"| X
+flowchart TB
+  B{"Sec-Fetch-Site"} -->|"cross-site"| X["403 거부"]
+  B -->|"same-site · 헤더 없음"| O{"Origin 일치?"}
+  B -->|"same-origin · none"| T{"토큰 일치?"}
+  B -.-> L["안전 메서드 제외<br/>토큰은 CsrfFilter 담당"]
   O -->|"예"| T
-  T -->|"아니오"| X
+  O -->|"아니오"| X
   T -->|"예"| OK["컨트롤러 진행"]
+  T -->|"아니오"| X
 ```
 
 ### 4.6 Spring Security 7 CSRF 설정과 Fetch Metadata 필터

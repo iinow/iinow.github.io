@@ -48,22 +48,15 @@ permalink: /zh/posts/web-security-cors-csp-csrf-headers-design/
 ### 1.2 从威胁到响应头——全局地图
 
 ```mermaid
-flowchart TB
-  subgraph S1["脚本执行"]
-    A1["XSS · DOM 注入"] --> B1["CSP nonce · strict-dynamic<br/>Trusted Types"]
-  end
-  subgraph S2["请求伪造"]
-    A2["CSRF"] --> B2["SameSite · Fetch Metadata<br/>CSRF 令牌"]
-  end
-  subgraph S3["源边界"]
-    A3["iframe · 窗口引用<br/>跨源读取"] --> B3["frame-ancestors · COOP · CORP<br/>CORS 白名单"]
-  end
-  S1 --> Z["传输与响应：HTTPS · HSTS · nosniff<br/>Referrer-Policy · Permissions-Policy"]
-  S2 --> Z
-  S3 --> Z
+flowchart LR
+  A1["XSS · DOM 注入"] --> H1["CSP nonce · strict-dynamic<br/>Trusted Types"]
+  A2["CSRF"] --> H2["SameSite · Fetch Metadata<br/>CSRF 令牌"]
+  A3["iframe · 窗口引用<br/>跨源读取"] --> H3["frame-ancestors · COOP · CORP<br/>CORS 白名单"]
+  A4["插件 · base 注入"] --> H4["object-src 'none'<br/>base-uri 'none'"]
+  A5["明文 HTTP · MIME 嗅探"] --> H5["HSTS · nosniff · Referrer-Policy<br/>Permissions-Policy"]
 ```
 
-左边三块分别落在不同章节，是有原因的。XSS 是**页面内代码执行**的问题，主力是 CSP；CSRF 是**Cookie 自动随请求发送**的问题，主力是 `SameSite`、Fetch Metadata 与令牌；源边界是**页面怎样与其他页面、窗口、服务器发生关系**的问题，由 COOP、COEP、CORP 和 CORS 负责。底下一行则是每种威胁都会叠加的一层通用防御。
+地图从左侧的威胁指向右侧对应的响应头，每一行属于不同的章节。XSS 是**页面内代码执行**的问题，主力是 CSP；CSRF 是**Cookie 自动随请求发送**的问题，主力是 `SameSite`、Fetch Metadata 与令牌；源边界是**页面怎样与其他页面、窗口、服务器发生关系**的问题，由 COOP、COEP、CORP 和 CORS 负责。下面两行（插件与 `base` 注入、明文与 MIME 嗅探）分别由 CSP 的辅助指令和传输、解析层的响应头承担。
 
 ### 1.3 Spring Security 7 默认写入的七个响应头
 
@@ -116,19 +109,12 @@ CORS（Cross-Origin Resource Sharing）是服务器用响应头告诉浏览器�
 ### 2.2 简单请求与预检请求
 
 ```mermaid
-flowchart TD
-  A["浏览器请求<br/>携带 Origin 头"] --> Q1{"简单请求？<br/>方法 · 请求头 · Content-Type"}
-  Q1 -->|"是：GET · form POST"| P1["无预检直接发送<br/>服务器先处理"]
-  Q1 -->|"否"| O1["OPTIONS 预检<br/>实际请求挂起"]
-  O1 --> Q2{"Origin 与白名单<br/>完全匹配？"}
-  Q2 -->|"否"| X["不返回 Access-Control-Allow-*<br/>浏览器拦截"]
-  Q2 -->|"是"| E["在 Allow-Origin 回显 Origin<br/>Vary: Origin · Max-Age"]
-  E --> P1
-  P1 --> Q3{"是否携带凭据？"}
-  Q3 -->|"是"| R1["Allow-Credentials: true<br/>不可用通配符"]
-  Q3 -->|"否"| R2["公开数据可用 *"]
-  R1 --> S["服务器无论 CORS 与否<br/>都要认证与授权"]
-  R2 --> S
+flowchart TB
+  Q1{"需要预检？<br/>方法 · 请求头 · Content-Type"} -->|"否"| Q2{"Origin 与白名单<br/>完全匹配？"}
+  Q1 -->|"简单：GET · form POST"| Z["服务器先处理<br/>能否读取由浏览器判断<br/>携带凭据时：<br/>Allow-Credentials: true"]
+  Q2 -->|"否"| X["无 Allow-* 响应头<br/>浏览器拦截"]
+  Q2 -->|"是"| O["在 Allow-Origin 回显 Origin<br/>Vary: Origin · Max-Age 缓存"]
+  O --> Z
 ```
 
 简单请求指方法为 `GET`、`HEAD`、`POST`，请求头停留在 CORS 安全清单内（例如 `Accept`、`Content-Language`，或 `Content-Type` 为 `application/x-www-form-urlencoded`、`multipart/form-data`、`text/plain`），且读取响应不会触发副作用的请求。预检先用 `OPTIONS` 询问是否允许，允许后才发送真实请求。预检结果按 `Access-Control-Max-Age` 缓存。
@@ -259,13 +245,13 @@ Content-Security-Policy: default-src 'self';
 一次性强制 CSP 必然会把页面打坏。`Content-Security-Policy-Report-Only` **只报告不拦截**，可以先把现有页面会触犯哪些指令摸清楚。
 
 ```mermaid
-flowchart TD
-  A["盘点内联脚本 · eval ·<br/>事件处理器"] --> B["Report-Only + Reporting-Endpoints<br/>收集违规报告"]
-  B --> C{"所有页面都清理完了？"}
-  C -->|"否：修复后重新收集"| B
-  C -->|"是"| D["每个请求生成 nonce<br/>切换到 strict-dynamic"]
-  D --> E["启用策略：default-src 'self'<br/>object-src 'none' · base-uri 'none'"]
-  E --> F["启用 Trusted Types<br/>require-trusted-types-for 'script'"]
+flowchart TB
+  A["第 1 步 · 收集违规<br/>Report-Only +<br/>Reporting-Endpoints"] --> B["第 2 步 · 清理页面<br/>移除内联·eval·onclick"]
+  B --> C["确认违规为 0"]
+  C -->|"仍有残留则重新收集"| A
+  C --> D["第 3 步 · 强制<br/>nonce + strict-dynamic"]
+  D --> E["第 4 步 · Trusted Types<br/>require-trusted-types-for 'script'"]
+  D -.-> R["回归监控<br/>保留 report-to"]
 ```
 
 报告走两条路：新浏览器使用 `Reporting-Endpoints: csp-endpoint="/csp-report"` 加 `report-to csp-endpoint`，请求体是 `type: "csp-violation"` 对象的**数组**；`report-uri` 是给旧浏览器保留的旧格式（`{"csp-report": {...}}`）。按 MDN 的说明，策略里同时存在两个指令时，支持 `report-to` 的浏览器会**忽略** `report-uri`，所以两个都写，收集端两种格式都收。报告端点要限制请求体大小（例如 64KB），并把用户输入的 URL 做掩码，避免原样进日志。
@@ -403,18 +389,15 @@ Spring Security 的默认行为：
 ### 4.5 Fetch Metadata 与令牌叠加的过滤流程
 
 ```mermaid
-flowchart TD
-  A["状态变更请求<br/>POST · PUT · PATCH · DELETE"] --> B{"存在 Sec-Fetch-Site<br/>请求头？"}
-  B -->|"缺失：被移除或旧浏览器"| O{"Origin 或 Referer<br/>与允许源匹配？"}
-  B -->|"cross-site"| X["403 拒绝"]
-  B -->|"same-site"| S{"兄弟子域名<br/>在信任列表中？"}
-  B -->|"same-origin · none"| T{"CSRF 令牌<br/>匹配？"}
-  S -->|"否"| X
-  S -->|"是"| T
-  O -->|"否 · 缺失"| X
+flowchart TB
+  B{"Sec-Fetch-Site"} -->|"cross-site"| X["403 拒绝"]
+  B -->|"same-site·缺失"| O{"Origin 匹配？"}
+  B -->|"same-origin·none"| T{"令牌匹配？"}
+  B -.-> L["安全方法除外<br/>令牌校验由 CsrfFilter 负责"]
   O -->|"是"| T
-  T -->|"否"| X
+  O -->|"否"| X
   T -->|"是"| OK["进入控制器"]
+  T -->|"否"| X
 ```
 
 ### 4.6 Spring Security 7 的 CSRF 配置与 Fetch Metadata 过滤器

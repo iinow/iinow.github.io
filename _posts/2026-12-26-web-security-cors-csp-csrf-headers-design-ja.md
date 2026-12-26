@@ -48,22 +48,15 @@ permalink: /ja/posts/web-security-cors-csp-csrf-headers-design/
 ### 1.2 脅威からヘッダーへ — 全体の地図
 
 ```mermaid
-flowchart TB
-  subgraph S1["スクリプト実行"]
-    A1["XSS・DOM インジェクション"] --> B1["CSP nonce・strict-dynamic<br/>Trusted Types"]
-  end
-  subgraph S2["リクエスト偽造"]
-    A2["CSRF"] --> B2["SameSite・Fetch Metadata<br/>CSRF トークン"]
-  end
-  subgraph S3["オリジン境界"]
-    A3["iframe・ウィンドウ参照<br/>クロスオリジン読み取り"] --> B3["frame-ancestors・COOP・CORP<br/>CORS 許可リスト"]
-  end
-  S1 --> Z["転送と応答: HTTPS・HSTS・nosniff<br/>Referrer-Policy・Permissions-Policy"]
-  S2 --> Z
-  S3 --> Z
+flowchart LR
+  A1["XSS・DOM インジェクション"] --> H1["CSP nonce・strict-dynamic<br/>Trusted Types"]
+  A2["CSRF"] --> H2["SameSite・Fetch Metadata<br/>CSRF トークン"]
+  A3["iframe・ウィンドウ参照<br/>クロスオリジン読み取り"] --> H3["frame-ancestors・COOP・CORP<br/>CORS 許可リスト"]
+  A4["プラグイン・base 注入"] --> H4["object-src 'none'<br/>base-uri 'none'"]
+  A5["平文 HTTP<br/>MIME スニッフィング"] --> H5["HSTS・nosniff・Referrer-Policy<br/>Permissions-Policy"]
 ```
 
-左の三つの固まりが別々の章になっているのには理由があります。XSS は**ページ内でコードが動く問題**なので CSP が主役、CSRF は**クッキーが自動で付いてくるリクエスト**の問題なので `SameSite` と Fetch Metadata・トークンが主役、オリジン境界は**ページが他のページ・ウィンドウ・サーバーとどう関わるか**の問題なので COOP・COEP・CORP と CORS が担います。下の行の四つは、どの攻撃にも一段ずつ足される共通の防御です。
+地図は脅威（左）からそれに対応するヘッダー（右）へ伸び、行ごとに担当する章が違います。XSS は**ページ内でコードが動く問題**なので CSP が主役、CSRF は**クッキーが自動で付いてくるリクエスト**の問題なので `SameSite` と Fetch Metadata・トークンが主役、オリジン境界は**ページが他のページ・ウィンドウ・サーバーとどう関わるか**の問題なので COOP・COEP・CORP と CORS が担います。下の二行（プラグイン・`base` 注入、平文・MIME スニッフィング）は、CSP の補助ディレクティブと転送・解釈層のヘッダーが担当します。
 
 ### 1.3 Spring Security 7 が既定で付けるヘッダー7種
 
@@ -116,19 +109,12 @@ CORS（Cross-Origin Resource Sharing）は、別オリジンのスクリプト�
 ### 2.2 単純リクエストとプリフライトリクエスト
 
 ```mermaid
-flowchart TD
-  A["ブラウザのリクエスト<br/>Origin ヘッダー付き"] --> Q1{"単純リクエストか<br/>メソッド・ヘッダー・Content-Type"}
-  Q1 -->|"はい: GET・form POST"| P1["プリフライトなしで送信<br/>サーバーが先に処理"]
-  Q1 -->|"いいえ"| O1["OPTIONS プリフライト<br/>本リクエストは保留"]
-  O1 --> Q2{"Origin が許可リストに<br/>完全一致するか"}
-  Q2 -->|"いいえ"| X["Access-Control-Allow-* なし<br/>ブラウザが遮断"]
-  Q2 -->|"はい"| E["Allow-Origin に Origin を返す<br/>Vary: Origin・Max-Age"]
-  E --> P1
-  P1 --> Q3{"認証情報を含むか"}
-  Q3 -->|"はい"| R1["Allow-Credentials: true<br/>ワイルドカード不可"]
-  Q3 -->|"いいえ"| R2["公開データなら * も可"]
-  R1 --> S["サーバーは CORS と無関係に<br/>認証・認可を行う"]
-  R2 --> S
+flowchart TB
+  Q1{"プリフライトが必要か<br/>メソッド・ヘッダー<br/>Content-Type"} -->|"いいえ"| Q2{"Origin が許可リストに<br/>完全一致するか"}
+  Q1 -->|"単純: GET・form POST"| Z["サーバーが先に処理<br/>読み取りはブラウザが判断<br/>認証情報あり:<br/>Allow-Credentials: true"]
+  Q2 -->|"いいえ"| X["Allow-* なし<br/>ブラウザが遮断"]
+  Q2 -->|"はい"| O["Allow-Origin に Origin を返す<br/>Vary: Origin を付け<br/>Max-Age でキャッシュ"]
+  O --> Z
 ```
 
 単純リクエストは、メソッドが `GET`・`HEAD`・`POST` で、ヘッダーが CORS セーフリスト（例: `Accept`・`Content-Language`・`Content-Type` が `application/x-www-form-urlencoded`・`multipart/form-data`・`text/plain` のとき）に収まり、応答を読むことを通じて副作用を引き出さないものです。プリフライトは `OPTIONS` で先に許可を尋ね、許可されれば本リクエストを送ります。プリフライトの結果は `Access-Control-Max-Age` の分だけキャッシュされます。
@@ -259,13 +245,13 @@ CSP Level 3 の仕様（W3C TR、2026-12-08）と MDN の文書（2026-12-21 更
 CSP を一度に有効にすると必ずページが壊れます。`Content-Security-Policy-Report-Only` は違反を**遮断せず報告だけ**するので、まず現在のページがどのディレクティブに引っかかるかを集めます。
 
 ```mermaid
-flowchart TD
-  A["インラインスクリプト・eval・<br/>イベントハンドラーを棚卸し"] --> B["Report-Only + Reporting-Endpoints<br/>違反レポートを収集"]
-  B --> C{"全ページの整理が完了?"}
-  C -->|"いいえ: 修正して再収集"| B
-  C -->|"はい"| D["リクエストごとに nonce 発行<br/>strict-dynamic へ移行"]
-  D --> E["ポリシー適用: default-src 'self'<br/>object-src 'none'・base-uri 'none'"]
-  E --> F["Trusted Types を有効化<br/>require-trusted-types-for 'script'"]
+flowchart TB
+  A["第1段階 · 違反収集<br/>Report-Only +<br/>Reporting-Endpoints"] --> B["第2段階 · ページ整理<br/>インライン・eval・onclick 除去"]
+  B --> C["違反 0件を確認"]
+  C -->|"残っていれば再収集"| A
+  C --> D["第3段階 · 強制<br/>nonce + strict-dynamic"]
+  D --> E["第4段階 · Trusted Types<br/>require-trusted-types-for 'script'"]
+  D -.-> R["回帰の監視<br/>report-to を維持"]
 ```
 
 レポートは二つの経路で届きます。新しいブラウザは `Reporting-Endpoints: csp-endpoint="/csp-report"` と `report-to csp-endpoint` を使い、本文は `type: "csp-violation"` のオブジェクトの**配列**です。`report-uri` は旧形式（`{"csp-report": {...}}`）を送る古いブラウザ用です。MDN によれば、両方のディレクティブが同じポリシーにあると `report-to` をサポートするブラウザは `report-uri` を**無視**するので、両方書いておき収集側が両形式を受け取るようにします。レポートのエンドポイントは本文サイズを制限し（例: 64KB）、ユーザーが入れた URL をそのままログに残さないようマスクします。
@@ -403,18 +389,15 @@ Spring Security の既定はこうです。
 ### 4.5 Fetch Metadata とトークンを重ねたフィルターの流れ
 
 ```mermaid
-flowchart TD
-  A["状態変更リクエスト<br/>POST・PUT・PATCH・DELETE"] --> B{"Sec-Fetch-Site<br/>ヘッダーあり?"}
-  B -->|"なし: 除去・旧ブラウザ"| O{"Origin または Referer が<br/>許可オリジンに一致?"}
-  B -->|"cross-site"| X["403 で拒否"]
-  B -->|"same-site"| S{"兄弟サブドメインが<br/>信頼リストにあるか"}
-  B -->|"same-origin・none"| T{"CSRF トークン<br/>一致?"}
-  S -->|"いいえ"| X
-  S -->|"はい"| T
-  O -->|"いいえ・なし"| X
+flowchart TB
+  B{"Sec-Fetch-Site"} -->|"cross-site"| X["403 で拒否"]
+  B -->|"same-site・なし"| O{"Origin 一致?"}
+  B -->|"same-origin・none"| T{"トークン一致?"}
+  B -.-> L["安全メソッドは除外<br/>トークンは CsrfFilter 担当"]
   O -->|"はい"| T
+  O -->|"いいえ"| X
+  T -->|"はい"| OK["コントローラーへ"]
   T -->|"いいえ"| X
-  T -->|"はい"| OK["コントローラーへ進む"]
 ```
 
 ### 4.6 Spring Security 7 の CSRF 設定と Fetch Metadata フィルター

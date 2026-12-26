@@ -48,22 +48,15 @@ Each response header restricts something specific:
 ### 1.2 From threats to headers — the whole map
 
 ```mermaid
-flowchart TB
-  subgraph S1["Script execution"]
-    A1["XSS · DOM injection"] --> B1["CSP nonce · strict-dynamic<br/>Trusted Types"]
-  end
-  subgraph S2["Request forgery"]
-    A2["CSRF"] --> B2["SameSite · Fetch Metadata<br/>CSRF token"]
-  end
-  subgraph S3["Origin boundary"]
-    A3["iframe · window refs<br/>cross-origin reads"] --> B3["frame-ancestors · COOP · CORP<br/>CORS allowlist"]
-  end
-  S1 --> Z["Transport and response: HTTPS · HSTS · nosniff<br/>Referrer-Policy · Permissions-Policy"]
-  S2 --> Z
-  S3 --> Z
+flowchart LR
+  A1["XSS · DOM injection"] --> H1["CSP nonce · strict-dynamic<br/>Trusted Types"]
+  A2["CSRF"] --> H2["SameSite · Fetch Metadata<br/>CSRF token"]
+  A3["iframe · window refs<br/>cross-origin reads"] --> H3["frame-ancestors · COOP · CORP<br/>CORS allowlist"]
+  A4["plugin · base injection"] --> H4["object-src 'none'<br/>base-uri 'none'"]
+  A5["plain HTTP · MIME sniffing"] --> H5["HSTS · nosniff · Referrer-Policy<br/>Permissions-Policy"]
 ```
 
-The three groups on the left are separate chapters for a reason. XSS is **code running inside the page**, so CSP is the primary tool. CSRF is about **requests that carry the cookie automatically**, so `SameSite`, Fetch Metadata, and tokens lead. The origin boundary is about **how the page relates to other pages, windows, and servers**, so COOP, COEP, CORP, and CORS handle it. The bottom row is a common layer each threat gets on top.
+The map runs from each threat (left) to the headers that answer it (right), and each row belongs to a different chapter. XSS is **code running inside the page**, so CSP is the primary tool. CSRF is about **requests that carry the cookie automatically**, so `SameSite`, Fetch Metadata, and tokens lead. The origin boundary is about **how the page relates to other pages, windows, and servers**, so COOP, COEP, CORP, and CORS handle it. The last two rows — plugin and `base` injection, plain HTTP and MIME sniffing — belong to CSP's supporting directives and the transport and interpretation layer headers.
 
 ### 1.3 The seven headers Spring Security 7 adds by default
 
@@ -116,19 +109,12 @@ Two consequences follow.
 ### 2.2 Simple requests and preflight requests
 
 ```mermaid
-flowchart TD
-  A["Browser request<br/>with Origin header"] --> Q1{"Simple request?<br/>method · headers · Content-Type"}
-  Q1 -->|"Yes: GET · form POST"| P1["Sent without preflight<br/>server processes it"]
-  Q1 -->|"No"| O1["OPTIONS preflight<br/>actual request held"]
-  O1 --> Q2{"Origin exactly matches<br/>the allowlist?"}
-  Q2 -->|"No"| X["No Access-Control-Allow-*<br/>browser blocks the read"]
-  Q2 -->|"Yes"| E["Echo Origin in Allow-Origin<br/>Vary: Origin · Max-Age"]
-  E --> P1
-  P1 --> Q3{"Credentials included?"}
-  Q3 -->|"Yes"| R1["Allow-Credentials: true<br/>wildcard not allowed"]
-  Q3 -->|"No"| R2["Wildcard * OK for<br/>truly public data"]
-  R1 --> S["Server still authenticates<br/>and authorizes every request"]
-  R2 --> S
+flowchart TB
+  Q1{"Preflight needed?<br/>method · headers · Content-Type"} -->|"No"| Q2{"Origin exactly matches<br/>the allowlist?"}
+  Q1 -->|"Simple: GET · form POST"| Z["Server processes first<br/>browser decides on the read<br/>with credentials:<br/>Allow-Credentials: true"]
+  Q2 -->|"No"| X["No Allow-* headers<br/>browser blocks the read"]
+  Q2 -->|"Yes"| O["Echo Origin in Allow-Origin<br/>Vary: Origin · Max-Age cache"]
+  O --> Z
 ```
 
 A simple request uses `GET`, `HEAD`, or `POST`, stays within the CORS-safelisted headers (for example `Accept`, `Content-Language`, or `Content-Type` of `application/x-www-form-urlencoded`, `multipart/form-data`, or `text/plain`), and has no side-effect that reading the response would expose. A preflight asks permission first with `OPTIONS`; if allowed, the actual request follows. The preflight result is cached for `Access-Control-Max-Age`.
@@ -259,13 +245,13 @@ For an SPA whose bootstrap script loads chunks dynamically (Next.js, Webpack), t
 Enforcing CSP in one go will break pages. `Content-Security-Policy-Report-Only` reports violations **without blocking**, so you can first learn which directives the current pages would trip.
 
 ```mermaid
-flowchart TD
-  A["Inventory inline scripts · eval ·<br/>event handlers"] --> B["Report-Only + Reporting-Endpoints<br/>collect violations"]
-  B --> C{"Every page cleaned up?"}
-  C -->|"No: fix · collect again"| B
-  C -->|"Yes"| D["Per-request nonce<br/>switch to strict-dynamic"]
-  D --> E["Enforce: default-src 'self'<br/>object-src 'none' · base-uri 'none'"]
-  E --> F["Turn on Trusted Types<br/>require-trusted-types-for 'script'"]
+flowchart TB
+  A["Step 1 · Collect violations<br/>Report-Only +<br/>Reporting-Endpoints"] --> B["Step 2 · Clean up pages<br/>remove inline · eval · onclick"]
+  B --> C["Confirm zero violations"]
+  C -->|"Still present: collect again"| A
+  C --> D["Step 3 · Enforce<br/>nonce + strict-dynamic"]
+  D --> E["Step 4 · Trusted Types<br/>require-trusted-types-for 'script'"]
+  D -.-> R["Regression watch<br/>keep report-to"]
 ```
 
 Reports arrive on two paths. Modern browsers use `Reporting-Endpoints: csp-endpoint="/csp-report"` with `report-to csp-endpoint`; the body is an **array** of objects with `type: "csp-violation"`. `report-uri` carries the older format (`{"csp-report": {...}}`) for legacy browsers. Per MDN, when a policy contains both directives, browsers that support `report-to` **ignore** `report-uri`, so include both and have the collector accept both shapes. Cap the report body (for example 64 KB) and mask user-supplied URLs before logging.
@@ -403,18 +389,15 @@ Spring Security's defaults:
 ### 4.5 Layering Fetch Metadata and tokens
 
 ```mermaid
-flowchart TD
-  A["State-changing request<br/>POST · PUT · PATCH · DELETE"] --> B{"Sec-Fetch-Site<br/>header present?"}
-  B -->|"Missing: stripped or old browser"| O{"Origin or Referer<br/>matches an allowed origin?"}
-  B -->|"cross-site"| X["403 reject"]
-  B -->|"same-site"| S{"Sibling subdomain<br/>on the trust list?"}
-  B -->|"same-origin · none"| T{"CSRF token<br/>matches?"}
-  S -->|"No"| X
-  S -->|"Yes"| T
-  O -->|"No · missing"| X
+flowchart TB
+  B{"Sec-Fetch-Site"} -->|"cross-site"| X["403 reject"]
+  B -->|"same-site · missing"| O{"Origin matches?"}
+  B -->|"same-origin · none"| T{"Token matches?"}
+  B -.-> L["Safe methods excluded<br/>token check left to CsrfFilter"]
   O -->|"Yes"| T
-  T -->|"No"| X
+  O -->|"No"| X
   T -->|"Yes"| OK["Proceed to controller"]
+  T -->|"No"| X
 ```
 
 ### 4.6 Spring Security 7 CSRF and a Fetch Metadata filter
