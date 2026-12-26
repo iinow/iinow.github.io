@@ -12,7 +12,7 @@ permalink: /en/posts/kotlin-coroutines-spring-boot-4-design/
 
 <dl class="facts">
   <div><dt>Latest GA</dt><dd class="long">1.11.0 <small>May 8</small></dd></div>
-  <div><dt>Kotlin baseline</dt><dd class="long">2.4.21 <small>Boot 4.2</small></dd></div>
+  <div><dt>Kotlin baseline</dt><dd class="long">2.4.21</dd></div>
   <div><dt>Next release</dt><dd class="long">1.12.0 <small>rc01</small></dd></div>
   <div><dt>Virtual threads</dt><dd class="long">MVC + VT</dd></div>
 </dl>
@@ -95,14 +95,14 @@ The catch is rethrowing `CancellationException` from inside `catch (e: Exception
 
 ```mermaid
 flowchart TB
-  S["@RestController suspend function<br/>request scope"] --> CS["coroutineScope<br/>waits for every child"]
+  S["@RestController suspend<br/>function · request scope"] --> CS["coroutineScope<br/>waits for every child"]
   CS --> A1["async: profile lookup<br/>withContext IO"]
   CS --> A2["async: recent orders<br/>withContext IO"]
   CS --> A3["async: recommendations<br/>Default dispatcher"]
   A1 --> J["parent Job<br/>completes when children do"]
   A2 --> J
   A3 --> J
-  J --> R["assemble response and return"]
+  J --> R["build the response<br/>and return"]
   A2 -.->|"exception"| X["cancel siblings<br/>propagate to parent"]
   X --> EH["CoroutineExceptionHandler<br/>invoked on root scopes only"]
 ```
@@ -364,7 +364,7 @@ val cached = withTimeoutOrNull(50.milliseconds) { cache.get(id) }   // null on t
 
 ```mermaid
 flowchart TD
-  Q["Does this work hold a thread while waiting"] -->|"No: CPU work or suspending API"| D["Dispatchers.Default"]
+  Q["Does this work hold a thread while waiting"] -->|"No: CPU or suspending API"| D["Dispatchers.Default"]
   Q -->|"Yes: JDBC, files, blocking HTTP"| IO["Dispatchers.IO<br/>limit max(64, cores)"]
   D --> DQ{"Need serialization"}
   DQ -->|"Yes"| D1["Default.limitedParallelism(1)"]
@@ -609,12 +609,12 @@ Both tools solve the same problem — readable code without tying up a thread pe
 
 ```mermaid
 flowchart TB
-  R["HTTP request"] --> M["Spring MVC + Virtual Threads<br/>spring.threads.virtual.enabled=true"]
+  R["HTTP request"] --> M["Spring MVC + Virtual Threads<br/>virtual-thread requests"]
   R --> W["WebFlux + Coroutines<br/>suspend and Flow controllers"]
-  M --> M1["one virtual thread per request<br/>JDBC and MyBatis as they are"]
+  M --> M1["one virtual thread<br/>per request<br/>JDBC and MyBatis<br/>as they are"]
   W --> W1["event loop plus suspend<br/>async via WebClient and R2DBC"]
-  M1 --> M2["bottleneck: HikariCP pool and downstream limits<br/>cap with @ConcurrencyLimit"]
-  W1 --> W2["bottleneck: blocking the event loop<br/>isolate blocking with withContext(IO)"]
+  M1 --> M2["bottleneck: HikariCP pool<br/>and downstream limits<br/>cap with @ConcurrencyLimit"]
+  W1 --> W2["bottleneck: blocking the event loop<br/>isolate blocking with<br/>withContext(IO)"]
   M2 --> C["shared: timeout budget, pool, retry, circuit breaker"]
   W2 --> C
   C --> O["observability: traceId and MDC propagation"]

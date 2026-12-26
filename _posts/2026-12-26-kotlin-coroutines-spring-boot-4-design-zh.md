@@ -12,7 +12,7 @@ permalink: /zh/posts/kotlin-coroutines-spring-boot-4-design/
 
 <dl class="facts">
   <div><dt>最新 GA</dt><dd class="long">1.11.0 <small>05-08</small></dd></div>
-  <div><dt>Kotlin 基准</dt><dd class="long">2.4.21 <small>Boot 4.2</small></dd></div>
+  <div><dt>Kotlin 基准</dt><dd class="long">2.4.21</dd></div>
   <div><dt>下一版本</dt><dd class="long">1.12.0 <small>rc01</small></dd></div>
   <div><dt>虚拟线程对比</dt><dd class="long">MVC + VT</dd></div>
 </dl>
@@ -95,7 +95,7 @@ suspend fun enrich(userId: String): Enriched = supervisorScope {
 
 ```mermaid
 flowchart TB
-  S["@RestController 的 suspend 函数<br/>请求作用域"] --> CS["coroutineScope<br/>等待所有子协程"]
+  S["@RestController<br/>suspend 函数<br/>请求作用域"] --> CS["coroutineScope<br/>等待所有子协程"]
   CS --> A1["async: 查询资料<br/>withContext IO"]
   CS --> A2["async: 最近订单<br/>withContext IO"]
   CS --> A3["async: 推荐列表<br/>Default 调度器"]
@@ -372,7 +372,7 @@ flowchart TD
   IO --> IQ{"要按外部限额<br/>限制并发数吗"}
   IQ -->|"是"| I1["IO.limitedParallelism(n, 名称)"]
   IQ -->|"否"| I2["共享 IO 视图"]
-  I1 --> T["用 withTimeout、withTimeoutOrNull 设上限"]
+  I1 --> T["用 withTimeout 与<br/>withTimeoutOrNull 设上限"]
   I2 --> T
 ```
 
@@ -609,15 +609,15 @@ withContext(MDCContext(mapOf("orderId" to id.toString()))) {
 
 ```mermaid
 flowchart TB
-  R["HTTP 请求"] --> M["Spring MVC + Virtual Threads<br/>spring.threads.virtual.enabled=true"]
+  R["HTTP 请求"] --> M["Spring MVC + Virtual Threads<br/>虚拟线程处理请求"]
   R --> W["WebFlux + Coroutines<br/>suspend 与 Flow 控制器"]
   M --> M1["每个请求一个虚拟线程<br/>JDBC、MyBatis 照常调用"]
   W --> W1["事件循环加 suspend<br/>用 WebClient、R2DBC 做异步"]
   M1 --> M2["瓶颈: HikariCP 池与下游限额<br/>用 @ConcurrencyLimit 封顶"]
   W1 --> W2["瓶颈: 会不会堵住事件循环<br/>阻塞用 withContext(IO) 隔离"]
-  M2 --> C["共同点: 超时预算、连接池、重试、熔断器"]
+  M2 --> C["共同点: 超时预算、连接池<br/>重试、熔断器"]
   W2 --> C
-  C --> O["可观测性: traceId 与 MDC 传播"]
+  C --> O["可观测性: traceId 与<br/>MDC 传播"]
 ```
 
 虚拟线程不进池，所以“同时能跑多少虚拟线程”没有默认上限。Spring Framework 7.0 的 `@ConcurrencyLimit` 正好填上这个位置。

@@ -11,7 +11,7 @@ ref: kotlin-coroutines-spring-boot-4-design
 
 <dl class="facts">
   <div><dt>최신 GA</dt><dd class="long">1.11.0 <small>05-08</small></dd></div>
-  <div><dt>Kotlin 기준</dt><dd class="long">2.4.21 <small>Boot 4.2</small></dd></div>
+  <div><dt>Kotlin 기준</dt><dd class="long">2.4.21</dd></div>
   <div><dt>다음 릴리스</dt><dd class="long">1.12.0 <small>rc01</small></dd></div>
   <div><dt>가상 스레드 비교</dt><dd class="long">MVC + VT</dd></div>
 </dl>
@@ -94,7 +94,7 @@ suspend fun enrich(userId: String): Enriched = supervisorScope {
 
 ```mermaid
 flowchart TB
-  S["@RestController suspend 함수<br/>요청 스코프"] --> CS["coroutineScope<br/>모든 자식을 기다림"]
+  S["@RestController<br/>suspend 함수 · 요청 스코프"] --> CS["coroutineScope<br/>모든 자식을 기다림"]
   CS --> A1["async: 프로필 조회<br/>withContext IO"]
   CS --> A2["async: 주문 내역<br/>withContext IO"]
   CS --> A3["async: 추천 목록<br/>Default 디스패처"]
@@ -371,7 +371,7 @@ flowchart TD
   IO --> IQ{"외부 한도에 맞춰<br/>동시 수를 묶나"}
   IQ -->|"예"| I1["IO.limitedParallelism(n, 이름)"]
   IQ -->|"아니오"| I2["공용 IO 뷰"]
-  I1 --> T["withTimeout·withTimeoutOrNull로 상한"]
+  I1 --> T["withTimeout 계열로<br/>상한 설정"]
   I2 --> T
 ```
 
@@ -608,13 +608,13 @@ withContext(MDCContext(mapOf("orderId" to id.toString()))) {
 
 ```mermaid
 flowchart TB
-  R["HTTP 요청"] --> M["Spring MVC + Virtual Threads<br/>spring.threads.virtual.enabled=true"]
+  R["HTTP 요청"] --> M["Spring MVC + Virtual Threads<br/>가상 스레드 요청 처리"]
   R --> W["WebFlux + Coroutines<br/>suspend·Flow 컨트롤러"]
   M --> M1["요청마다 가상 스레드<br/>JDBC·MyBatis 그대로 호출"]
   W --> W1["이벤트 루프 + suspend<br/>WebClient·R2DBC로 비동기"]
-  M1 --> M2["병목: HikariCP 풀·다운스트림 한도<br/>@ConcurrencyLimit로 상한"]
-  W1 --> W2["병목: 이벤트 루프를 막는가<br/>블로킹은 withContext(IO)로 격리"]
-  M2 --> C["공통: 타임아웃 예산·커넥션 풀·재시도·서킷 브레이커"]
+  M1 --> M2["병목: HikariCP 풀<br/>다운스트림 한도<br/>@ConcurrencyLimit로 상한"]
+  W1 --> W2["병목: 이벤트 루프를 막는가<br/>블로킹은 IO 디스패처로 격리"]
+  M2 --> C["공통: 타임아웃 예산·커넥션 풀<br/>재시도·서킷 브레이커"]
   W2 --> C
   C --> O["관측: traceId·MDC 전파"]
 ```

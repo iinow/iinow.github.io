@@ -12,7 +12,7 @@ permalink: /ja/posts/kotlin-coroutines-spring-boot-4-design/
 
 <dl class="facts">
   <div><dt>最新GA</dt><dd class="long">1.11.0 <small>05-08</small></dd></div>
-  <div><dt>Kotlin基準</dt><dd class="long">2.4.21 <small>Boot 4.2</small></dd></div>
+  <div><dt>Kotlin基準</dt><dd class="long">2.4.21</dd></div>
   <div><dt>次のリリース</dt><dd class="long">1.12.0 <small>rc01</small></dd></div>
   <div><dt>仮想スレッド比較</dt><dd class="long">MVC + VT</dd></div>
 </dl>
@@ -95,7 +95,7 @@ suspend fun enrich(userId: String): Enriched = supervisorScope {
 
 ```mermaid
 flowchart TB
-  S["@RestControllerのsuspend関数<br/>リクエストスコープ"] --> CS["coroutineScope<br/>子をすべて待つ"]
+  S["@RestController<br/>suspend関数<br/>リクエストスコープ"] --> CS["coroutineScope<br/>子をすべて待つ"]
   CS --> A1["async: プロフィール取得<br/>withContext IO"]
   CS --> A2["async: 注文履歴<br/>withContext IO"]
   CS --> A3["async: おすすめ<br/>Defaultディスパッチャ"]
@@ -364,7 +364,7 @@ val cached = withTimeoutOrNull(50.milliseconds) { cache.get(id) }   // なけれ
 
 ```mermaid
 flowchart TD
-  Q["この処理はスレッドをつかんで待つか"] -->|"いいえ: CPU演算・suspend API"| D["Dispatchers.Default"]
+  Q["この処理はスレッドをつかんで待つか"] -->|"いいえ: CPU演算・suspend"| D["Dispatchers.Default"]
   Q -->|"はい: JDBC・ファイル・ブロッキングHTTP"| IO["Dispatchers.IO<br/>上限 max(64, コア数)"]
   D --> DQ{"直列化が必要か"}
   DQ -->|"はい"| D1["Default.limitedParallelism(1)"]
@@ -609,13 +609,13 @@ withContext(MDCContext(mapOf("orderId" to id.toString()))) {
 
 ```mermaid
 flowchart TB
-  R["HTTPリクエスト"] --> M["Spring MVC + Virtual Threads<br/>spring.threads.virtual.enabled=true"]
+  R["HTTPリクエスト"] --> M["Spring MVC + Virtual Threads<br/>仮想スレッドで処理"]
   R --> W["WebFlux + Coroutines<br/>suspend・Flowコントローラ"]
   M --> M1["リクエストごとに仮想スレッド<br/>JDBC・MyBatisをそのまま呼ぶ"]
   W --> W1["イベントループ + suspend<br/>WebClient・R2DBCで非同期"]
-  M1 --> M2["ボトルネック: HikariCP・下流上限<br/>@ConcurrencyLimitで上限"]
-  W1 --> W2["ボトルネック: イベントループを塞ぐか<br/>ブロッキングはwithContext(IO)で隔離"]
-  M2 --> C["共通: タイムアウト予算・プール・リトライ・サーキットブレーカー"]
+  M1 --> M2["ボトルネック: HikariCP<br/>下流上限<br/>@ConcurrencyLimitで上限"]
+  W1 --> W2["ボトルネック: イベントループを塞ぐか<br/>ブロッキングはIOで隔離"]
+  M2 --> C["共通: タイムアウト予算<br/>プール・リトライ<br/>サーキットブレーカー"]
   W2 --> C
   C --> O["可観測性: traceId・MDC伝播"]
 ```
