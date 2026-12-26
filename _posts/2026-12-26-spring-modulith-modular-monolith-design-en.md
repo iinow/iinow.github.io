@@ -321,9 +321,9 @@ In 2.1 observability was split into `spring-modulith-observability-api` and `spr
 
 | Tool | When it runs | Fails when | Setting or API |
 |---|---|---|---|
-| `ApplicationModules.verify()` | Unit / structure test | CI | `spring-modulith-starter-test` |
-| Startup verification | Right after deploy | Context startup | `spring.modulith.runtime.verification-enabled=true` |
-| `Documenter` | Docs build | Test (optional) | `spring-modulith-docs` |
+| Structure test | Unit / structure test | CI | `spring-modulith-starter-test` |
+| Startup verification | Right after deploy | Context startup | `verification-enabled=true` |
+| Docs generation | Docs build | Test (optional) | `spring-modulith-docs` (`Documenter`) |
 | Actuator | During operation | Never (read) | `/actuator/modulith` |
 | Spans and metrics | During operation | Never | `spring-modulith-starter-insight` |
 

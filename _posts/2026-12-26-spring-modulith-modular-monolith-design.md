@@ -320,9 +320,9 @@ spring:
 
 | 수단 | 언제 도나 | 실패 시점 | 대표 설정·API |
 |---|---|---|---|
-| `ApplicationModules.verify()` | 단위·구조 테스트 | CI | `spring-modulith-starter-test` |
-| 기동 검증 | 배포 직후 | 컨텍스트 시작 | `spring.modulith.runtime.verification-enabled=true` |
-| `Documenter` | 문서 빌드 | 테스트(선택) | `spring-modulith-docs` |
+| 구조 테스트 | 단위·구조 테스트 | CI | `spring-modulith-starter-test` |
+| 기동 검증 | 배포 직후 | 컨텍스트 시작 | `verification-enabled=true` |
+| 문서 생성 | 문서 빌드 | 테스트(선택) | `spring-modulith-docs` (`Documenter`) |
 | 액추에이터 | 운영 중 | 없음(조회) | `/actuator/modulith` |
 | 관측 스팬·지표 | 운영 중 | 없음 | `spring-modulith-starter-insight` |
 

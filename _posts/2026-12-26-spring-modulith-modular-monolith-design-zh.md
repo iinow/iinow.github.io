@@ -321,9 +321,9 @@ spring:
 
 | 手段 | 运行时机 | 失败时点 | 主要配置或 API |
 |---|---|---|---|
-| `ApplicationModules.verify()` | 单元、结构测试 | CI | `spring-modulith-starter-test` |
-| 启动校验 | 部署之后 | 上下文启动 | `spring.modulith.runtime.verification-enabled=true` |
-| `Documenter` | 文档构建 | 测试（可选） | `spring-modulith-docs` |
+| 结构测试 | 单元、结构测试 | CI | `spring-modulith-starter-test` |
+| 启动校验 | 部署之后 | 上下文启动 | `verification-enabled=true` |
+| 文档生成 | 文档构建 | 测试（可选） | `spring-modulith-docs`（`Documenter`） |
 | Actuator | 运行期 | 不失败（只读） | `/actuator/modulith` |
 | Span 与指标 | 运行期 | 不失败 | `spring-modulith-starter-insight` |
 

@@ -321,9 +321,9 @@ spring:
 
 | 手段 | 実行タイミング | 失敗するとき | 主な設定・API |
 |---|---|---|---|
-| `ApplicationModules.verify()` | 単体・構造テスト | CI | `spring-modulith-starter-test` |
-| 起動時検証 | デプロイ直後 | コンテキスト起動時 | `spring.modulith.runtime.verification-enabled=true` |
-| `Documenter` | ドキュメントビルド | テスト（任意） | `spring-modulith-docs` |
+| 構造テスト | 単体・構造テスト | CI | `spring-modulith-starter-test` |
+| 起動時検証 | デプロイ直後 | コンテキスト起動時 | `verification-enabled=true` |
+| ドキュメント生成 | ドキュメントビルド | テスト（任意） | `spring-modulith-docs`（`Documenter`） |
 | Actuator | 運用中 | なし（参照のみ） | `/actuator/modulith` |
 | 観測スパン・メトリクス | 運用中 | なし | `spring-modulith-starter-insight` |
 
