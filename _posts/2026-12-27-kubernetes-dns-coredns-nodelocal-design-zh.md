@@ -593,9 +593,9 @@ kubectl run tmp-dns --rm -it --restart=Never --image=busybox:1.36 -- \
 
 | 安全属性 | 默认值 | 含义 |
 |---|---|---|
-| `networkaddress.cache.ttl` | 30秒 | 成功解析的缓存。-1永久，0不缓存 |
-| `networkaddress.cache.negative.ttl` | 10秒 | 失败解析的缓存。0关闭 |
-| `networkaddress.cache.stale.ttl` | 0（未使用） | TTL过期后重新解析失败时，保留该名字的时长。若大于`cache.ttl`，则以`cache.ttl`为周期尝试刷新 |
+| `networkaddress.cache.ttl` | `30秒` | 成功解析的缓存。-1永久，0不缓存 |
+| `networkaddress.cache.negative.ttl` | `10秒` | 失败解析的缓存。0关闭 |
+| `networkaddress.cache.stale.ttl` | `0`（未使用） | TTL过期后重新解析失败时，保留该名字的时长。若大于`cache.ttl`，则以`cache.ttl`为周期尝试刷新 |
 
 OpenJDK代码里`InetAddressCachePolicy.DEFAULT_POSITIVE`为30，`$JAVA_HOME/conf/security/java.security`中`networkaddress.cache.negative.ttl=10`没有被注释。关于默认值有个常见误解：JDK 23及以前，安装了Security Manager时`networkaddress.cache.ttl`实质上永久（-1），没有时是30秒。JDK 24通过JEP 486移除Security Manager（JDK-8338412）后，默认行为统一为**缓存30秒**。“JVM默认永久缓存DNS”的说法来自旧JDK加Security Manager的环境。无论如何，都不应依赖默认值，明确设置更稳妥。
 

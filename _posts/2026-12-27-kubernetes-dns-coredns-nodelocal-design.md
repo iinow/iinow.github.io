@@ -592,9 +592,9 @@ JVM(OpenJDK 25/26)에서는 이름 해석 결과가 두 계층에 남습니다.
 
 | 보안 프로퍼티 | 기본값 | 의미 |
 |---|---|---|
-| `networkaddress.cache.ttl` | 30초 | 성공 조회 캐시. -1이면 영구, 0이면 캐시 안 함 |
-| `networkaddress.cache.negative.ttl` | 10초 | 실패 조회 캐시. 0이면 끔 |
-| `networkaddress.cache.stale.ttl` | 0 (미사용) | TTL이 지난 이름의 재조회가 실패했을 때 그 이름을 유지할 시간. `cache.ttl`보다 크면 `cache.ttl` 주기로 갱신을 시도 |
+| `networkaddress.cache.ttl` | `30초` | 성공 조회 캐시. -1이면 영구, 0이면 캐시 안 함 |
+| `networkaddress.cache.negative.ttl` | `10초` | 실패 조회 캐시. 0이면 끔 |
+| `networkaddress.cache.stale.ttl` | `0` (미사용) | TTL이 지난 이름의 재조회가 실패했을 때 그 이름을 유지할 시간. `cache.ttl`보다 크면 `cache.ttl` 주기로 갱신을 시도 |
 
 OpenJDK 코드의 `InetAddressCachePolicy.DEFAULT_POSITIVE`가 30이고, `$JAVA_HOME/conf/security/java.security`에는 `networkaddress.cache.negative.ttl=10`이 주석 없이 들어 있습니다. 기본값에 대한 흔한 오해가 있습니다. JDK 23 이하에서는 보안 관리자가 설치되어 있으면 `networkaddress.cache.ttl`이 사실상 영구(-1)였고, 보안 관리자가 없으면 30초였습니다. JDK 24에서 JEP 486으로 보안 관리자가 제거되면서(JDK-8338412) 기본 동작은 **30초 캐시**로 정리됐습니다. "JVM은 기본적으로 DNS를 영구 캐시한다"는 말은 옛 JDK·보안 관리자 환경에서 나온 것입니다. 어느 쪽이든 기본값에 기대지 말고 명시하는 편이 낫습니다.
 

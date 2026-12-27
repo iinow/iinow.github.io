@@ -593,9 +593,9 @@ JVM（OpenJDK 25/26）では、名前解決の結果が二つの層に残りま�
 
 | セキュリティプロパティ | 既定値 | 意味 |
 |---|---|---|
-| `networkaddress.cache.ttl` | 30秒 | 成功した解決のキャッシュ。-1で永久、0で無効 |
-| `networkaddress.cache.negative.ttl` | 10秒 | 失敗した解決のキャッシュ。0で無効 |
-| `networkaddress.cache.stale.ttl` | 0（未使用） | TTL切れ後の再解決が失敗したとき、その名前を保持する時間。`cache.ttl`より大きければ`cache.ttl`周期で更新を試みる |
+| `networkaddress.cache.ttl` | `30秒` | 成功した解決のキャッシュ。-1で永久、0で無効 |
+| `networkaddress.cache.negative.ttl` | `10秒` | 失敗した解決のキャッシュ。0で無効 |
+| `networkaddress.cache.stale.ttl` | `0`（未使用） | TTL切れ後の再解決が失敗したとき、その名前を保持する時間。`cache.ttl`より大きければ`cache.ttl`周期で更新を試みる |
 
 OpenJDKのコードでは`InetAddressCachePolicy.DEFAULT_POSITIVE`が30で、`$JAVA_HOME/conf/security/java.security`には`networkaddress.cache.negative.ttl=10`がコメントなしで入っています。既定値のよくある誤解があります。JDK 23以前は、Security Managerがインストールされていると`networkaddress.cache.ttl`が実質永久（-1）で、ない場合は30秒でした。JDK 24でJEP 486によりSecurity Managerが廃止され（JDK-8338412）、既定の動作は**30秒キャッシュ**に整理されました。「JVMは既定でDNSを永久キャッシュする」という話は古いJDKとSecurity Managerの環境のものです。どちらにせよ既定値に頼らず明示したほうが安全です。
 

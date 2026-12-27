@@ -593,9 +593,9 @@ On the JVM (OpenJDK 25/26), name resolution results stay in two layers.
 
 | Security property | Default | Meaning |
 |---|---|---|
-| `networkaddress.cache.ttl` | 30 s | Successful lookup cache. -1 caches forever, 0 disables |
-| `networkaddress.cache.negative.ttl` | 10 s | Failed lookup cache. 0 disables |
-| `networkaddress.cache.stale.ttl` | 0 (unused) | How long to keep a name whose refresh failed after TTL expiry. If larger than `cache.ttl`, `cache.ttl` becomes the refresh interval |
+| `networkaddress.cache.ttl` | `30s` | Successful lookup cache. -1 caches forever, 0 disables |
+| `networkaddress.cache.negative.ttl` | `10s` | Failed lookup cache. 0 disables |
+| `networkaddress.cache.stale.ttl` | `0` (unused) | How long to keep a name whose refresh failed after TTL expiry. If larger than `cache.ttl`, `cache.ttl` becomes the refresh interval |
 
 In OpenJDK source, `InetAddressCachePolicy.DEFAULT_POSITIVE` is 30, and `$JAVA_HOME/conf/security/java.security` ships `networkaddress.cache.negative.ttl=10` uncommented. A common misconception: on JDK 23 and earlier, `networkaddress.cache.ttl` was effectively forever (-1) when a Security Manager was installed, and 30 seconds when none was. JDK 24 removed the Security Manager (JEP 486, JDK-8338412) and settled the default at **30 seconds**. "The JVM caches DNS forever by default" comes from old JDKs with a Security Manager. In either case, set it explicitly rather than relying on defaults.
 
