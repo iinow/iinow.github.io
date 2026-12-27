@@ -32,9 +32,9 @@ A producer travels a fairly long path before the `Future<RecordMetadata>` return
 ```mermaid
 flowchart TB
   APP["send()<br/>KafkaTemplate · KafkaProducer"] --> SER["Serialization<br/>key · value Serializer"]
-  SER --> PART["Partition choice<br/>hash if keyed, sticky batching otherwise"]
+  SER --> PART["Partition choice<br/>hash if keyed<br/>sticky batching otherwise"]
   PART --> ACC["RecordAccumulator<br/>per-partition batch buffer · buffer.memory 32MiB"]
-  ACC -->|"batch.size reached or linger.ms 5ms"| SND["Sender thread<br/>per-partition ProduceRequest"]
+  ACC -->|"batch.size reached<br/>or linger.ms 5ms"| SND["Sender thread<br/>per-partition ProduceRequest"]
   SND --> LDR["Leader broker<br/>append to log"]
   LDR --> ISR["ISR follower replication<br/>replica.lag.time.max.ms 30s"]
   ISR -->|"acks=all"| CB["Response · RecordMetadata<br/>offset returned · callback"]
@@ -114,7 +114,7 @@ flowchart TB
   ISR -->|"Yes"| AP["Leader appends, waits for ISR replication"]
   AP --> OK{"ISR drops below the<br/>minimum before replication finishes?"}
   OK -->|"No"| S["Success response · RecordMetadata"]
-  OK -->|"Yes"| E2["NotEnoughReplicasAfterAppend<br/>records may remain in the log"]
+  OK -->|"Yes"| E2["NotEnoughReplicas<br/>AfterAppend<br/>records may remain in the log"]
 ```
 
 `NotEnoughReplicasAfterAppend` means the leader appended the records and then the ISR fell below the threshold before it could acknowledge. To the producer it is a failure, but the records may still be in the leader log and can commit later. Retrying, or taking a different path on the assumption that "failure means not written", can therefore create duplicates. Both exceptions are retriable transient errors, so the client retries within `retries` (default 2147483647) and `delivery.timeout.ms` (120s) and eventually surfaces a `TimeoutException`. There is no reason to lower `retries`; look at `delivery.timeout.ms` and how fast the ISR recovers.
@@ -263,9 +263,9 @@ flowchart TB
   ZK -->|"No"| VER["Check current feature versions<br/>kafka-features.sh describe"]
   MIG --> VER
   VER --> ROLL["Rolling restart, one broker at a time<br/>swap in 4.4.0 binaries"]
-  ROLL --> FMT["Finalize the upgrade<br/>kafka-features.sh upgrade --release-version 4.4"]
+  ROLL --> FMT["Finalize the upgrade<br/>kafka-features.sh upgrade<br/>--release-version 4.4"]
   FMT --> KRAFT{"kraft.version ≥ 1?"}
-  KRAFT -->|"No"| DYN["Switch to dynamic quorum<br/>controller.quorum.bootstrap.servers"]
+  KRAFT -->|"No"| DYN["Switch to dynamic quorum<br/>controller.quorum.<br/>bootstrap.servers"]
   KRAFT -->|"Yes"| DONE["Done<br/>4.4 features · metadata version in use"]
   DYN --> DONE
 ```

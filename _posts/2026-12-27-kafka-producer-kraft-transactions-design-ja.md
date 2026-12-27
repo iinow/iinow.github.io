@@ -32,9 +32,9 @@ permalink: /ja/posts/kafka-producer-kraft-transactions-design/
 ```mermaid
 flowchart TB
   APP["send()<br/>KafkaTemplate · KafkaProducer"] --> SER["シリアライズ<br/>key · value Serializer"]
-  SER --> PART["パーティション決定<br/>キーがあればハッシュ、なければstickyバッチ"]
+  SER --> PART["パーティション決定<br/>キーがあればハッシュ<br/>なければstickyバッチ"]
   PART --> ACC["RecordAccumulator<br/>パーティション別バッチバッファ · buffer.memory 32MiB"]
-  ACC -->|"batch.size到達またはlinger.ms 5ms"| SND["Senderスレッド<br/>パーティション別ProduceRequest"]
+  ACC -->|"batch.size到達<br/>またはlinger.ms 5ms"| SND["Senderスレッド<br/>パーティション別ProduceRequest"]
   SND --> LDR["リーダーブローカー<br/>ログへappend"]
   LDR --> ISR["ISRフォロワーの複製<br/>replica.lag.time.max.ms 30秒"]
   ISR -->|"acks=all"| CB["レスポンス · RecordMetadata<br/>オフセット返却 · コールバック"]
@@ -114,7 +114,7 @@ flowchart TB
   ISR -->|"はい"| AP["リーダーがappendしISR複製を待機"]
   AP --> OK{"複製完了前にISRが<br/>基準を下回った?"}
   OK -->|"いいえ"| S["成功レスポンス · RecordMetadata"]
-  OK -->|"はい"| E2["NotEnoughReplicasAfterAppend<br/>レコードが残っている可能性"]
+  OK -->|"はい"| E2["NotEnoughReplicas<br/>AfterAppend<br/>レコードが残っている可能性"]
 ```
 
 `NotEnoughReplicasAfterAppend`は、リーダーがレコードをappendした後、応答する前にISRが基準を下回ったケースです。プロデューサーから見れば失敗ですが、レコードはリーダーのログに残っていて後からコミットされる可能性があります。そのため、リトライしたり「失敗＝記録されていない」を前提に別経路を取ったりすると重複が生まれます。どちらの例外もリトライ可能な一時的エラーなので、`retries`（既定2147483647）と`delivery.timeout.ms`（120秒）の範囲でリトライし、最終的に`TimeoutException`になります。リトライの余地を増やすために`retries`を下げる理由はなく、`delivery.timeout.ms`とISRの回復速度を見ます。
@@ -263,9 +263,9 @@ flowchart TB
   ZK -->|"いいえ"| VER["現在のフィーチャーバージョンを確認<br/>kafka-features.sh describe"]
   MIG --> VER
   VER --> ROLL["ブローカーを1台ずつローリング再起動<br/>4.4.0バイナリに差し替え"]
-  ROLL --> FMT["アップグレードを確定<br/>kafka-features.sh upgrade --release-version 4.4"]
+  ROLL --> FMT["アップグレードを確定<br/>kafka-features.sh upgrade<br/>--release-version 4.4"]
   FMT --> KRAFT{"kraft.version ≥ 1?"}
-  KRAFT -->|"いいえ"| DYN["動的クォーラムへ移行<br/>controller.quorum.bootstrap.servers"]
+  KRAFT -->|"いいえ"| DYN["動的クォーラムへ移行<br/>controller.quorum.<br/>bootstrap.servers"]
   KRAFT -->|"はい"| DONE["完了<br/>4.4機能 · メタデータバージョンを使用"]
   DYN --> DONE
 ```

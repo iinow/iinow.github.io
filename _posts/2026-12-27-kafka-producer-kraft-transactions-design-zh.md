@@ -32,9 +32,9 @@ Producer要走过一条不短的路径，`send()`返回的`Future<RecordMetadata
 ```mermaid
 flowchart TB
   APP["send()<br/>KafkaTemplate · KafkaProducer"] --> SER["序列化<br/>key · value Serializer"]
-  SER --> PART["分区选择<br/>有键按哈希，无键用sticky批量"]
+  SER --> PART["分区选择<br/>有键按哈希<br/>无键用sticky批量"]
   PART --> ACC["RecordAccumulator<br/>按分区的批量缓冲 · buffer.memory 32MiB"]
-  ACC -->|"达到batch.size或linger.ms 5ms"| SND["Sender线程<br/>按分区的ProduceRequest"]
+  ACC -->|"达到batch.size<br/>或linger.ms 5ms"| SND["Sender线程<br/>按分区的ProduceRequest"]
   SND --> LDR["Leader Broker<br/>写入日志"]
   LDR --> ISR["ISR副本复制<br/>replica.lag.time.max.ms 30秒"]
   ISR -->|"acks=all"| CB["响应 · RecordMetadata<br/>返回offset · 回调"]
@@ -114,7 +114,7 @@ flowchart TB
   ISR -->|"是"| AP["Leader追加日志并等待ISR复制"]
   AP --> OK{"复制完成前ISR<br/>跌破下限?"}
   OK -->|"否"| S["成功响应 · RecordMetadata"]
-  OK -->|"是"| E2["NotEnoughReplicasAfterAppend<br/>记录可能已留在日志"]
+  OK -->|"是"| E2["NotEnoughReplicas<br/>AfterAppend<br/>记录可能已留在日志"]
 ```
 
 `NotEnoughReplicasAfterAppend`是指Leader已经追加记录、但尚未响应时ISR跌破阈值。对Producer来说是失败，但记录可能已留在Leader日志中、之后仍会提交。因此重试，或按“失败=没写进去”的假设走别的路径，都可能产生重复。两种异常都是可重试的暂时性错误，客户端会在`retries`（默认2147483647）与`delivery.timeout.ms`（120秒）范围内重试，最终以`TimeoutException`结束。没有理由调低`retries`，应该看`delivery.timeout.ms`和ISR恢复速度。
@@ -263,9 +263,9 @@ flowchart TB
   ZK -->|"否"| VER["查看当前特性版本<br/>kafka-features.sh describe"]
   MIG --> VER
   VER --> ROLL["逐台滚动重启Broker<br/>替换为4.4.0二进制"]
-  ROLL --> FMT["确定升级<br/>kafka-features.sh upgrade --release-version 4.4"]
+  ROLL --> FMT["确定升级<br/>kafka-features.sh upgrade<br/>--release-version 4.4"]
   FMT --> KRAFT{"kraft.version ≥ 1?"}
-  KRAFT -->|"否"| DYN["转为动态Quorum<br/>controller.quorum.bootstrap.servers"]
+  KRAFT -->|"否"| DYN["转为动态Quorum<br/>controller.quorum.<br/>bootstrap.servers"]
   KRAFT -->|"是"| DONE["完成<br/>使用4.4特性 · 元数据版本"]
   DYN --> DONE
 ```

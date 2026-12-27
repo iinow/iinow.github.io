@@ -31,9 +31,9 @@ ref: kafka-producer-kraft-transactions-design
 ```mermaid
 flowchart TB
   APP["send()<br/>KafkaTemplate · KafkaProducer"] --> SER["직렬화<br/>key · value Serializer"]
-  SER --> PART["파티션 결정<br/>키가 있으면 해시, 없으면 sticky 배치"]
+  SER --> PART["파티션 결정<br/>키가 있으면 해시<br/>없으면 sticky 배치"]
   PART --> ACC["RecordAccumulator<br/>파티션별 배치 버퍼 · buffer.memory 32MiB"]
-  ACC -->|"batch.size 도달 또는 linger.ms 5ms"| SND["Sender 스레드<br/>파티션별 ProduceRequest"]
+  ACC -->|"batch.size 도달<br/>또는 linger.ms 5ms"| SND["Sender 스레드<br/>파티션별 ProduceRequest"]
   SND --> LDR["리더 브로커<br/>로그 append"]
   LDR --> ISR["ISR 팔로워 복제<br/>replica.lag.time.max.ms 30초"]
   ISR -->|"acks=all"| CB["응답 · RecordMetadata<br/>오프셋 반환 · 콜백"]
@@ -113,7 +113,7 @@ flowchart TB
   ISR -->|"예"| AP["리더 append 후 ISR 복제 대기"]
   AP --> OK{"복제를 마치기 전<br/>ISR이 기준 아래로?"}
   OK -->|"아니오"| S["성공 응답 · RecordMetadata"]
-  OK -->|"예"| E2["NotEnoughReplicasAfterAppend<br/>레코드가 남아 있을 수 있음"]
+  OK -->|"예"| E2["NotEnoughReplicas<br/>AfterAppend<br/>레코드가 남아 있을 수 있음"]
 ```
 
 `NotEnoughReplicasAfterAppend`는 리더가 레코드를 append한 뒤 응답하기 전에 ISR이 기준 아래로 내려간 경우입니다. 프로듀서 관점에서는 실패지만 레코드가 리더 로그에 남아 있어 나중에 커밋될 수 있습니다. 이 때문에 재시도하거나, "실패 = 기록 안 됨"을 전제로 다른 경로를 타면 중복이 생길 수 있습니다. 이 두 예외 모두 재시도 가능한 일시적 오류이므로 `retries`(기본 2147483647)와 `delivery.timeout.ms`(120초) 안에서 재시도하고, 결국 `TimeoutException`으로 끝납니다. 재시도 여유를 늘리려고 `retries`를 줄일 이유는 없고, `delivery.timeout.ms`와 ISR 회복 속도를 봐야 합니다.
@@ -262,9 +262,9 @@ flowchart TB
   ZK -->|"아니오"| VER["현재 기능 버전 확인<br/>kafka-features.sh describe"]
   MIG --> VER
   VER --> ROLL["브로커 한 대씩 롤링 재시작<br/>4.4.0 바이너리 교체"]
-  ROLL --> FMT["업그레이드 확정<br/>kafka-features.sh upgrade --release-version 4.4"]
+  ROLL --> FMT["업그레이드 확정<br/>kafka-features.sh upgrade<br/>--release-version 4.4"]
   FMT --> KRAFT{"kraft.version ≥ 1?"}
-  KRAFT -->|"아니오"| DYN["동적 쿼럼 전환<br/>controller.quorum.bootstrap.servers"]
+  KRAFT -->|"아니오"| DYN["동적 쿼럼 전환<br/>controller.quorum.<br/>bootstrap.servers"]
   KRAFT -->|"예"| DONE["완료<br/>4.4 기능 · 메타데이터 버전 사용"]
   DYN --> DONE
 ```
