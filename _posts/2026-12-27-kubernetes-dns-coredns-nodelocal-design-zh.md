@@ -100,13 +100,13 @@ flowchart TB
 
 ### 1.4 削减办法 — FQDN、`ndots`与搜索列表
 
-| 方法 | 写法 | 优点 | 注意点 |
-|---|---|---|---|
-| 末尾带点的FQDN | 保留最后的`.`：`api.example.com.` | 完全跳过搜索路径，最可靠 | HTTP `Host`和TLS SNI仍要用原名字；配置层若去掉末尾的点就失效 |
-| 调低`ndots` | 在Pod的`dnsConfig.options`写`ndots: "2"` | 不改代码，kubelet会覆盖默认的5 | 0到1个点的名字（如`api`）仍会搜索。glibc在绝对查询返回NXDOMAIN后会回退到搜索列表，musl不会 |
-| 搜索列表首位放`.` | K8s 1.34正式版（GA）的KEP-4427（RelaxedDNSSearchValidation）允许`searches`写`.`。由于条目是追加的，需要`dnsPolicy: None`并显式列出 | 外部名字总是先走绝对查询 | nameserver和搜索列表要自己写；服务短名会被排到后面的候选 |
-| `autopath @kubernetes` | CoreDNS插件，需要`pods verified` | 由服务端代做客户端重复的搜索 | 与NodeLocal DNSCache同用时源IP变成node-local-dns，无法生效（4.5节）。Pod IP被复用时可能判错命名空间，不支持Windows Pod，最终应答为NXDOMAIN时优化无效 |
-| NodeLocal DNSCache | 第5章 | 去掉Pod→DNS这一跳的DNAT和conntrack，增加节点缓存 | 并不减少`ndots:5`本身的放大 |
+| 方法 | 写法 | 优点与注意点 |
+|---|---|---|
+| 末尾带点的FQDN | 保留最后的`.`：`api.example.com.` | 完全跳过搜索路径，最可靠。但HTTP `Host`和TLS SNI仍要用原名字，配置层若去掉末尾的点就失效 |
+| 调低`ndots` | 在Pod的`dnsConfig.options`写`ndots: "2"` | 不改代码，kubelet会覆盖默认的5。0到1个点的名字（如`api`）仍会搜索；glibc在绝对查询返回NXDOMAIN后会回退到搜索列表，musl不会 |
+| 搜索列表首位放`.` | K8s 1.34正式版（GA）的KEP-4427（RelaxedDNSSearchValidation）允许`searches`写`.`。由于条目是追加的，需要`dnsPolicy: None`并显式列出 | 外部名字总是先走绝对查询。nameserver和搜索列表要自己写，服务短名会被排到后面的候选 |
+| `autopath @kubernetes` | CoreDNS插件，需要`pods verified` | 由服务端代做客户端重复的搜索。与NodeLocal DNSCache同用时源IP变成node-local-dns，无法生效（4.5节）；Pod IP被复用时可能判错命名空间，不支持Windows Pod，最终应答为NXDOMAIN时优化无效 |
+| NodeLocal DNSCache | 第5章 | 去掉Pod→DNS这一跳的DNAT和conntrack，增加节点缓存。并不减少`ndots:5`本身的放大 |
 
 `ndots`的写法示例：
 
@@ -320,10 +320,10 @@ flowchart TB
 
 | 组件 | 版本 | 日期 | 本文关注点 |
 |---|---|---|---|
-| Kubernetes | **1.38** | 2026-12-16 | 插件清单固定`coredns:v1.15.0`与`k8s-dns-node-cache:1.27.1` |
-| CoreDNS | **1.15.0** | 2026-10-21 | Go 1.27.3。DoQ上游、JSON日志、SERVFAIL缓存、stale与panic修复、7个CVE |
-| 上一版CoreDNS | 1.14.7 | 2026-08-19 | Go 1.26.6。`az-pinned`拓扑感知Headless Service（#8388）、stale `prefer_positive`（#8378）、ACME DNS-01（#8310）、HTTP/2转发 |
-| NodeLocal DNSCache镜像 | 1.27.1 | 2026-09-24标签 | 1.27.2标签（09-30）尚未提升到镜像仓库（5.4节） |
+| Kubernetes | `1.38` | `2026-12-16` | 插件清单固定`coredns:v1.15.0`与`k8s-dns-node-cache:1.27.1` |
+| CoreDNS | `1.15.0` | `2026-10-21` | Go 1.27.3。DoQ上游、JSON日志、SERVFAIL缓存、stale与panic修复、7个CVE |
+| 上一版CoreDNS | `1.14.7` | `2026-08-19` | Go 1.26.6。`az-pinned`拓扑感知Headless Service（#8388）、stale `prefer_positive`（#8378）、ACME DNS-01（#8310）、HTTP/2转发 |
+| NodeLocal镜像 | `1.27.1` | `2026-09-24` | 1.27.2标签（09-30）尚未提升到镜像仓库（5.4节） |
 
 CoreDNS 1.15.0发布说明中与本文直接相关的变更：
 
@@ -426,17 +426,17 @@ data:
 
 | 指标 | 标签 | 用法 |
 |---|---|---|
-| `coredns_dns_requests_total` | server, zone, view, proto, family, type | QPS、A/AAAA比例、UDP/TCP比例 |
-| `coredns_dns_responses_total` | + rcode, plugin | NXDOMAIN比例（`ndots`放大）、SERVFAIL、REFUSED（`max_concurrent`） |
-| `coredns_dns_request_duration_seconds` | server, zone, view | p95/p99延迟（1.15去掉了文档里不存在的`type`标签，#8650） |
-| `coredns_cache_hits_total`、`coredns_cache_requests_total` | type, zones | 命中率 = `hits_total / requests_total`。`coredns_cache_misses_total`已弃用 |
-| `coredns_cache_entries` | type | 是否接近9,984上限 |
-| `coredns_cache_served_stale_total` | zones | 上游故障期间返回的stale应答数 |
-| `coredns_proxy_healthcheck_failures_total` | proxy_name="forward", to, rcode | 各上游健康检查失败。`coredns_forward_healthcheck_failures_total`已弃用 |
-| `coredns_proxy_request_duration_seconds` | proxy_name, to, rcode | 各上游延迟 |
+| `coredns_dns_requests_total` | `server` `zone` `view` `proto` `family` `type` | QPS、A/AAAA比例、UDP/TCP比例 |
+| `coredns_dns_responses_total` | `rcode` `plugin`（＋上面通用） | NXDOMAIN比例（`ndots`放大）、SERVFAIL、REFUSED（`max_concurrent`） |
+| `coredns_dns_request_duration_seconds` | `server` `zone` `view` | p95/p99延迟（1.15去掉了文档里不存在的`type`标签，#8650） |
+| `coredns_cache_hits_total`、`coredns_cache_requests_total` | `type` `zones` | 命中率 = `hits_total / requests_total`。`coredns_cache_misses_total`已弃用 |
+| `coredns_cache_entries` | `type` | 是否接近9,984上限 |
+| `coredns_cache_served_stale_total` | `zones` | 上游故障期间返回的stale应答数 |
+| `coredns_proxy_healthcheck_failures_total` | `proxy_name` `to` `rcode` | 各上游健康检查失败。`coredns_forward_healthcheck_failures_total`已弃用 |
+| `coredns_proxy_request_duration_seconds` | `proxy_name` `to` `rcode` | 各上游延迟 |
 | `coredns_forward_healthcheck_broken_total` | — | 所有上游都不健康（随机发送） |
-| `coredns_kubernetes_dns_programming_duration_seconds` | service_kind | Service创建到DNS生效的SLI |
-| `coredns_build_info` | version, revision, goversion | 集群间CoreDNS版本漂移 |
+| `coredns_kubernetes_dns_programming_duration_seconds` | `service_kind` | Service创建到DNS生效的SLI |
+| `coredns_build_info` | `version` `revision` `goversion` | 集群间CoreDNS版本漂移 |
 
 ```promql
 # rcode分布
@@ -570,10 +570,10 @@ kubectl run tmp-dns --rm -it --restart=Never --image=busybox:1.36 -- \
 
 | 版本 | 日期 | 说明 |
 |---|---|---|
-| 1.26.8 | 2026-01-07 | `kubernetes/dns`仓库的最后一个标签。包含#690（2025-12-04合并），修正了正常终止时先删iptables规则再删dummy接口的顺序 |
-| 1.27.0 | 2026-09-23 | `kubernetes-sigs/node-local-dns`仓库（2026-04-13创建）的第一个标签 |
-| 1.27.1 | 2026-09-24 | **当前已提升到镜像仓库的最新镜像。** Kubernetes 1.38插件清单也固定此标签 |
-| 1.27.2 | 2026-09-30 | 标签存在，但`registry.k8s.io/dns/k8s-dns-node-cache:1.27.2`镜像尚未提升 |
+| `1.26.8` | `2026-01-07` | `kubernetes/dns`仓库的最后一个标签。包含#690（2025-12-04合并），修正了正常终止时先删iptables规则再删dummy接口的顺序 |
+| `1.27.0` | `2026-09-23` | `kubernetes-sigs/node-local-dns`仓库（2026-04-13创建）的第一个标签 |
+| `1.27.1` | `2026-09-24` | **当前已提升到镜像仓库的最新镜像。** Kubernetes 1.38插件清单也固定此标签 |
+| `1.27.2` | `2026-09-30` | 标签存在，但`registry.k8s.io/dns/k8s-dns-node-cache:1.27.2`镜像尚未提升 |
 
 - 新仓库没有任何GitHub Release对象，确认版本要看标签以及`kubernetes/k8s.io`仓库中`registry.k8s.io/images/k8s-staging-dns/images.yaml`的提升列表。
 - Issue #67（2026-12-15，open）正在请求构建并提升1.27.2镜像；正文指出提升列表最新为1.27.1，Trivy在1.27.1镜像（基于Debian 12.12）上报告15项（High 14、Critical 1）。Issue #68（2026-12-16）报告1.27.1有11项Critical。这些都是基础镜像包的扫描器结果。
@@ -591,13 +591,13 @@ kubectl run tmp-dns --rm -it --restart=Never --image=busybox:1.36 -- \
 1. **`InetAddress`地址缓存** — 整个JVM共享。`HttpClient`、RestClient、JDBC驱动、gRPC-java等所有走`InetAddress`的路径都看这份缓存。它**不读取DNS记录的TTL**：无论CoreDNS `ttl 30`还是NodeLocal的30秒缓存，都与JVM保留地址的时长无关，时长由JVM安全属性决定。
 2. **HTTP连接池的Keep-Alive** — 建立过的TCP连接会留在池中复用。连接绑定在建立时的IP上，所以DNS缓存TTL再低，在新建连接之前仍然会一直打到旧Pod IP。
 
-| 安全属性 | OpenJDK默认值 | 含义 |
+| 安全属性 | 默认值 | 含义 |
 |---|---|---|
-| `networkaddress.cache.ttl` | 30秒（`InetAddressCachePolicy.DEFAULT_POSITIVE = 30`） | 成功解析的缓存。-1永久，0不缓存 |
-| `networkaddress.cache.negative.ttl` | 10秒（`java.security`中有值） | 失败解析的缓存。0关闭 |
+| `networkaddress.cache.ttl` | 30秒 | 成功解析的缓存。-1永久，0不缓存 |
+| `networkaddress.cache.negative.ttl` | 10秒 | 失败解析的缓存。0关闭 |
 | `networkaddress.cache.stale.ttl` | 0（未使用） | TTL过期后重新解析失败时，保留该名字的时长。若大于`cache.ttl`，则以`cache.ttl`为周期尝试刷新 |
 
-关于默认值有个常见误解。JDK 23及以前，安装了Security Manager时`networkaddress.cache.ttl`实质上永久（-1），没有时是30秒。JDK 24通过JEP 486移除Security Manager（JDK-8338412）后，默认行为统一为**缓存30秒**。“JVM默认永久缓存DNS”的说法来自旧JDK加Security Manager的环境。无论如何，都不应依赖默认值，明确设置更稳妥。
+OpenJDK代码里`InetAddressCachePolicy.DEFAULT_POSITIVE`为30，`$JAVA_HOME/conf/security/java.security`中`networkaddress.cache.negative.ttl=10`没有被注释。关于默认值有个常见误解：JDK 23及以前，安装了Security Manager时`networkaddress.cache.ttl`实质上永久（-1），没有时是30秒。JDK 24通过JEP 486移除Security Manager（JDK-8338412）后，默认行为统一为**缓存30秒**。“JVM默认永久缓存DNS”的说法来自旧JDK加Security Manager的环境。无论如何，都不应依赖默认值，明确设置更稳妥。
 
 ### 6.2 在哪里、怎么设置 — `-D`无效
 

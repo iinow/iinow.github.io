@@ -99,13 +99,13 @@ flowchart TB
 
 ### 1.4 줄이는 방법 — FQDN, `ndots`, 검색 목록
 
-| 방법 | 쓰는 법 | 장점 | 주의점 |
-|---|---|---|---|
-| 끝 점을 붙인 FQDN | `api.example.com.`처럼 마지막 `.` 유지 | 검색 경로를 아예 탐색하지 않음. 가장 확실 | HTTP `Host`·TLS SNI는 원래 이름 그대로 써야 함. 설정값이 끝 점을 지우면 무효 |
-| `ndots` 낮추기 | 파드 스펙 `dnsConfig.options`에 `ndots: "2"` | 코드 변경 없음. kubelet이 기본 5를 덮어씀 | 점 0~1개 이름(`api` 등)은 여전히 검색 경로를 탐. glibc는 절대 질의가 NXDOMAIN이면 검색 경로로 폴백하고, musl은 폴백하지 않음 |
-| 검색 목록 맨 앞에 `.` | K8s 1.34에서 GA된 KEP-4427(RelaxedDNSSearchValidation)로 `searches`에 `.` 허용. 기존 목록 뒤에 append되므로 `dnsPolicy: None` + 직접 지정 | 외부 이름을 항상 절대 질의로 먼저 보냄 | nameserver·searches를 직접 다 써야 하고, 서비스 짧은 이름은 그다음 후보로 밀림 |
-| `autopath @kubernetes` | CoreDNS 플러그인, `pods verified` 필요 | 클라이언트가 반복하던 검색을 서버가 대신함 | NodeLocal DNSCache와 같이 쓰면 소스 IP가 node-local-dns라 동작하지 않음(4.5절). Pod IP 재할당 시 네임스페이스 오판, Windows 파드 미지원, 최종 응답이 NXDOMAIN이면 최적화 무효 |
-| NodeLocal DNSCache | 5장 | 파드→DNS 홉에서 DNAT·conntrack 제거, 노드 캐시 | `ndots:5` 증폭 자체는 줄이지 않음 |
+| 방법 | 쓰는 법 | 장점과 주의점 |
+|---|---|---|
+| 끝 점을 붙인 FQDN | `api.example.com.`처럼 마지막 `.` 유지 | 검색 경로를 아예 탐색하지 않아 가장 확실합니다. 다만 HTTP `Host`·TLS SNI는 원래 이름 그대로 써야 하고, 설정값이 끝 점을 지우면 무효입니다 |
+| `ndots` 낮추기 | 파드 스펙 `dnsConfig.options`에 `ndots: "2"` | 코드 변경 없이 kubelet이 기본 5를 덮어씁니다. 점 0~1개 이름(`api` 등)은 여전히 검색 경로를 타고, glibc는 절대 질의가 NXDOMAIN이면 검색 경로로 폴백하지만 musl은 폴백하지 않습니다 |
+| 검색 목록 맨 앞에 `.` | K8s 1.34에서 GA된 KEP-4427(RelaxedDNSSearchValidation)로 `searches`에 `.` 허용. 기존 목록 뒤에 append되므로 `dnsPolicy: None` + 직접 지정 | 외부 이름을 항상 절대 질의로 먼저 보냅니다. nameserver·searches를 직접 다 써야 하고, 서비스 짧은 이름은 그다음 후보로 밀립니다 |
+| `autopath @kubernetes` | CoreDNS 플러그인, `pods verified` 필요 | 클라이언트가 반복하던 검색을 서버가 대신합니다. NodeLocal DNSCache와 같이 쓰면 소스 IP가 node-local-dns라 동작하지 않고(4.5절), Pod IP 재할당 시 네임스페이스 오판, Windows 파드 미지원, 최종 응답이 NXDOMAIN이면 최적화 무효입니다 |
+| NodeLocal DNSCache | 5장 | 파드→DNS 홉에서 DNAT·conntrack을 제거하고 노드 캐시를 둡니다. `ndots:5` 증폭 자체는 줄이지 않습니다 |
 
 `ndots`를 낮추는 예는 이렇게 생겼습니다.
 
@@ -319,10 +319,10 @@ flowchart TB
 
 | 구성요소 | 버전 | 날짜 | 이 글에서 중요한 점 |
 |---|---|---|---|
-| Kubernetes | **1.38** | 2026-12-16 | 애드온 매니페스트가 `coredns:v1.15.0`, `k8s-dns-node-cache:1.27.1` 고정 |
-| CoreDNS | **1.15.0** | 2026-10-21 | Go 1.27.3. DoQ 업스트림, JSON 로그, SERVFAIL 캐싱, stale·panic 수정, CVE 7건 |
-| CoreDNS 이전 | 1.14.7 | 2026-08-19 | Go 1.26.6. `az-pinned` 토폴로지 인지 Headless Service(#8388), stale `prefer_positive`(#8378), ACME DNS-01(#8310), HTTP/2 포워딩 |
-| NodeLocal DNSCache 이미지 | 1.27.1 | 2026-09-24 태그 | 1.27.2 태그(09-30)는 아직 레지스트리 프로모션 전(5.4절) |
+| Kubernetes | `1.38` | `2026-12-16` | 애드온 매니페스트가 `coredns:v1.15.0`, `k8s-dns-node-cache:1.27.1` 고정 |
+| CoreDNS | `1.15.0` | `2026-10-21` | Go 1.27.3. DoQ 업스트림, JSON 로그, SERVFAIL 캐싱, stale·panic 수정, CVE 7건 |
+| 이전 CoreDNS | `1.14.7` | `2026-08-19` | Go 1.26.6. `az-pinned` 토폴로지 인지 Headless Service(#8388), stale `prefer_positive`(#8378), ACME DNS-01(#8310), HTTP/2 포워딩 |
+| NodeLocal 이미지 | `1.27.1` | `2026-09-24` | 1.27.2 태그(09-30)는 아직 레지스트리 프로모션 전(5.4절) |
 
 CoreDNS 1.15.0 릴리스 노트에서 이 글과 직접 닿는 변경은 다음과 같습니다.
 
@@ -425,17 +425,17 @@ data:
 
 | 메트릭 | 레이블 | 보는 법 |
 |---|---|---|
-| `coredns_dns_requests_total` | server, zone, view, proto, family, type | QPS, A·AAAA 비율, UDP·TCP 비율 |
-| `coredns_dns_responses_total` | + rcode, plugin | NXDOMAIN 비율(`ndots` 증폭), SERVFAIL, REFUSED(`max_concurrent`) |
-| `coredns_dns_request_duration_seconds` | server, zone, view | p95·p99 지연 (1.15에서 문서의 `type` 레이블 제거, #8650) |
-| `coredns_cache_hits_total`, `coredns_cache_requests_total` | type, zones | 히트율 = `hits_total / requests_total`. `coredns_cache_misses_total`은 deprecated |
-| `coredns_cache_entries` | type | 9,984 상한 근접 여부 |
-| `coredns_cache_served_stale_total` | zones | 업스트림 장애 중 stale 응답 수 |
-| `coredns_proxy_healthcheck_failures_total` | proxy_name="forward", to, rcode | 업스트림별 헬스 실패. `coredns_forward_healthcheck_failures_total`은 deprecated |
-| `coredns_proxy_request_duration_seconds` | proxy_name, to, rcode | 업스트림별 지연 |
-| `coredns_forward_healthcheck_broken_total` | — | 모든 업스트림 불건강 상태(무작위 발송) |
-| `coredns_kubernetes_dns_programming_duration_seconds` | service_kind | Service 생성→DNS 반영 SLI |
-| `coredns_build_info` | version, revision, goversion | 클러스터별 CoreDNS 버전 드리프트 |
+| `coredns_dns_requests_total` | `server` `zone` `view` `proto` `family` `type` | QPS, A·AAAA 비율, UDP·TCP 비율 |
+| `coredns_dns_responses_total` | `rcode` `plugin` (+위 공통) | NXDOMAIN 비율(`ndots` 증폭), SERVFAIL, REFUSED(`max_concurrent`) |
+| `coredns_dns_request_duration_seconds` | `server` `zone` `view` | p95·p99 지연(1.15에서 문서의 `type` 레이블 제거, #8650) |
+| `coredns_cache_hits_total`, `coredns_cache_requests_total` | `type` `zones` | 히트율 = `hits_total / requests_total`. `coredns_cache_misses_total`은 deprecated |
+| `coredns_cache_entries` | `type` | 9,984 상한 근접 여부 |
+| `coredns_cache_served_stale_total` | `zones` | 업스트림 장애 중 stale 응답 수 |
+| `coredns_proxy_healthcheck_failures_total` | `proxy_name` `to` `rcode` | 업스트림별 헬스 실패. `coredns_forward_healthcheck_failures_total`은 deprecated |
+| `coredns_proxy_request_duration_seconds` | `proxy_name` `to` `rcode` | 업스트림별 지연 |
+| `coredns_forward_healthcheck_broken_total` | — | 모든 업스트림 불건강(무작위 발송) |
+| `coredns_kubernetes_dns_programming_duration_seconds` | `service_kind` | Service 생성→DNS 반영 SLI |
+| `coredns_build_info` | `version` `revision` `goversion` | 클러스터별 CoreDNS 버전 드리프트 |
 
 ```promql
 # rcode 분포
@@ -569,10 +569,10 @@ NetworkPolicy로 DNS egress를 제한하는 클러스터라면 주의할 점이 
 
 | 버전 | 날짜 | 비고 |
 |---|---|---|
-| 1.26.8 | 2026-01-07 | `kubernetes/dns` 저장소의 마지막 태그. 정상 종료 시 iptables 규칙을 더미 인터페이스보다 먼저 제거하도록 순서를 고친 #690(2025-12-04 머지) 포함 |
-| 1.27.0 | 2026-09-23 | `kubernetes-sigs/node-local-dns` 저장소(2026-04-13 생성)에서 첫 태그 |
-| 1.27.1 | 2026-09-24 | **현재 레지스트리에 프로모션된 최신 이미지.** Kubernetes 1.38 애드온 매니페스트도 이 태그를 고정 |
-| 1.27.2 | 2026-09-30 | 태그는 있으나 `registry.k8s.io/dns/k8s-dns-node-cache:1.27.2` 이미지는 아직 프로모션되지 않음 |
+| `1.26.8` | `2026-01-07` | `kubernetes/dns` 저장소의 마지막 태그. 정상 종료 시 iptables 규칙을 더미 인터페이스보다 먼저 제거하도록 순서를 고친 #690(2025-12-04 머지) 포함 |
+| `1.27.0` | `2026-09-23` | `kubernetes-sigs/node-local-dns` 저장소(2026-04-13 생성)에서 첫 태그 |
+| `1.27.1` | `2026-09-24` | **현재 레지스트리에 프로모션된 최신 이미지.** Kubernetes 1.38 애드온 매니페스트도 이 태그를 고정 |
+| `1.27.2` | `2026-09-30` | 태그는 있으나 `registry.k8s.io/dns/k8s-dns-node-cache:1.27.2` 이미지는 아직 프로모션되지 않음 |
 
 - 새 저장소에는 GitHub Release 오브젝트가 하나도 없어서, 버전 확인은 태그와 `kubernetes/k8s.io` 저장소의 `registry.k8s.io/images/k8s-staging-dns/images.yaml` 프로모션 목록으로 해야 합니다.
 - 이슈 #67(2026-12-15, 열림)이 "1.27.2 이미지를 빌드·프로모션해 달라"고 요청 중이고, 본문에 따르면 프로모션 목록의 최신은 1.27.1이며 Trivy가 1.27.1 이미지(Debian 12.12 기반)에서 15건(High 14, Critical 1)을 보고합니다. 이슈 #68(2026-12-16)은 1.27.1에서 Critical 11건을 보고합니다. 모두 베이스 이미지 패키지 스캐너 결과입니다.
@@ -590,13 +590,13 @@ JVM(OpenJDK 25/26)에서는 이름 해석 결과가 두 계층에 남습니다.
 1. **`InetAddress` 주소 캐시** — JVM 전체가 공유하는 캐시입니다. `HttpClient`, RestClient, JDBC 드라이버, gRPC-java처럼 `InetAddress`를 쓰는 모든 경로가 같은 캐시를 봅니다. 이 캐시는 **DNS 레코드의 TTL을 읽지 않습니다.** CoreDNS `ttl 30`이나 NodeLocal 캐시 30초와 무관하게 JVM 보안 프로퍼티가 정한 시간만큼 캐시합니다.
 2. **HTTP 커넥션 풀의 Keep-Alive** — 한 번 연결한 TCP 커넥션은 풀에 남아 재사용됩니다. 커넥션은 연결할 때의 IP에 묶여 있으므로 DNS 캐시 TTL을 아무리 낮춰도, 새 연결을 맺기 전까지는 옛 파드 IP로 계속 갑니다.
 
-| 보안 프로퍼티 | OpenJDK 기본값 | 의미 |
+| 보안 프로퍼티 | 기본값 | 의미 |
 |---|---|---|
-| `networkaddress.cache.ttl` | 30초 (`InetAddressCachePolicy.DEFAULT_POSITIVE = 30`) | 성공 조회 캐시. -1이면 영구, 0이면 캐시 안 함 |
-| `networkaddress.cache.negative.ttl` | 10초 (`java.security`에 값이 적혀 있음) | 실패 조회 캐시. 0이면 끔 |
+| `networkaddress.cache.ttl` | 30초 | 성공 조회 캐시. -1이면 영구, 0이면 캐시 안 함 |
+| `networkaddress.cache.negative.ttl` | 10초 | 실패 조회 캐시. 0이면 끔 |
 | `networkaddress.cache.stale.ttl` | 0 (미사용) | TTL이 지난 이름의 재조회가 실패했을 때 그 이름을 유지할 시간. `cache.ttl`보다 크면 `cache.ttl` 주기로 갱신을 시도 |
 
-기본값에 대한 흔한 오해가 있습니다. JDK 23 이하에서는 보안 관리자가 설치되어 있으면 `networkaddress.cache.ttl`이 사실상 영구(-1)였고, 보안 관리자가 없으면 30초였습니다. JDK 24에서 JEP 486으로 보안 관리자가 제거되면서(JDK-8338412) 기본 동작은 **30초 캐시**로 정리됐습니다. "JVM은 기본적으로 DNS를 영구 캐시한다"는 말은 옛 JDK·보안 관리자 환경에서 나온 것입니다. 어느 쪽이든 기본값에 기대지 말고 명시하는 편이 낫습니다.
+OpenJDK 코드의 `InetAddressCachePolicy.DEFAULT_POSITIVE`가 30이고, `$JAVA_HOME/conf/security/java.security`에는 `networkaddress.cache.negative.ttl=10`이 주석 없이 들어 있습니다. 기본값에 대한 흔한 오해가 있습니다. JDK 23 이하에서는 보안 관리자가 설치되어 있으면 `networkaddress.cache.ttl`이 사실상 영구(-1)였고, 보안 관리자가 없으면 30초였습니다. JDK 24에서 JEP 486으로 보안 관리자가 제거되면서(JDK-8338412) 기본 동작은 **30초 캐시**로 정리됐습니다. "JVM은 기본적으로 DNS를 영구 캐시한다"는 말은 옛 JDK·보안 관리자 환경에서 나온 것입니다. 어느 쪽이든 기본값에 기대지 말고 명시하는 편이 낫습니다.
 
 ### 6.2 어디에 어떻게 설정하나 — `-D`는 통하지 않는다
 

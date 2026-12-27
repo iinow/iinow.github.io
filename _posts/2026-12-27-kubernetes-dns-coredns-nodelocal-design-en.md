@@ -100,13 +100,13 @@ flowchart TB
 
 ### 1.4 Cutting it down — FQDNs, `ndots`, search lists
 
-| Approach | How | Benefit | Caveats |
-|---|---|---|---|
-| Trailing-dot FQDN | Keep the final `.`: `api.example.com.` | Skips the search list entirely; most reliable | HTTP `Host` and TLS SNI must still use the bare name; a config layer that strips the dot defeats it |
-| Lower `ndots` | `dnsConfig.options` with `ndots: "2"` | No code change; kubelet overwrites the default 5 | Names with 0–1 dot (like `api`) still search. glibc falls back to the search list on an NXDOMAIN absolute query; musl does not |
-| `.` as the first search entry | KEP-4427 (RelaxedDNSSearchValidation), GA in K8s 1.34, allows `.` in `searches`. Because entries are appended, use `dnsPolicy: None` and spell out the list | External names always go absolute first | You must specify nameserver and search list yourself; short service names move to later candidates |
-| `autopath @kubernetes` | CoreDNS plugin, requires `pods verified` | Server performs the search the client would repeat | Does not work alongside NodeLocal DNSCache because the source IP becomes node-local-dns (Section 4.5). Misreads the namespace when a Pod IP is reused, no Windows Pod support, and no gain when the final answer is NXDOMAIN |
-| NodeLocal DNSCache | Section 5 | Removes DNAT and conntrack from the Pod→DNS hop; adds a per-node cache | Does not reduce the `ndots:5` amplification itself |
+| Approach | How | Benefits and caveats |
+|---|---|---|
+| Trailing-dot FQDN | Keep the final `.`: `api.example.com.` | Skips the search list entirely, so it is the most reliable. HTTP `Host` and TLS SNI must still use the bare name, and a config layer that strips the dot defeats it |
+| Lower `ndots` | `dnsConfig.options` with `ndots: "2"` | No code change; kubelet overwrites the default 5. Names with 0–1 dot (like `api`) still search. glibc falls back to the search list on an NXDOMAIN absolute query; musl does not |
+| `.` as the first search entry | KEP-4427 (RelaxedDNSSearchValidation), GA in K8s 1.34, allows `.` in `searches`. Because entries are appended, use `dnsPolicy: None` and spell out the list | External names always go absolute first. You must specify nameserver and search list yourself, and short service names move to later candidates |
+| `autopath @kubernetes` | CoreDNS plugin, requires `pods verified` | The server performs the search the client would repeat. It does not work alongside NodeLocal DNSCache because the source IP becomes node-local-dns (Section 4.5); misreads the namespace when a Pod IP is reused, has no Windows Pod support, and gains nothing when the final answer is NXDOMAIN |
+| NodeLocal DNSCache | Section 5 | Removes DNAT and conntrack from the Pod→DNS hop and adds a per-node cache. It does not reduce the `ndots:5` amplification itself |
 
 A `dnsConfig` example:
 
@@ -320,10 +320,10 @@ flowchart TB
 
 | Component | Version | Date | Why it matters here |
 |---|---|---|---|
-| Kubernetes | **1.38** | 2026-12-16 | Addon manifests pin `coredns:v1.15.0` and `k8s-dns-node-cache:1.27.1` |
-| CoreDNS | **1.15.0** | 2026-10-21 | Go 1.27.3. DoQ upstreams, JSON logs, SERVFAIL caching, stale and panic fixes, seven CVEs |
-| Previous CoreDNS | 1.14.7 | 2026-08-19 | Go 1.26.6. `az-pinned` topology-aware headless Services (#8388), stale `prefer_positive` (#8378), ACME DNS-01 (#8310), HTTP/2 forwarding |
-| NodeLocal DNSCache image | 1.27.1 | tagged 2026-09-24 | Tag 1.27.2 (09-30) is not yet promoted to the registry (Section 5.4) |
+| Kubernetes | `1.38` | `2026-12-16` | Addon manifests pin `coredns:v1.15.0` and `k8s-dns-node-cache:1.27.1` |
+| CoreDNS | `1.15.0` | `2026-10-21` | Go 1.27.3. DoQ upstreams, JSON logs, SERVFAIL caching, stale and panic fixes, seven CVEs |
+| Previous CoreDNS | `1.14.7` | `2026-08-19` | Go 1.26.6. `az-pinned` topology-aware headless Services (#8388), stale `prefer_positive` (#8378), ACME DNS-01 (#8310), HTTP/2 forwarding |
+| NodeLocal image | `1.27.1` | `2026-09-24` | Tag 1.27.2 (09-30) is not yet promoted to the registry (Section 5.4) |
 
 The CoreDNS 1.15.0 release notes touch this article in these places:
 
@@ -426,17 +426,17 @@ data:
 
 | Metric | Labels | How to use it |
 |---|---|---|
-| `coredns_dns_requests_total` | server, zone, view, proto, family, type | QPS, A/AAAA mix, UDP/TCP mix |
-| `coredns_dns_responses_total` | + rcode, plugin | NXDOMAIN share (`ndots` amplification), SERVFAIL, REFUSED (`max_concurrent`) |
-| `coredns_dns_request_duration_seconds` | server, zone, view | p95/p99 latency (1.15 removed the documented `type` label, #8650) |
-| `coredns_cache_hits_total`, `coredns_cache_requests_total` | type, zones | Hit ratio = `hits_total / requests_total`. `coredns_cache_misses_total` is deprecated |
-| `coredns_cache_entries` | type | Proximity to the 9,984 cap |
-| `coredns_cache_served_stale_total` | zones | Stale answers served during upstream outages |
-| `coredns_proxy_healthcheck_failures_total` | proxy_name="forward", to, rcode | Per-upstream health failures. `coredns_forward_healthcheck_failures_total` is deprecated |
-| `coredns_proxy_request_duration_seconds` | proxy_name, to, rcode | Per-upstream latency |
+| `coredns_dns_requests_total` | `server` `zone` `view` `proto` `family` `type` | QPS, A/AAAA mix, UDP/TCP mix |
+| `coredns_dns_responses_total` | `rcode` `plugin` (+ common above) | NXDOMAIN share (`ndots` amplification), SERVFAIL, REFUSED (`max_concurrent`) |
+| `coredns_dns_request_duration_seconds` | `server` `zone` `view` | p95/p99 latency (1.15 removed the documented `type` label, #8650) |
+| `coredns_cache_hits_total`, `coredns_cache_requests_total` | `type` `zones` | Hit ratio = `hits_total / requests_total`. `coredns_cache_misses_total` is deprecated |
+| `coredns_cache_entries` | `type` | Proximity to the 9,984 cap |
+| `coredns_cache_served_stale_total` | `zones` | Stale answers served during upstream outages |
+| `coredns_proxy_healthcheck_failures_total` | `proxy_name` `to` `rcode` | Per-upstream health failures. `coredns_forward_healthcheck_failures_total` is deprecated |
+| `coredns_proxy_request_duration_seconds` | `proxy_name` `to` `rcode` | Per-upstream latency |
 | `coredns_forward_healthcheck_broken_total` | — | All upstreams unhealthy (random spraying) |
-| `coredns_kubernetes_dns_programming_duration_seconds` | service_kind | Service creation → DNS visible SLI |
-| `coredns_build_info` | version, revision, goversion | CoreDNS version drift across clusters |
+| `coredns_kubernetes_dns_programming_duration_seconds` | `service_kind` | Service creation → DNS visible SLI |
+| `coredns_build_info` | `version` `revision` `goversion` | CoreDNS version drift across clusters |
 
 ```promql
 # RCODE mix
@@ -570,10 +570,10 @@ Version status at the end of 2026 is slightly confusing. Checking the repositori
 
 | Version | Date | Note |
 |---|---|---|
-| 1.26.8 | 2026-01-07 | Last tag in the `kubernetes/dns` repository. Includes #690 (merged 2025-12-04), which reordered graceful teardown so iptables rules are removed before the dummy interface |
-| 1.27.0 | 2026-09-23 | First tag in the `kubernetes-sigs/node-local-dns` repository (created 2026-04-13) |
-| 1.27.1 | 2026-09-24 | **Newest image promoted to the registry.** Kubernetes 1.38's addon manifest pins this tag |
-| 1.27.2 | 2026-09-30 | Tag exists, but `registry.k8s.io/dns/k8s-dns-node-cache:1.27.2` is not promoted yet |
+| `1.26.8` | `2026-01-07` | Last tag in the `kubernetes/dns` repository. Includes #690 (merged 2025-12-04), which reordered graceful teardown so iptables rules are removed before the dummy interface |
+| `1.27.0` | `2026-09-23` | First tag in the `kubernetes-sigs/node-local-dns` repository (created 2026-04-13) |
+| `1.27.1` | `2026-09-24` | **Newest image promoted to the registry.** Kubernetes 1.38's addon manifest pins this tag |
+| `1.27.2` | `2026-09-30` | Tag exists, but `registry.k8s.io/dns/k8s-dns-node-cache:1.27.2` is not promoted yet |
 
 - The new repository has no GitHub Release objects at all, so check tags and the promotion list in `registry.k8s.io/images/k8s-staging-dns/images.yaml` in the `kubernetes/k8s.io` repository.
 - Issue #67 (2026-12-15, open) asks for the 1.27.2 image to be built and promoted. It notes that the promotion list stops at 1.27.1 and that Trivy reports 15 findings (14 HIGH, 1 CRITICAL) on the 1.27.1 image (Debian 12.12). Issue #68 (2026-12-16) reports 11 critical findings on 1.27.1. These are base-image package scanner results.
@@ -591,13 +591,13 @@ On the JVM (OpenJDK 25/26), name resolution results stay in two layers.
 1. **The `InetAddress` address cache** — shared across the JVM. Every path that uses `InetAddress` (HttpClient, RestClient, JDBC drivers, gRPC-java) sees the same cache. It **does not read DNS record TTLs**: a CoreDNS `ttl 30` or a NodeLocal 30-second cache has no effect on how long the JVM keeps the name; the security property decides.
 2. **HTTP connection pool keep-alive** — a TCP connection, once opened, is reused from the pool. It is bound to the IP it dialed, so lowering the DNS cache TTL does nothing until a new connection is opened.
 
-| Security property | OpenJDK default | Meaning |
+| Security property | Default | Meaning |
 |---|---|---|
-| `networkaddress.cache.ttl` | 30 seconds (`InetAddressCachePolicy.DEFAULT_POSITIVE = 30`) | Successful lookup cache. -1 caches forever, 0 disables |
-| `networkaddress.cache.negative.ttl` | 10 seconds (set in `java.security`) | Failed lookup cache. 0 disables |
+| `networkaddress.cache.ttl` | 30 s | Successful lookup cache. -1 caches forever, 0 disables |
+| `networkaddress.cache.negative.ttl` | 10 s | Failed lookup cache. 0 disables |
 | `networkaddress.cache.stale.ttl` | 0 (unused) | How long to keep a name whose refresh failed after TTL expiry. If larger than `cache.ttl`, `cache.ttl` becomes the refresh interval |
 
-A common misconception: on JDK 23 and earlier, `networkaddress.cache.ttl` was effectively forever (-1) when a Security Manager was installed, and 30 seconds when none was. JDK 24 removed the Security Manager (JEP 486, JDK-8338412) and settled the default at **30 seconds**. "The JVM caches DNS forever by default" comes from old JDKs with a Security Manager. In either case, set it explicitly rather than relying on defaults.
+In OpenJDK source, `InetAddressCachePolicy.DEFAULT_POSITIVE` is 30, and `$JAVA_HOME/conf/security/java.security` ships `networkaddress.cache.negative.ttl=10` uncommented. A common misconception: on JDK 23 and earlier, `networkaddress.cache.ttl` was effectively forever (-1) when a Security Manager was installed, and 30 seconds when none was. JDK 24 removed the Security Manager (JEP 486, JDK-8338412) and settled the default at **30 seconds**. "The JVM caches DNS forever by default" comes from old JDKs with a Security Manager. In either case, set it explicitly rather than relying on defaults.
 
 ### 6.2 Where and how to set it — `-D` does not work
 

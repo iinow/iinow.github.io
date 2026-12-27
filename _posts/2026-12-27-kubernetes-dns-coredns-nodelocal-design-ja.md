@@ -100,13 +100,13 @@ flowchart TB
 
 ### 1.4 減らす方法 — FQDN、`ndots`、検索リスト
 
-| 方法 | やり方 | 利点 | 注意点 |
-|---|---|---|---|
-| 末尾ドット付きFQDN | `api.example.com.`のように最後の`.`を残す | 検索パスを一切たどらない。最も確実 | HTTPの`Host`・TLS SNIは元の名前のまま。設定層が末尾ドットを消すと無効 |
-| `ndots`を下げる | Pod仕様の`dnsConfig.options`に`ndots: "2"` | コード変更なし。kubeletが既定の5を上書き | ドット0〜1個の名前（`api`など）は依然として検索する。glibcは絶対クエリがNXDOMAINなら検索パスへフォールバックし、muslはフォールバックしない |
-| 検索リストの先頭に`.` | K8s 1.34でGAのKEP-4427（RelaxedDNSSearchValidation）で`searches`に`.`を許可。基本リストの後ろに追加されるため`dnsPolicy: None`で明示 | 外部名を必ず絶対クエリで先に送る | nameserver・searchesを自分で書く必要がある。サービスの短い名前は後の候補に回る |
-| `autopath @kubernetes` | CoreDNSプラグイン、`pods verified`が必要 | クライアントが繰り返す検索をサーバーが代行 | NodeLocal DNSCacheと併用すると送信元IPがnode-local-dnsになり動かない（4.5節）。Pod IP再利用時のネームスペース誤判定、Windows Pod非対応、最終応答がNXDOMAINなら効果なし |
-| NodeLocal DNSCache | 5章 | Pod→DNSホップからDNAT・conntrackを除去、ノードキャッシュ | `ndots:5`の増幅そのものは減らさない |
+| 方法 | やり方 | 利点と注意点 |
+|---|---|---|
+| 末尾ドット付きFQDN | `api.example.com.`のように最後の`.`を残す | 検索パスを一切たどらず最も確実。ただしHTTPの`Host`・TLS SNIは元の名前のまま、設定層が末尾ドットを消すと無効 |
+| `ndots`を下げる | Pod仕様の`dnsConfig.options`に`ndots: "2"` | コード変更なしでkubeletが既定の5を上書き。ドット0〜1個の名前（`api`など）は依然として検索し、glibcは絶対クエリがNXDOMAINなら検索パスへフォールバックするがmuslはしない |
+| 検索リストの先頭に`.` | K8s 1.34でGAのKEP-4427（RelaxedDNSSearchValidation）で`searches`に`.`を許可。基本リストの後ろに追加されるため`dnsPolicy: None`で明示 | 外部名を必ず絶対クエリで先に送る。nameserver・searchesを自分で書く必要があり、サービスの短い名前は後の候補に回る |
+| `autopath @kubernetes` | CoreDNSプラグイン、`pods verified`が必要 | クライアントが繰り返す検索をサーバーが代行。NodeLocal DNSCacheと併用すると送信元IPがnode-local-dnsになり動かない（4.5節）。Pod IP再利用時のネームスペース誤判定、Windows Pod非対応、最終応答がNXDOMAINなら効果なし |
+| NodeLocal DNSCache | 5章 | Pod→DNSホップからDNAT・conntrackを除去しノードキャッシュを置く。`ndots:5`の増幅そのものは減らさない |
 
 `ndots`を下げる例です。
 
@@ -320,10 +320,10 @@ flowchart TB
 
 | 構成要素 | バージョン | 日付 | この記事での要点 |
 |---|---|---|---|
-| Kubernetes | **1.38** | 2026-12-16 | アドオンのマニフェストが`coredns:v1.15.0`と`k8s-dns-node-cache:1.27.1`を固定 |
-| CoreDNS | **1.15.0** | 2026-10-21 | Go 1.27.3。DoQアップストリーム、JSONログ、SERVFAILキャッシュ、stale・panic修正、CVE 7件 |
-| 前のCoreDNS | 1.14.7 | 2026-08-19 | Go 1.26.6。`az-pinned`トポロジー対応Headless Service（#8388）、staleの`prefer_positive`（#8378）、ACME DNS-01（#8310）、HTTP/2転送 |
-| NodeLocal DNSCacheイメージ | 1.27.1 | 2026-09-24タグ | 1.27.2タグ（09-30）はまだレジストリにプロモート前（5.4節） |
+| Kubernetes | `1.38` | `2026-12-16` | アドオンのマニフェストが`coredns:v1.15.0`と`k8s-dns-node-cache:1.27.1`を固定 |
+| CoreDNS | `1.15.0` | `2026-10-21` | Go 1.27.3。DoQアップストリーム、JSONログ、SERVFAILキャッシュ、stale・panic修正、CVE 7件 |
+| 前のCoreDNS | `1.14.7` | `2026-08-19` | Go 1.26.6。`az-pinned`トポロジー対応Headless Service（#8388）、staleの`prefer_positive`（#8378）、ACME DNS-01（#8310）、HTTP/2転送 |
+| NodeLocalイメージ | `1.27.1` | `2026-09-24` | 1.27.2タグ（09-30）はまだレジストリにプロモート前（5.4節） |
 
 CoreDNS 1.15.0のリリースノートで本稿に直結する変更は次のとおりです。
 
@@ -426,17 +426,17 @@ data:
 
 | メトリクス | ラベル | 見方 |
 |---|---|---|
-| `coredns_dns_requests_total` | server, zone, view, proto, family, type | QPS、A・AAAAの比、UDP・TCPの比 |
-| `coredns_dns_responses_total` | + rcode, plugin | NXDOMAIN比率（`ndots`増幅）、SERVFAIL、REFUSED（`max_concurrent`） |
-| `coredns_dns_request_duration_seconds` | server, zone, view | p95・p99レイテンシ（1.15で文書の`type`ラベル削除、#8650） |
-| `coredns_cache_hits_total`、`coredns_cache_requests_total` | type, zones | ヒット率＝`hits_total / requests_total`。`coredns_cache_misses_total`は非推奨 |
-| `coredns_cache_entries` | type | 9,984の上限への接近 |
-| `coredns_cache_served_stale_total` | zones | 上位障害中のstale応答数 |
-| `coredns_proxy_healthcheck_failures_total` | proxy_name="forward", to, rcode | アップストリーム別ヘルス失敗。`coredns_forward_healthcheck_failures_total`は非推奨 |
-| `coredns_proxy_request_duration_seconds` | proxy_name, to, rcode | アップストリーム別レイテンシ |
+| `coredns_dns_requests_total` | `server` `zone` `view` `proto` `family` `type` | QPS、A・AAAAの比、UDP・TCPの比 |
+| `coredns_dns_responses_total` | `rcode` `plugin`（＋上の共通） | NXDOMAIN比率（`ndots`増幅）、SERVFAIL、REFUSED（`max_concurrent`） |
+| `coredns_dns_request_duration_seconds` | `server` `zone` `view` | p95・p99レイテンシ（1.15で文書の`type`ラベル削除、#8650） |
+| `coredns_cache_hits_total`、`coredns_cache_requests_total` | `type` `zones` | ヒット率＝`hits_total / requests_total`。`coredns_cache_misses_total`は非推奨 |
+| `coredns_cache_entries` | `type` | 9,984の上限への接近 |
+| `coredns_cache_served_stale_total` | `zones` | 上位障害中のstale応答数 |
+| `coredns_proxy_healthcheck_failures_total` | `proxy_name` `to` `rcode` | アップストリーム別ヘルス失敗。`coredns_forward_healthcheck_failures_total`は非推奨 |
+| `coredns_proxy_request_duration_seconds` | `proxy_name` `to` `rcode` | アップストリーム別レイテンシ |
 | `coredns_forward_healthcheck_broken_total` | — | 全アップストリーム不健康（ランダム送信） |
-| `coredns_kubernetes_dns_programming_duration_seconds` | service_kind | Service作成→DNS反映のSLI |
-| `coredns_build_info` | version, revision, goversion | クラスタ間のCoreDNSバージョン乖離 |
+| `coredns_kubernetes_dns_programming_duration_seconds` | `service_kind` | Service作成→DNS反映のSLI |
+| `coredns_build_info` | `version` `revision` `goversion` | クラスタ間のCoreDNSバージョン乖離 |
 
 ```promql
 # rcodeの分布
@@ -570,10 +570,10 @@ NetworkPolicyでDNS egressを制限しているクラスタでは注意が必要
 
 | バージョン | 日付 | 備考 |
 |---|---|---|
-| 1.26.8 | 2026-01-07 | `kubernetes/dns`リポジトリの最後のタグ。正常終了時にiptablesルールをダミーインターフェースより先に削除する順序を直した#690（2025-12-04マージ）を含む |
-| 1.27.0 | 2026-09-23 | `kubernetes-sigs/node-local-dns`リポジトリ（2026-04-13作成）での最初のタグ |
-| 1.27.1 | 2026-09-24 | **現在レジストリにプロモートされた最新イメージ。** Kubernetes 1.38のアドオンマニフェストもこのタグを固定 |
-| 1.27.2 | 2026-09-30 | タグはあるが、`registry.k8s.io/dns/k8s-dns-node-cache:1.27.2`イメージはまだプロモートされていない |
+| `1.26.8` | `2026-01-07` | `kubernetes/dns`リポジトリの最後のタグ。正常終了時にiptablesルールをダミーインターフェースより先に削除する順序を直した#690（2025-12-04マージ）を含む |
+| `1.27.0` | `2026-09-23` | `kubernetes-sigs/node-local-dns`リポジトリ（2026-04-13作成）での最初のタグ |
+| `1.27.1` | `2026-09-24` | **現在レジストリにプロモートされた最新イメージ。** Kubernetes 1.38のアドオンマニフェストもこのタグを固定 |
+| `1.27.2` | `2026-09-30` | タグはあるが、`registry.k8s.io/dns/k8s-dns-node-cache:1.27.2`イメージはまだプロモートされていない |
 
 - 新しいリポジトリにはGitHub Releaseオブジェクトが一つもなく、バージョン確認はタグと`kubernetes/k8s.io`リポジトリの`registry.k8s.io/images/k8s-staging-dns/images.yaml`のプロモーション一覧で行います。
 - Issue #67（2026-12-15、オープン）が「1.27.2イメージをビルド・プロモートしてほしい」と依頼中で、本文によるとプロモーション一覧の最新は1.27.1、Trivyは1.27.1イメージ（Debian 12.12ベース）で15件（High 14、Critical 1）を報告しています。Issue #68（2026-12-16）は1.27.1でCritical 11件を報告しています。いずれもベースイメージのパッケージスキャナの結果です。
@@ -591,13 +591,13 @@ JVM（OpenJDK 25/26）では、名前解決の結果が二つの層に残りま�
 1. **`InetAddress`アドレスキャッシュ** — JVM全体で共有します。`HttpClient`、RestClient、JDBCドライバ、gRPC-javaのように`InetAddress`を使う経路はすべて同じキャッシュを見ます。このキャッシュは**DNSレコードのTTLを読みません**。CoreDNSの`ttl 30`やNodeLocalキャッシュの30秒とは無関係に、JVMのセキュリティプロパティが決めた時間だけ保持します。
 2. **HTTPコネクションプールのKeep-Alive** — 一度開いたTCPコネクションはプールに残って再利用されます。コネクションは接続時のIPに結び付くので、DNSキャッシュTTLをいくら下げても、新しい接続を張るまでは古いPod IPへ行き続けます。
 
-| セキュリティプロパティ | OpenJDKの既定値 | 意味 |
+| セキュリティプロパティ | 既定値 | 意味 |
 |---|---|---|
-| `networkaddress.cache.ttl` | 30秒（`InetAddressCachePolicy.DEFAULT_POSITIVE = 30`） | 成功した解決のキャッシュ。-1で永久、0で無効 |
-| `networkaddress.cache.negative.ttl` | 10秒（`java.security`に値が書かれている） | 失敗した解決のキャッシュ。0で無効 |
+| `networkaddress.cache.ttl` | 30秒 | 成功した解決のキャッシュ。-1で永久、0で無効 |
+| `networkaddress.cache.negative.ttl` | 10秒 | 失敗した解決のキャッシュ。0で無効 |
 | `networkaddress.cache.stale.ttl` | 0（未使用） | TTL切れ後の再解決が失敗したとき、その名前を保持する時間。`cache.ttl`より大きければ`cache.ttl`周期で更新を試みる |
 
-既定値のよくある誤解があります。JDK 23以前は、Security Managerがインストールされていると`networkaddress.cache.ttl`が実質永久（-1）で、ない場合は30秒でした。JDK 24でJEP 486によりSecurity Managerが廃止され（JDK-8338412）、既定の動作は**30秒キャッシュ**に整理されました。「JVMは既定でDNSを永久キャッシュする」という話は古いJDKとSecurity Managerの環境のものです。どちらにせよ既定値に頼らず明示したほうが安全です。
+OpenJDKのコードでは`InetAddressCachePolicy.DEFAULT_POSITIVE`が30で、`$JAVA_HOME/conf/security/java.security`には`networkaddress.cache.negative.ttl=10`がコメントなしで入っています。既定値のよくある誤解があります。JDK 23以前は、Security Managerがインストールされていると`networkaddress.cache.ttl`が実質永久（-1）で、ない場合は30秒でした。JDK 24でJEP 486によりSecurity Managerが廃止され（JDK-8338412）、既定の動作は**30秒キャッシュ**に整理されました。「JVMは既定でDNSを永久キャッシュする」という話は古いJDKとSecurity Managerの環境のものです。どちらにせよ既定値に頼らず明示したほうが安全です。
 
 ### 6.2 どこにどう設定するか — `-D`は効かない
 
