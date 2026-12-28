@@ -38,13 +38,13 @@ For the application side of replication lag and read/write splitting, see [DB Re
 
 As of the October 20, 2026 releases and the November 24 critical patch, three lines are supported: the LTS lines **8.4** and **9.7**, and the Innovation line **26.10**. MySQL 8.0 left Extended Support in April 2026 and sits in Oracle Sustaining Support only, and Innovation line 26.7 was superseded by 26.10.
 
-| Line | GA | Latest patch (Dec 2026) | Premier Support | Extended Support | Notes |
-|---|---|---|---|---|---|
-| MySQL 8.4 LTS | 2024-04-30 | 8.4.13.1 (2026-11-24) | 2029-04 | 2032-04 | `mysql_native_password` disabled by default |
-| MySQL 9.7 LTS | 2026-04-21 | 9.7.4.1 (2026-11-24) | 2031-04 | 2034-04 | 9.7.0 moved four Enterprise replication components to CE |
-| MySQL 26.10 Innovation | 2026-10-20 | 26.10.0.1 (2026-11-24) | until next Innovation | — | CalVer track, Health Monitor added to CE |
-| MySQL 8.0 | 2018-04 | 8.0.46 | ended (2025-04) | ended (2026-04) | Sustaining Support only |
-| MySQL 26.7 Innovation | 2026-07-28 | 26.7.1 (2026-08-18) | ended | ended | Superseded by 26.10 |
+| Line | GA · latest patch (Dec 2026) | Premier / Extended | Notes |
+|---|---|---|---|
+| MySQL 8.4 LTS | 2024-04-30 · 8.4.13.1 (2026-11-24) | 2029-04 / 2032-04 | `mysql_native_password` disabled by default |
+| MySQL 9.7 LTS | 2026-04-21 · 9.7.4.1 (2026-11-24) | 2031-04 / 2034-04 | 9.7.0 moved four Enterprise replication components to CE |
+| MySQL 26.10 Innovation | 2026-10-20 · 26.10.0.1 (2026-11-24) | until next Innovation | CalVer track, Health Monitor added to CE |
+| MySQL 8.0 | 2018-04 · 8.0.46 | ended (Premier 2025-04) | Extended ended 2026-04, Sustaining Support only |
+| MySQL 26.7 Innovation | 2026-07-28 · 26.7.1 (2026-08-18) | ended | Superseded by 26.10 |
 
 8.4 Premier Support runs to April 2029, so it is not urgent, but with 9.7 LTS available a new cluster naturally goes to 9.7. It has two more years of support than 8.4 and includes the HA observability components covered in section 1.3 in Community Edition. If your organization standardized on 8.4, patch to 9.7.4.1 first and then move to the 9.7 LTS line.
 
@@ -379,13 +379,13 @@ Group Replication is not universal. Its documented limits surface right at failo
 
 Router reads the InnoDB Cluster metadata to tell PRIMARY from SECONDARY and forwards connections accordingly. `--bootstrap` creates these ports by default.
 
-| Port | Protocol | Target | Notes |
-|---|---|---|---|
-| 6446 | Classic | PRIMARY | Read/write, `first-available` |
-| 6447 | Classic | SECONDARY | Read-only, `round-robin-with-fallback` |
-| 6448 | X Protocol | PRIMARY | Document store, X DevAPI |
-| 6449 | X Protocol | SECONDARY | |
-| 6450 | Classic | PRIMARY + SECONDARY | Read-write split route (`[routing:read_write_split]`, `access_mode=auto`, `connection_sharing=1`) |
+| Port | Protocol · target | Notes |
+|---|---|---|
+| 6446 | Classic · PRIMARY | Read/write, `first-available` |
+| 6447 | Classic · SECONDARY | Read-only, `round-robin-with-fallback` |
+| 6448 | X Protocol · PRIMARY | Document store, X DevAPI |
+| 6449 | X Protocol · SECONDARY | |
+| 6450 | Classic · PRIMARY + SECONDARY | Read-write split route (`[routing:read_write_split]`, `access_mode=auto`, `connection_sharing=1`) |
 
 Port 6450 is bootstrapped by default and can be turned off with `--disable-rw-split`. Per session you can send `ROUTER SET access_mode='read_write'` or `query_attribute router.access_mode read_write`. With `wait_for_my_writes=1`, read queries wait until the session's last written transaction is visible (timeout `wait_for_my_writes_timeout`, default 1 second, then falls back to the PRIMARY). It does not prevent lost updates in read-then-write transactions, so keep those paths explicitly on 6446 or 6450.
 
@@ -463,15 +463,17 @@ SAVE MYSQL USERS TO DISK;
 SAVE MYSQL QUERY RULES TO DISK;
 ```
 
-| Variable | Built-in default | Packaged `/etc/proxysql.cnf` | Meaning |
-|---|---|---|---|
-| `mysql-monitor_read_only_interval` | 1000 ms | 1500 ms | `read_only` check interval |
-| `mysql-monitor_read_only_timeout` | 800 ms | 500 ms | Per-check timeout |
-| `mysql-monitor_ping_interval` | 8000 ms | 10000 ms | Ping interval |
-| `mysql-monitor_ping_timeout` | 1000 ms | 500 ms | Ping timeout |
-| `mysql-monitor_ping_max_failures` | 3 | 3 | Consecutive misses before node removal and connection kill |
-| `mysql-monitor_groupreplication_healthcheck_interval` | 5000 ms | 5000 ms | GR health check interval |
-| `mysql-monitor_groupreplication_max_transactions_behind_count` | 3 | 3 | Consecutive `max_transactions_behind` breaches before SHUNNED |
+Every variable below takes the `mysql-monitor_` prefix; the default column reads `built-in / packaged proxysql.cnf`.
+
+| Variable (`mysql-monitor_` prefix) | Built-in / packaged | Meaning |
+|---|---|---|
+| `read_only_interval` | 1000ms / 1500ms | `read_only` check interval |
+| `read_only_timeout` | 800ms / 500ms | Per-check timeout |
+| `ping_interval` | 8000ms / 10000ms | Ping interval |
+| `ping_timeout` | 1000ms / 500ms | Ping timeout |
+| `ping_max_failures` | 3 / 3 | Consecutive misses before node removal and connection kill |
+| `groupreplication_healthcheck_interval` | 5000ms / 5000ms | GR health check interval |
+| `groupreplication_max_transactions_behind_count` | 3 / 3 | Consecutive `max_transactions_behind` breaches before SHUNNED |
 
 One common misconception is that "ProxySQL polls every 1500 ms by default". The binary default is 1000 ms; 1500 ms is what the packaged configuration file writes on first start (that file also sets ping to 10000 ms and read_only timeout to 500 ms). Check which is active with `SELECT * FROM runtime_global_variables WHERE variable_name LIKE 'mysql-monitor_read_only%';` and write it down.
 
@@ -546,10 +548,12 @@ flowchart TB
 
 | Setting | Default | Tuned | Segment reduced | Price |
 |---|---|---|---|---|
-| `expelTimeout` (`group_replication_member_expel_timeout`) | 5 s | 0 s | Suspicion to election: ~21 s → 6.3 s | A 6 s network blip expels a member. 0 was the default before 8.0.21 |
+| `expelTimeout` | 5 s | 0 s | Suspicion to election: ~21 s → 6.3 s | A 6 s network blip expels a member. 0 was the default before 8.0.21 |
 | Router `connect_timeout` | 5 s | 1 s | Waiting on the dead PRIMARY: 15.7 → 7.6 s | Generous in one data center, too tight across regions |
-| `group_replication_autorejoin_tries` | 3 | 0–1 | Not recovery time; cuts 5 min × 3 waits after a false expulsion | Gives up automatic rejoin |
-| Router `ttl` / `use_gr_notifications` | 0.5 s / 0 | 60 s / 1 | Metadata polling load | Alert propagation depends on the X Protocol port |
+| `autorejoin_tries` | 3 | 0–1 | Not recovery time; cuts 5 min × 3 waits after a false expulsion | Gives up automatic rejoin |
+| Router `ttl` / notifications | 0.5 s / off | 60 s / on | Metadata polling load | Alert propagation depends on the X Protocol port |
+
+In the table `expelTimeout` is the AdminAPI option for `group_replication_member_expel_timeout`, and `autorejoin_tries` is short for `group_replication_autorejoin_tries`.
 
 Keep in mind these numbers come from one test rig (same network, Linux, 8.4.13). In particular, `expelTimeout=1` and `5` both landing at ~21 s means trimming the expel timeout a little buys nothing; if you want faster, choose 0 deliberately, and if you want tolerance for blips choose a larger value (10–30 s) deliberately. With unstable networks avoid 0; if the RTO target is "hand over within 30 seconds", combine `expelTimeout=0` with the Router `connect_timeout` tune and accept the clone/rejoin cost of false expulsions.
 

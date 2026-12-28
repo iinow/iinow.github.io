@@ -38,13 +38,13 @@ permalink: /ja/posts/mysql-ha-replication-gtid-innodb-cluster-design/
 
 2026 年 10 月 20 日のリリースと 11 月 24 日の緊急セキュリティパッチを基準にすると、サポート中のラインは 3 つです。LTS の **8.4** と **9.7**、そして Innovation ラインの **26.10** です。8.0 は 2026 年 4 月に Extended Support が終わり Oracle Sustaining Support だけが残り、Innovation ラインの 26.7 は 26.10 に置き換えられました。
 
-| ライン | GA | 最新パッチ（2026-12 時点） | Premier Support | Extended Support | 備考 |
-|---|---|---|---|---|---|
-| MySQL 8.4 LTS | 2024-04-30 | 8.4.13.1 (2026-11-24) | 2029-04 | 2032-04 | `mysql_native_password` は既定で無効 |
-| MySQL 9.7 LTS | 2026-04-21 | 9.7.4.1 (2026-11-24) | 2031-04 | 2034-04 | 9.7.0 で Enterprise 専用の複製コンポーネント 4 種を CE へ |
-| MySQL 26.10 Innovation | 2026-10-20 | 26.10.0.1 (2026-11-24) | 次の Innovation まで | — | CalVer トラック、Health Monitor を CE に追加 |
-| MySQL 8.0 | 2018-04 | 8.0.46 | 終了（2025-04） | 終了（2026-04） | Sustaining Support のみ |
-| MySQL 26.7 Innovation | 2026-07-28 | 26.7.1 (2026-08-18) | 終了 | 終了 | 26.10 に置き換え |
+| ライン | GA・最新パッチ（2026-12） | Premier / Extended | 備考 |
+|---|---|---|---|
+| MySQL 8.4 LTS | 2024-04-30・8.4.13.1 (2026-11-24) | 2029-04 / 2032-04 | `mysql_native_password` は既定で無効 |
+| MySQL 9.7 LTS | 2026-04-21・9.7.4.1 (2026-11-24) | 2031-04 / 2034-04 | 9.7.0 で Enterprise 専用の複製コンポーネント 4 種を CE へ |
+| MySQL 26.10 Innovation | 2026-10-20・26.10.0.1 (2026-11-24) | 次の Innovation まで | CalVer トラック、Health Monitor を CE に追加 |
+| MySQL 8.0 | 2018-04・8.0.46 | 終了（Premier 2025-04） | Extended 2026-04 終了、Sustaining Support のみ |
+| MySQL 26.7 Innovation | 2026-07-28・26.7.1 (2026-08-18) | 終了 | 26.10 に置き換え |
 
 8.4 の Premier Support は 2029 年 4 月までなので焦りはありませんが、9.7 LTS が出た以上、新規クラスタは 9.7 へ進むのが自然です。9.7 は 8.4 よりサポート期間が 2 年長く、1.3 節で見るとおり HA 運用に必要だった可観測性コンポーネントが Community Edition に含まれます。逆に 8.4 で標準化済みの組織なら、9.7.4.1 まで上げてから 9.7 LTS へ移る経路が安全です。
 
@@ -379,13 +379,13 @@ Group Replication は万能ではありません。ドキュメントに明記�
 
 Router は InnoDB Cluster のメタデータを読んで PRIMARY と SECONDARY を区別し、接続を適切なノードへ渡します。`--bootstrap` で設定を作ると、次のポートが既定でできます。
 
-| ポート | プロトコル | 対象 | 備考 |
-|---|---|---|---|
-| 6446 | Classic | PRIMARY | 読み書き兼用、`first-available` |
-| 6447 | Classic | SECONDARY | 読み取り専用、`round-robin-with-fallback` |
-| 6448 | X Protocol | PRIMARY | ドキュメントストア・X DevAPI |
-| 6449 | X Protocol | SECONDARY | |
-| 6450 | Classic | PRIMARY + SECONDARY | 読み書き分離ルート（`[routing:read_write_split]`、`access_mode=auto`、`connection_sharing=1`） |
+| ポート | プロトコル · 対象 | 備考 |
+|---|---|---|
+| 6446 | Classic · PRIMARY | 読み書き兼用、`first-available` |
+| 6447 | Classic · SECONDARY | 読み取り専用、`round-robin-with-fallback` |
+| 6448 | X Protocol · PRIMARY | ドキュメントストア・X DevAPI |
+| 6449 | X Protocol · SECONDARY | |
+| 6450 | Classic · PRIMARY + SECONDARY | 読み書き分離ルート（`[routing:read_write_split]`、`access_mode=auto`、`connection_sharing=1`） |
 
 6450 ポートは bootstrap 時に既定で作られ、`--disable-rw-split` で切れます。セッション単位で `ROUTER SET access_mode='read_write'` または `query_attribute router.access_mode read_write` を投げて動作を変えられ、`wait_for_my_writes=1` なら読み取りクエリが「このセッションが最後に書いたトランザクション」の反映を待ちます（上限 `wait_for_my_writes_timeout` 既定 1 秒、超えると PRIMARY へフォールバック）。ただし「読んでから書く」トランザクションの更新損失までは防がないので、読み取り後書き込みが同じトランザクションで起きる経路は 6446 か 6450 のどちらかに明示するのが無難です。
 
@@ -463,15 +463,17 @@ SAVE MYSQL USERS TO DISK;
 SAVE MYSQL QUERY RULES TO DISK;
 ```
 
-| 変数 | 内蔵既定値 | パッケージ `/etc/proxysql.cnf` | 意味 |
-|---|---|---|---|
-| `mysql-monitor_read_only_interval` | 1000ms | 1500ms | `read_only` 確認周期 |
-| `mysql-monitor_read_only_timeout` | 800ms | 500ms | 1 回の確認タイムアウト |
-| `mysql-monitor_ping_interval` | 8000ms | 10000ms | ping 周期 |
-| `mysql-monitor_ping_timeout` | 1000ms | 500ms | ping タイムアウト |
-| `mysql-monitor_ping_max_failures` | 3 | 3 | 連続失敗でノード削除・接続切断 |
-| `mysql-monitor_groupreplication_healthcheck_interval` | 5000ms | 5000ms | GR 状態確認周期 |
-| `mysql-monitor_groupreplication_max_transactions_behind_count` | 3 | 3 | `max_transactions_behind` 超過が何回連続で SHUNNED にするか |
+以下の変数はすべて `mysql-monitor_` 接頭辞が付きます。既定値欄は「内蔵既定値 / パッケージ proxysql.cnf」の順です。
+
+| 変数（`mysql-monitor_` 接頭辞） | 内蔵既定値 / パッケージ | 意味 |
+|---|---|---|
+| `read_only_interval` | 1000ms / 1500ms | `read_only` 確認周期 |
+| `read_only_timeout` | 800ms / 500ms | 1 回の確認タイムアウト |
+| `ping_interval` | 8000ms / 10000ms | ping 周期 |
+| `ping_timeout` | 1000ms / 500ms | ping タイムアウト |
+| `ping_max_failures` | 3 / 3 | 連続失敗でノード削除・接続切断 |
+| `groupreplication_healthcheck_interval` | 5000ms / 5000ms | GR 状態確認周期 |
+| `groupreplication_max_transactions_behind_count` | 3 / 3 | `max_transactions_behind` 超過が何回連続で SHUNNED にするか |
 
 ここでよく誤解されるのが「ProxySQL の既定ポーリングは 1500ms」です。バイナリ自体の既定値は 1000ms で、1500ms はパッケージの設定ファイルが初回起動時に書き込む値です（パッケージの `/etc/proxysql.cnf` は ping 10000ms、read_only timeout 500ms なども一緒に変えます）。運用ドキュメントにはどちらが有効か `SELECT * FROM runtime_global_variables WHERE variable_name LIKE 'mysql-monitor_read_only%';` で確認して書いておくのが正確です。
 
@@ -546,10 +548,12 @@ flowchart TB
 
 | 設定 | 既定値 | チューニング | 縮む区間 | 代償 |
 |---|---|---|---|---|
-| `expelTimeout`（`group_replication_member_expel_timeout`） | 5 秒 | 0 秒 | 疑いから追放・選出まで 21 秒台 → 6.3 秒 | 6 秒のネットワーク瞬断でもメンバーが追放される。8.0.21 以前の既定値は 0 だった |
+| `expelTimeout` | 5 秒 | 0 秒 | 疑いから追放・選出まで 21 秒台 → 6.3 秒 | 6 秒のネットワーク瞬断でもメンバーが追放される。8.0.21 以前の既定値は 0 だった |
 | Router `connect_timeout` | 5 秒 | 1 秒 | 死んだ PRIMARY を待つ時間 15.7 → 7.6 秒 | 同一 IDC なら余裕があるがリージョン間では短すぎる |
-| `group_replication_autorejoin_tries` | 3 | 0〜1 | （復旧時間ではない）誤追放後の再参加待ち 5 分×3 を短縮 | 再参加の自動化を諦める |
-| Router `ttl` / `use_gr_notifications` | 0.5 秒 / 0 | 60 秒 / 1 | メタデータポーリング負荷を減らす | 通知遅延・X Protocol ポート依存 |
+| `autorejoin_tries` | 3 | 0〜1 | （復旧時間ではない）誤追放後の再参加待ち 5 分×3 を短縮 | 再参加の自動化を諦める |
+| Router `ttl` / notifications | 0.5 秒 / off | 60 秒 / on | メタデータポーリング負荷を減らす | 通知遅延・X Protocol ポート依存 |
+
+表の `expelTimeout` は AdminAPI オプション `group_replication_member_expel_timeout`、`autorejoin_tries` は `group_replication_autorejoin_tries` の略記です。
 
 注意すべきは、この数値が 1 つの実験環境（同一ネットワーク、Linux、8.4.13）の値であることです。とくに `expelTimeout=1` と `5` が同じく 21 秒台だったという結果は「expel timeout を少し減らしても効果がない」という意味なので、時間を縮めたいなら 0 か、十分に大きい値（例：10〜30 秒、瞬断の耐性が目的）のどちらかを意識して選ぶほうがよいでしょう。ネットワークが不安定な環境で誤追放を避けたいなら 0 は避け、逆に「30 秒以内に引き渡す」という RTO 目標があるなら `expelTimeout=0` と Router `connect_timeout` のチューニングを併せて進め、誤追放後の Clone・再参加コストを引き受けます。
 

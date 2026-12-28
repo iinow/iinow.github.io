@@ -38,13 +38,13 @@ permalink: /zh/posts/mysql-ha-replication-gtid-innodb-cluster-design/
 
 以 2026 年 10 月 20 日的发布和 11 月 24 日紧急安全补丁为基准，仍在支持中的只有三条线：LTS 的 **8.4** 与 **9.7**，以及 Innovation 线 **26.10**。8.0 在 2026 年 4 月结束 Extended Support，只保留 Oracle Sustaining Support；Innovation 线 26.7 已被 26.10 取代。
 
-| 版本线 | GA | 最新补丁（2026-12 时点） | Premier Support | Extended Support | 备注 |
-|---|---|---|---|---|---|
-| MySQL 8.4 LTS | 2024-04-30 | 8.4.13.1 (2026-11-24) | 2029-04 | 2032-04 | 默认禁用 `mysql_native_password` |
-| MySQL 9.7 LTS | 2026-04-21 | 9.7.4.1 (2026-11-24) | 2031-04 | 2034-04 | 9.7.0 将 4 个企业版复制组件下放 CE |
-| MySQL 26.10 Innovation | 2026-10-20 | 26.10.0.1 (2026-11-24) | 至下一个 Innovation | — | CalVer 轨道，CE 新增 Health Monitor |
-| MySQL 8.0 | 2018-04 | 8.0.46 | 已结束（2025-04） | 已结束（2026-04） | 仅 Sustaining Support |
-| MySQL 26.7 Innovation | 2026-07-28 | 26.7.1 (2026-08-18) | 已结束 | 已结束 | 已被 26.10 取代 |
+| 版本线 | GA · 最新补丁（2026-12） | Premier / Extended | 备注 |
+|---|---|---|---|
+| MySQL 8.4 LTS | 2024-04-30 · 8.4.13.1 (2026-11-24) | 2029-04 / 2032-04 | 默认禁用 `mysql_native_password` |
+| MySQL 9.7 LTS | 2026-04-21 · 9.7.4.1 (2026-11-24) | 2031-04 / 2034-04 | 9.7.0 将 4 个企业版复制组件下放 CE |
+| MySQL 26.10 Innovation | 2026-10-20 · 26.10.0.1 (2026-11-24) | 至下一个 Innovation | CalVer 轨道，CE 新增 Health Monitor |
+| MySQL 8.0 | 2018-04 · 8.0.46 | 已结束（Premier 2025-04） | Extended 2026-04 结束，仅 Sustaining Support |
+| MySQL 26.7 Innovation | 2026-07-28 · 26.7.1 (2026-08-18) | 已结束 | 已被 26.10 取代 |
 
 8.4 的 Premier Support 到 2029 年 4 月，暂时不急，但既然已有 9.7 LTS，新集群自然应该选 9.7：它比 8.4 多两年支持期，并且 1.3 节所述的高可用可观测性组件已经进入 Community Edition。反过来，若组织已统一在 8.4，应先补丁到 9.7.4.1，再迁到 9.7 LTS 线。
 
@@ -379,13 +379,13 @@ Group Replication 不是万能的。若设计忽略了文档列出的限制，�
 
 Router 读取 InnoDB Cluster 元数据来区分 PRIMARY 与 SECONDARY，并把连接转给合适的节点。`--bootstrap` 生成的配置默认包含以下端口。
 
-| 端口 | 协议 | 目标 | 说明 |
-|---|---|---|---|
-| 6446 | Classic | PRIMARY | 读写共用，`first-available` |
-| 6447 | Classic | SECONDARY | 只读，`round-robin-with-fallback` |
-| 6448 | X Protocol | PRIMARY | 文档存储、X DevAPI |
-| 6449 | X Protocol | SECONDARY | |
-| 6450 | Classic | PRIMARY + SECONDARY | 读写分离路由（`[routing:read_write_split]`、`access_mode=auto`、`connection_sharing=1`） |
+| 端口 | 协议 · 目标 | 说明 |
+|---|---|---|
+| 6446 | Classic · PRIMARY | 读写共用，`first-available` |
+| 6447 | Classic · SECONDARY | 只读，`round-robin-with-fallback` |
+| 6448 | X Protocol · PRIMARY | 文档存储、X DevAPI |
+| 6449 | X Protocol · SECONDARY | |
+| 6450 | Classic · PRIMARY + SECONDARY | 读写分离路由（`[routing:read_write_split]`、`access_mode=auto`、`connection_sharing=1`） |
 
 6450 端口在 bootstrap 时默认生成，可用 `--disable-rw-split` 关闭。会话级可执行 `ROUTER SET access_mode='read_write'` 或 `query_attribute router.access_mode read_write`；`wait_for_my_writes=1` 时读查询会等待“本会话最后一次写入的事务”可见（等待上限 `wait_for_my_writes_timeout` 默认 1 秒，超时回退 PRIMARY）。但它不能防止“先读后写”事务的更新丢失，因此读写同事务的路径应明确走 6446 或 6450 之一。
 
@@ -463,15 +463,17 @@ SAVE MYSQL USERS TO DISK;
 SAVE MYSQL QUERY RULES TO DISK;
 ```
 
-| 变量 | 内置默认值 | 打包 `/etc/proxysql.cnf` | 含义 |
-|---|---|---|---|
-| `mysql-monitor_read_only_interval` | 1000ms | 1500ms | `read_only` 检查周期 |
-| `mysql-monitor_read_only_timeout` | 800ms | 500ms | 单次检查超时 |
-| `mysql-monitor_ping_interval` | 8000ms | 10000ms | ping 周期 |
-| `mysql-monitor_ping_timeout` | 1000ms | 500ms | ping 超时 |
-| `mysql-monitor_ping_max_failures` | 3 | 3 | 连续失败后摘除节点并断开连接 |
-| `mysql-monitor_groupreplication_healthcheck_interval` | 5000ms | 5000ms | GR 状态检查周期 |
-| `mysql-monitor_groupreplication_max_transactions_behind_count` | 3 | 3 | `max_transactions_behind` 连续超限多少次进入 SHUNNED |
+下表的变量均带 `mysql-monitor_` 前缀；默认值列按“内置默认值 / 打包 proxysql.cnf”顺序给出。
+
+| 变量（`mysql-monitor_` 前缀） | 内置默认值 / 打包 | 含义 |
+|---|---|---|
+| `read_only_interval` | 1000ms / 1500ms | `read_only` 检查周期 |
+| `read_only_timeout` | 800ms / 500ms | 单次检查超时 |
+| `ping_interval` | 8000ms / 10000ms | ping 周期 |
+| `ping_timeout` | 1000ms / 500ms | ping 超时 |
+| `ping_max_failures` | 3 / 3 | 连续失败后摘除节点并断开连接 |
+| `groupreplication_healthcheck_interval` | 5000ms / 5000ms | GR 状态检查周期 |
+| `groupreplication_max_transactions_behind_count` | 3 / 3 | `max_transactions_behind` 连续超限多少次进入 SHUNNED |
 
 这里常见的误解是“ProxySQL 默认轮询 1500ms”。二进制内置默认值是 1000ms，1500ms 是打包配置文件首次启动时写入的值（该文件还会把 ping 设为 10000ms、read_only timeout 设为 500ms 等）。在运维文档里用 `SELECT * FROM runtime_global_variables WHERE variable_name LIKE 'mysql-monitor_read_only%';` 确认当前生效值并记录下来才准确。
 
@@ -546,10 +548,12 @@ flowchart TB
 
 | 设置 | 默认值 | 调优 | 缩短的区间 | 代价 |
 |---|---|---|---|---|
-| `expelTimeout`（`group_replication_member_expel_timeout`） | 5 秒 | 0 秒 | 怀疑到驱逐选举的 21 秒级 → 6.3 秒 | 6 秒网络抖动也会驱逐成员。8.0.21 之前的默认值是 0 |
+| `expelTimeout` | 5 秒 | 0 秒 | 怀疑到驱逐选举的 21 秒级 → 6.3 秒 | 6 秒网络抖动也会驱逐成员。8.0.21 之前的默认值是 0 |
 | Router `connect_timeout` | 5 秒 | 1 秒 | 等待已故 PRIMARY 的时间 15.7 → 7.6 秒 | 同机房宽裕，跨地域太短 |
-| `group_replication_autorejoin_tries` | 3 | 0~1 | 不是恢复时间；缩短误驱逐后 5 分钟×3 的重入等待 | 放弃自动重入 |
-| Router `ttl` / `use_gr_notifications` | 0.5 秒 / 0 | 60 秒 / 1 | 降低元数据轮询负载 | 通知延迟、依赖 X Protocol 端口 |
+| `autorejoin_tries` | 3 | 0~1 | 不是恢复时间；缩短误驱逐后 5 分钟×3 的重入等待 | 放弃自动重入 |
+| Router `ttl` / notifications | 0.5 秒 / off | 60 秒 / on | 降低元数据轮询负载 | 通知延迟、依赖 X Protocol 端口 |
+
+表中的 `expelTimeout` 是 AdminAPI 选项 `group_replication_member_expel_timeout` 的简写，`autorejoin_tries` 是 `group_replication_autorejoin_tries` 的简写。
 
 要注意这些数字来自单一实验环境（同一网络、Linux、8.4.13）。尤其是 `expelTimeout=1` 与 `5` 同为 21 秒级，说明把 expel timeout 稍微调小没有效果；想缩短就得在 0 与足够大的值（如 10~30 秒，用于容忍抖动）之间有意选择。网络不稳定的环境应避免 0；若 RTO 目标是“30 秒内交棒”，则组合使用 `expelTimeout=0` 与 Router `connect_timeout` 调优，并接受误驱逐后 Clone 与重入的代价。
 

@@ -37,13 +37,13 @@ ref: mysql-ha-replication-gtid-innodb-cluster-design
 
 2026년 10월 20일 릴리스와 11월 24일 긴급 보안 패치를 기준으로 보면, 지원 중인 라인은 세 개입니다. LTS인 **8.4**와 **9.7**, 그리고 Innovation 라인인 **26.10**입니다. 8.0은 2026년 4월에 Extended Support가 끝나 Oracle Sustaining Support만 남았고, Innovation 라인 26.7은 26.10이 나오면서 대체되었습니다.
 
-| 라인 | GA | 최신 패치 (2026-12 기준) | Premier Support | Extended Support | 비고 |
-|---|---|---|---|---|---|
-| MySQL 8.4 LTS | 2024-04-30 | 8.4.13.1 (2026-11-24) | 2029-04 | 2032-04 | `mysql_native_password` 기본 비활성 |
-| MySQL 9.7 LTS | 2026-04-21 | 9.7.4.1 (2026-11-24) | 2031-04 | 2034-04 | 9.7.0에서 Enterprise 전용 복제 컴포넌트 4종을 CE로 이동 |
-| MySQL 26.10 Innovation | 2026-10-20 | 26.10.0.1 (2026-11-24) | 다음 Innovation까지 | — | CalVer 트랙, Health Monitor CE 추가 |
-| MySQL 8.0 | 2018-04 | 8.0.46 | 종료 (2025-04) | 종료 (2026-04) | Sustaining Support만 |
-| MySQL 26.7 Innovation | 2026-07-28 | 26.7.1 (2026-08-18) | 종료 | 종료 | 26.10으로 대체 |
+| 라인 | GA · 최신 패치 (2026-12) | Premier / Extended | 비고 |
+|---|---|---|---|
+| MySQL 8.4 LTS | 2024-04-30 · 8.4.13.1 (2026-11-24) | 2029-04 / 2032-04 | `mysql_native_password` 기본 비활성 |
+| MySQL 9.7 LTS | 2026-04-21 · 9.7.4.1 (2026-11-24) | 2031-04 / 2034-04 | 9.7.0에서 Enterprise 전용 복제 컴포넌트 4종을 CE로 이동 |
+| MySQL 26.10 Innovation | 2026-10-20 · 26.10.0.1 (2026-11-24) | 다음 Innovation까지 | CalVer 트랙, Health Monitor CE 추가 |
+| MySQL 8.0 | 2018-04 · 8.0.46 | 종료 (Premier 2025-04) | Extended 2026-04 종료, Sustaining Support만 |
+| MySQL 26.7 Innovation | 2026-07-28 · 26.7.1 (2026-08-18) | 종료 | 26.10으로 대체 |
 
 8.4의 Premier Support는 2029년 4월이니 당장 급해 보이지 않지만, 9.7 LTS가 나온 이상 신규 클러스터는 9.7로 가는 것이 자연스럽습니다. 9.7은 8.4보다 지원 기간이 2년 더 길고, 아래 1.3절에서 보듯 HA 운영에 필요했던 관찰성 컴포넌트가 Community Edition에 포함됩니다. 반대로 이미 8.4로 표준화된 조직이라면 9.7.4.1까지 올린 뒤 9.7 LTS로 넘어가는 경로가 안전합니다.
 
@@ -378,13 +378,13 @@ Group Replication은 만능이 아닙니다. 문서에 명시된 제약을 운�
 
 Router는 InnoDB Cluster 메타데이터를 읽어 PRIMARY와 SECONDARY를 구분하고, 연결을 알맞은 노드로 넘깁니다. `--bootstrap`으로 설정을 만들면 아래 포트가 기본으로 생깁니다.
 
-| 포트 | 프로토콜 | 대상 | 비고 |
-|---|---|---|---|
-| 6446 | Classic (MySQL) | PRIMARY | 읽기/쓰기 공용, `first-available` |
-| 6447 | Classic | SECONDARY | 읽기 전용, `round-robin-with-fallback` |
-| 6448 | X Protocol | PRIMARY | 문서 저장·X DevAPI |
-| 6449 | X Protocol | SECONDARY | |
-| 6450 | Classic | PRIMARY + SECONDARY | 읽기/쓰기 분리 라우트(`[routing:read_write_split]`, `access_mode=auto`, `connection_sharing=1`) |
+| 포트 | 프로토콜 · 대상 | 비고 |
+|---|---|---|
+| 6446 | Classic · PRIMARY | 읽기/쓰기 공용, `first-available` |
+| 6447 | Classic · SECONDARY | 읽기 전용, `round-robin-with-fallback` |
+| 6448 | X Protocol · PRIMARY | 문서 저장·X DevAPI |
+| 6449 | X Protocol · SECONDARY | |
+| 6450 | Classic · PRIMARY + SECONDARY | 읽기/쓰기 분리 라우트(`[routing:read_write_split]`, `access_mode=auto`, `connection_sharing=1`) |
 
 6450 포트는 bootstrap 시 기본으로 만들고 `--disable-rw-split`으로 끌 수 있습니다. 세션 단위로 `ROUTER SET access_mode='read_write'` 또는 `query_attribute router.access_mode read_write`를 던져 동작을 바꿀 수 있고, `wait_for_my_writes=1`이면 읽기 쿼리가 "이 세션이 마지막으로 쓴 트랜잭션"이 반영될 때까지 기다립니다(대기 상한 `wait_for_my_writes_timeout` 기본 1초, 넘으면 PRIMARY로 폴백). 다만 "읽고 나서 쓰는" 트랜잭션의 갱신 손실까지는 막지 못하므로, 읽기 후 쓰기가 같은 트랜잭션에서 이뤄지는 경로는 6446/6450 중 하나로 명시하는 편이 낫습니다.
 
@@ -462,15 +462,17 @@ SAVE MYSQL USERS TO DISK;
 SAVE MYSQL QUERY RULES TO DISK;
 ```
 
-| 변수 | 내장 기본값 | 패키지 `/etc/proxysql.cnf` 값 | 의미 |
-|---|---|---|---|
-| `mysql-monitor_read_only_interval` | 1000ms | 1500ms | `read_only` 확인 주기 |
-| `mysql-monitor_read_only_timeout` | 800ms | 500ms | 확인 1회 타임아웃 |
-| `mysql-monitor_ping_interval` | 8000ms | 10000ms | 핑 주기 |
-| `mysql-monitor_ping_timeout` | 1000ms | 500ms | 핑 타임아웃 |
-| `mysql-monitor_ping_max_failures` | 3 | 3 | 연속 실패 시 노드 제거·연결 종료 |
-| `mysql-monitor_groupreplication_healthcheck_interval` | 5000ms | 5000ms | GR 상태 확인 주기 |
-| `mysql-monitor_groupreplication_max_transactions_behind_count` | 3 | 3 | `max_transactions_behind` 초과가 몇 번 연속이면 SHUNNED |
+아래 표의 변수는 모두 `mysql-monitor_` 접두사를 붙이며, 기본값 칸은 `내장 기본값 / 패키지 proxysql.cnf` 순서입니다.
+
+| 변수 (`mysql-monitor_` 접두사) | 내장 기본값 / 패키지 | 의미 |
+|---|---|---|
+| `read_only_interval` | 1000ms / 1500ms | `read_only` 확인 주기 |
+| `read_only_timeout` | 800ms / 500ms | 확인 1회 타임아웃 |
+| `ping_interval` | 8000ms / 10000ms | 핑 주기 |
+| `ping_timeout` | 1000ms / 500ms | 핑 타임아웃 |
+| `ping_max_failures` | 3 / 3 | 연속 실패 시 노드 제거·연결 종료 |
+| `groupreplication_healthcheck_interval` | 5000ms / 5000ms | GR 상태 확인 주기 |
+| `groupreplication_max_transactions_behind_count` | 3 / 3 | `max_transactions_behind` 초과가 몇 번 연속이면 SHUNNED |
 
 여기서 자주 오해되는 것이 "ProxySQL 기본 폴링 1500ms"입니다. 바이너리 자체의 기본값은 1000ms이고 1500ms는 패키지 설정 파일이 처음 생성 시 넣는 값입니다(패키지 `/etc/proxysql.cnf`는 ping 10000ms, read_only timeout 500ms 등도 함께 바꿉니다). 운영 문서에는 둘 중 어느 값이 적용 중인지 `SELECT * FROM runtime_global_variables WHERE variable_name LIKE 'mysql-monitor_read_only%';`로 확인해 적어 두는 것이 정확합니다.
 
@@ -545,10 +547,12 @@ flowchart TB
 
 | 설정 | 기본값 | 튜닝 | 줄어드는 구간 | 대가 |
 |---|---|---|---|---|
-| `expelTimeout` (`group_replication_member_expel_timeout`) | 5초 | 0초 | 의심 후 추방·선출 21초대 → 6.3초 | 6초짜리 네트워크 순단에도 멤버가 추방됨. 8.0.21 이전 기본값은 0이었음 |
-| Router `connect_timeout` | 5초 | 1초 | Router가 죽은 PRIMARY를 기다리는 시간 15.7 → 7.6초 | 동일 IDC에서는 여유 있지만 리전 간에는 너무 짧음 |
-| `group_replication_autorejoin_tries` | 3 | 0~1 | (복구 시간 아님) 오추방 후 재합류 대기 5분×3을 줄임 | 재합류 자동화 포기 |
-| Router `ttl` / `use_gr_notifications` | 0.5초 / 0 | 60초 / 1 | 메타데이터 폴링 부하 감소 | 알림 지연·X Protocol 포트 의존 |
+| `expelTimeout` | 5초 | 0초 | 의심 후 추방·선출 21초대 → 6.3초 | 6초짜리 네트워크 순단에도 멤버가 추방됨. 8.0.21 이전 기본값은 0이었음 |
+| Router `connect_timeout` | 5초 | 1초 | Router가 죽은 PRIMARY를 기다리는 시간 15.7 → 7.6초 | 동일 IDC에서는 여유가 있지만 리전 간에는 너무 짧음 |
+| `autorejoin_tries` | 3 | 0~1 | (복구 시간 아님) 오추방 후 재합류 대기 5분×3을 줄임 | 재합류 자동화 포기 |
+| Router `ttl` / notifications | 0.5초 / off | 60초 / on | 메타데이터 폴링 부하 감소 | 알림 지연·X Protocol 포트 의존 |
+
+표에서 `expelTimeout`은 AdminAPI 옵션인 `group_replication_member_expel_timeout`, `autorejoin_tries`는 `group_replication_autorejoin_tries`의 줄임 표기입니다.
 
 주의할 점은 이 수치가 한 실험 환경(동일 네트워크, Linux, 8.4.13)의 값이라는 것입니다. 특히 `expelTimeout=1`과 `5`가 똑같이 21초대였다는 결과는 "expel timeout을 조금 줄이는 것은 효과가 없다"는 뜻이므로, 시간을 줄이려면 0 또는 충분히 큰 값(예: 10~30초, 순단 tolerance 목적) 중 하나를 의식적으로 고르는 편이 낫습니다. 네트워크가 불안정한 환경에서 오추방을 막으려면 0은 피하고, 반대로 "30초 안에 넘겨준다"는 RTO 목표가 있으면 `expelTimeout=0`과 Router `connect_timeout` 튜닝을 함께 가져가되 오추방 후 Clone·재합류 비용을 감수해야 합니다.
 
