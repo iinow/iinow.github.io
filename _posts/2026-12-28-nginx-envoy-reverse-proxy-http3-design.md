@@ -429,7 +429,7 @@ flowchart TD
   C["클라이언트<br/>XFF 위조 가능"] --> E["엣지 LB<br/>클라이언트 XFF 삭제 후<br/>자기 관측 값만 기록"]
   E --> N["nginx<br/>set_real_ip_from 엣지 CIDR<br/>real_ip_recursive on"]
   N --> V["Envoy<br/>xff_trusted_cidrs 또는<br/>xff_num_trusted_hops"]
-  V --> A["Spring Boot 4.2<br/>forwarded.strategy=web-server<br/>internal-proxies 축소"]
+  V --> A["Spring Boot 4.2<br/>forwarded.strategy<br/>web-server<br/>internal-proxies 축소"]
   A --> L["감사 로그 · 레이트 리밋<br/>$remote_addr 기준"]
 ```
 

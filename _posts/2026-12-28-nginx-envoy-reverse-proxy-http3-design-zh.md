@@ -430,7 +430,7 @@ flowchart TD
   C["客户端<br/>可伪造 XFF"] --> E["边缘 LB<br/>删除客户端 XFF<br/>只记录自己观测的值"]
   E --> N["nginx<br/>set_real_ip_from 边缘 CIDR<br/>real_ip_recursive on"]
   N --> V["Envoy<br/>xff_trusted_cidrs 或<br/>xff_num_trusted_hops"]
-  V --> A["Spring Boot 4.2<br/>forwarded.strategy=web-server<br/>收窄 internal-proxies"]
+  V --> A["Spring Boot 4.2<br/>forwarded.strategy<br/>web-server<br/>收窄 internal-proxies"]
   A --> L["审计日志 · 限流<br/>基于 $remote_addr"]
 ```
 

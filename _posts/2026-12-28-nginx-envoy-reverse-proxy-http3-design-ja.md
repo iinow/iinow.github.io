@@ -35,7 +35,7 @@ permalink: /ja/posts/nginx-envoy-reverse-proxy-http3-design/
 flowchart TD
   A["クライアント<br/>ブラウザ · モバイルアプリ"] --> B["エッジLB<br/>L4 · L7"]
   B --> C["nginx<br/>TLS終端 · HTTP/3 · realip<br/>upstream keepaliveプール"]
-  C --> D["Envoy<br/>リトライ · サーキットブレーカー<br/>アウトライア検出"]
+  C --> D["Envoy<br/>リトライ<br/>サーキットブレーカー<br/>アウトライア検出"]
   D --> E["Spring Boot<br/>Tomcat · forwardedヘッダ"]
   E --> F["PostgreSQL"]
 ```
@@ -404,12 +404,12 @@ HTTP/3は「有効にすればすぐ使われる」プロトコルではなく�
 ```mermaid
 flowchart TD
   S["現行運用<br/>HTTP/1.1 · HTTP/2"] --> T["TCPリスナー整理<br/>listen 443 ssl · http2 on"]
-  T --> U["UDP 443を開放<br/>ファイアウォール · セキュリティグループ"]
+  T --> U["UDP 443を開放<br/>FW · SG の許可"]
   U --> Q["QUICリスナー追加<br/>listen 443 quic reuseport<br/>quic_retry on"]
   Q --> H["Alt-Svc配信<br/>ma=86400"]
   H --> M{"クライアントは<br/>HTTP/3を使うか?"}
   M -->|"はい"| OK["ログの$http3でh3を確認"]
-  M -->|"いいえ"| F["UDP遮断 · TLS中間装置を点検"]
+  M -->|"いいえ"| F["UDP遮断 ·<br/>TLS中間装置を点検"]
   OK --> R["0-RTTは別段階<br/>ssl_early_data on"]
 ```
 
@@ -430,7 +430,7 @@ flowchart TD
   C["クライアント<br/>XFF偽装可能"] --> E["エッジLB<br/>クライアントXFFを削除し<br/>自らの観測値だけ記録"]
   E --> N["nginx<br/>set_real_ip_from エッジCIDR<br/>real_ip_recursive on"]
   N --> V["Envoy<br/>xff_trusted_cidrs または<br/>xff_num_trusted_hops"]
-  V --> A["Spring Boot 4.2<br/>forwarded.strategy=web-server<br/>internal-proxiesを縮小"]
+  V --> A["Spring Boot 4.2<br/>forwarded.strategy<br/>web-server<br/>internal-proxiesを縮小"]
   A --> L["監査ログ · レート制限<br/>$remote_addr基準"]
 ```
 

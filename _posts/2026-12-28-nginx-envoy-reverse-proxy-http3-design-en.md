@@ -34,7 +34,7 @@ Most reverse proxy problems reduce to "which hop closed the connection first." A
 ```mermaid
 flowchart TD
   A["Client<br/>browser · mobile app"] --> B["Edge LB<br/>L4 · L7"]
-  B --> C["nginx<br/>TLS termination · HTTP/3 · realip<br/>upstream keepalive pool"]
+  B --> C["nginx<br/>TLS termination · HTTP/3<br/>realip · upstream pool"]
   C --> D["Envoy<br/>retries · circuit breakers<br/>outlier detection"]
   D --> E["Spring Boot<br/>Tomcat · forwarded headers"]
   E --> F["PostgreSQL"]
@@ -409,7 +409,7 @@ flowchart TD
   Q --> H["Serve Alt-Svc<br/>ma=86400"]
   H --> M{"Does the client<br/>use HTTP/3?"}
   M -->|"Yes"| OK["Confirm h3 in $http3"]
-  M -->|"No"| F["Check UDP blocking · TLS middleboxes"]
+  M -->|"No"| F["Check UDP blocking<br/>and TLS middleboxes"]
   OK --> R["0-RTT as a separate step<br/>ssl_early_data on"]
 ```
 
@@ -430,7 +430,7 @@ flowchart TD
   C["Client<br/>can forge XFF"] --> E["Edge LB<br/>strip client XFF<br/>record only observed value"]
   E --> N["nginx<br/>set_real_ip_from edge CIDR<br/>real_ip_recursive on"]
   N --> V["Envoy<br/>xff_trusted_cidrs or<br/>xff_num_trusted_hops"]
-  V --> A["Spring Boot 4.2<br/>forwarded.strategy=web-server<br/>narrow internal-proxies"]
+  V --> A["Spring Boot 4.2<br/>forwarded.strategy<br/>web-server<br/>narrow internal-proxies"]
   A --> L["Audit log · rate limit<br/>based on $remote_addr"]
 ```
 
