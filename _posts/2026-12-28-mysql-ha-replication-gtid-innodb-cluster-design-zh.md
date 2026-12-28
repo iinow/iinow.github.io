@@ -463,17 +463,17 @@ SAVE MYSQL USERS TO DISK;
 SAVE MYSQL QUERY RULES TO DISK;
 ```
 
-下表的变量均带 `mysql-monitor_` 前缀；默认值列按“内置默认值 / 打包 proxysql.cnf”顺序给出。
+下表的变量均带 `mysql-monitor_` 前缀；取值按“内置默认值 / 打包 proxysql.cnf”顺序给出。
 
-| 变量（`mysql-monitor_` 前缀） | 内置默认值 / 打包 | 含义 |
-|---|---|---|
-| `read_only_interval` | 1000ms / 1500ms | `read_only` 检查周期 |
-| `read_only_timeout` | 800ms / 500ms | 单次检查超时 |
-| `ping_interval` | 8000ms / 10000ms | ping 周期 |
-| `ping_timeout` | 1000ms / 500ms | ping 超时 |
-| `ping_max_failures` | 3 / 3 | 连续失败后摘除节点并断开连接 |
-| `groupreplication_healthcheck_interval` | 5000ms / 5000ms | GR 状态检查周期 |
-| `groupreplication_max_transactions_behind_count` | 3 / 3 | `max_transactions_behind` 连续超限多少次进入 SHUNNED |
+| 变量（`mysql-monitor_` 前缀） | 内置默认值 / 打包 · 含义 |
+|---|---|
+| `read_only_interval` | 1000ms / 1500ms · `read_only` 检查周期 |
+| `read_only_timeout` | 800ms / 500ms · 单次检查超时 |
+| `ping_interval` | 8000ms / 10000ms · ping 周期 |
+| `ping_timeout` | 1000ms / 500ms · ping 超时 |
+| `ping_max_failures` | 3 / 3 · 连续失败后摘除节点并断开连接 |
+| `groupreplication_healthcheck_interval` | 5000ms / 5000ms · GR 状态检查周期 |
+| `groupreplication_max_transactions_behind_count` | 3 / 3 · `max_transactions_behind` 连续超限多少次进入 SHUNNED |
 
 这里常见的误解是“ProxySQL 默认轮询 1500ms”。二进制内置默认值是 1000ms，1500ms 是打包配置文件首次启动时写入的值（该文件还会把 ping 设为 10000ms、read_only timeout 设为 500ms 等）。在运维文档里用 `SELECT * FROM runtime_global_variables WHERE variable_name LIKE 'mysql-monitor_read_only%';` 确认当前生效值并记录下来才准确。
 

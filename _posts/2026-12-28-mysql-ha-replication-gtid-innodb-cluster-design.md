@@ -41,7 +41,7 @@ ref: mysql-ha-replication-gtid-innodb-cluster-design
 |---|---|---|---|
 | MySQL 8.4 LTS | 2024-04-30 · 8.4.13.1 (2026-11-24) | 2029-04 / 2032-04 | `mysql_native_password` 기본 비활성 |
 | MySQL 9.7 LTS | 2026-04-21 · 9.7.4.1 (2026-11-24) | 2031-04 / 2034-04 | 9.7.0에서 Enterprise 전용 복제 컴포넌트 4종을 CE로 이동 |
-| MySQL 26.10 Innovation | 2026-10-20 · 26.10.0.1 (2026-11-24) | 다음 Innovation까지 | CalVer 트랙, Health Monitor CE 추가 |
+| MySQL 26.10 Innovation | 2026-10-20 · 26.10.0.1 (2026-11-24) | 다음 Innovation | CalVer 트랙, Health Monitor CE 추가 |
 | MySQL 8.0 | 2018-04 · 8.0.46 | 종료 (Premier 2025-04) | Extended 2026-04 종료, Sustaining Support만 |
 | MySQL 26.7 Innovation | 2026-07-28 · 26.7.1 (2026-08-18) | 종료 | 26.10으로 대체 |
 
@@ -462,17 +462,17 @@ SAVE MYSQL USERS TO DISK;
 SAVE MYSQL QUERY RULES TO DISK;
 ```
 
-아래 표의 변수는 모두 `mysql-monitor_` 접두사를 붙이며, 기본값 칸은 `내장 기본값 / 패키지 proxysql.cnf` 순서입니다.
+아래 표의 변수는 모두 `mysql-monitor_` 접두사를 붙이며, 값은 `내장 기본값 / 패키지 proxysql.cnf` 순서입니다.
 
-| 변수 (`mysql-monitor_` 접두사) | 내장 기본값 / 패키지 | 의미 |
-|---|---|---|
-| `read_only_interval` | 1000ms / 1500ms | `read_only` 확인 주기 |
-| `read_only_timeout` | 800ms / 500ms | 확인 1회 타임아웃 |
-| `ping_interval` | 8000ms / 10000ms | 핑 주기 |
-| `ping_timeout` | 1000ms / 500ms | 핑 타임아웃 |
-| `ping_max_failures` | 3 / 3 | 연속 실패 시 노드 제거·연결 종료 |
-| `groupreplication_healthcheck_interval` | 5000ms / 5000ms | GR 상태 확인 주기 |
-| `groupreplication_max_transactions_behind_count` | 3 / 3 | `max_transactions_behind` 초과가 몇 번 연속이면 SHUNNED |
+| 변수 (`mysql-monitor_` 접두사) | 내장 기본값 / 패키지 · 의미 |
+|---|---|
+| `read_only_interval` | 1000ms / 1500ms · `read_only` 확인 주기 |
+| `read_only_timeout` | 800ms / 500ms · 확인 1회 타임아웃 |
+| `ping_interval` | 8000ms / 10000ms · 핑 주기 |
+| `ping_timeout` | 1000ms / 500ms · 핑 타임아웃 |
+| `ping_max_failures` | 3 / 3 · 연속 실패 시 노드 제거·연결 종료 |
+| `groupreplication_healthcheck_interval` | 5000ms / 5000ms · GR 상태 확인 주기 |
+| `groupreplication_max_transactions_behind_count` | 3 / 3 · `max_transactions_behind` 초과가 몇 번 연속이면 SHUNNED |
 
 여기서 자주 오해되는 것이 "ProxySQL 기본 폴링 1500ms"입니다. 바이너리 자체의 기본값은 1000ms이고 1500ms는 패키지 설정 파일이 처음 생성 시 넣는 값입니다(패키지 `/etc/proxysql.cnf`는 ping 10000ms, read_only timeout 500ms 등도 함께 바꿉니다). 운영 문서에는 둘 중 어느 값이 적용 중인지 `SELECT * FROM runtime_global_variables WHERE variable_name LIKE 'mysql-monitor_read_only%';`로 확인해 적어 두는 것이 정확합니다.
 

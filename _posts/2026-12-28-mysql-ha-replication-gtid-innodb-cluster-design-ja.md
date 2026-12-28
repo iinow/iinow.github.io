@@ -463,17 +463,17 @@ SAVE MYSQL USERS TO DISK;
 SAVE MYSQL QUERY RULES TO DISK;
 ```
 
-以下の変数はすべて `mysql-monitor_` 接頭辞が付きます。既定値欄は「内蔵既定値 / パッケージ proxysql.cnf」の順です。
+以下の変数はすべて `mysql-monitor_` 接頭辞が付きます。値は「内蔵既定値 / パッケージ proxysql.cnf」の順です。
 
-| 変数（`mysql-monitor_` 接頭辞） | 内蔵既定値 / パッケージ | 意味 |
-|---|---|---|
-| `read_only_interval` | 1000ms / 1500ms | `read_only` 確認周期 |
-| `read_only_timeout` | 800ms / 500ms | 1 回の確認タイムアウト |
-| `ping_interval` | 8000ms / 10000ms | ping 周期 |
-| `ping_timeout` | 1000ms / 500ms | ping タイムアウト |
-| `ping_max_failures` | 3 / 3 | 連続失敗でノード削除・接続切断 |
-| `groupreplication_healthcheck_interval` | 5000ms / 5000ms | GR 状態確認周期 |
-| `groupreplication_max_transactions_behind_count` | 3 / 3 | `max_transactions_behind` 超過が何回連続で SHUNNED にするか |
+| 変数（`mysql-monitor_` 接頭辞） | 内蔵既定値 / パッケージ · 意味 |
+|---|---|
+| `read_only_interval` | 1000ms / 1500ms · `read_only` 確認周期 |
+| `read_only_timeout` | 800ms / 500ms · 1 回の確認タイムアウト |
+| `ping_interval` | 8000ms / 10000ms · ping 周期 |
+| `ping_timeout` | 1000ms / 500ms · ping タイムアウト |
+| `ping_max_failures` | 3 / 3 · 連続失敗でノード削除・接続切断 |
+| `groupreplication_healthcheck_interval` | 5000ms / 5000ms · GR 状態確認周期 |
+| `groupreplication_max_transactions_behind_count` | 3 / 3 · `max_transactions_behind` 超過が何回連続で SHUNNED にするか |
 
 ここでよく誤解されるのが「ProxySQL の既定ポーリングは 1500ms」です。バイナリ自体の既定値は 1000ms で、1500ms はパッケージの設定ファイルが初回起動時に書き込む値です（パッケージの `/etc/proxysql.cnf` は ping 10000ms、read_only timeout 500ms なども一緒に変えます）。運用ドキュメントにはどちらが有効か `SELECT * FROM runtime_global_variables WHERE variable_name LIKE 'mysql-monitor_read_only%';` で確認して書いておくのが正確です。
 

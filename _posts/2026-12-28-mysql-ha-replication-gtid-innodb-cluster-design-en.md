@@ -463,17 +463,17 @@ SAVE MYSQL USERS TO DISK;
 SAVE MYSQL QUERY RULES TO DISK;
 ```
 
-Every variable below takes the `mysql-monitor_` prefix; the default column reads `built-in / packaged proxysql.cnf`.
+Every variable below takes the `mysql-monitor_` prefix; values read `built-in / packaged proxysql.cnf`.
 
-| Variable (`mysql-monitor_` prefix) | Built-in / packaged | Meaning |
-|---|---|---|
-| `read_only_interval` | 1000ms / 1500ms | `read_only` check interval |
-| `read_only_timeout` | 800ms / 500ms | Per-check timeout |
-| `ping_interval` | 8000ms / 10000ms | Ping interval |
-| `ping_timeout` | 1000ms / 500ms | Ping timeout |
-| `ping_max_failures` | 3 / 3 | Consecutive misses before node removal and connection kill |
-| `groupreplication_healthcheck_interval` | 5000ms / 5000ms | GR health check interval |
-| `groupreplication_max_transactions_behind_count` | 3 / 3 | Consecutive `max_transactions_behind` breaches before SHUNNED |
+| Variable (`mysql-monitor_` prefix) | Built-in / packaged · meaning |
+|---|---|
+| `read_only_interval` | 1000ms / 1500ms · `read_only` check interval |
+| `read_only_timeout` | 800ms / 500ms · per-check timeout |
+| `ping_interval` | 8000ms / 10000ms · ping interval |
+| `ping_timeout` | 1000ms / 500ms · ping timeout |
+| `ping_max_failures` | 3 / 3 · consecutive misses before node removal and connection kill |
+| `groupreplication_healthcheck_interval` | 5000ms / 5000ms · GR health check interval |
+| `groupreplication_max_transactions_behind_count` | 3 / 3 · consecutive `max_transactions_behind` breaches before SHUNNED |
 
 One common misconception is that "ProxySQL polls every 1500 ms by default". The binary default is 1000 ms; 1500 ms is what the packaged configuration file writes on first start (that file also sets ping to 10000 ms and read_only timeout to 500 ms). Check which is active with `SELECT * FROM runtime_global_variables WHERE variable_name LIKE 'mysql-monitor_read_only%';` and write it down.
 
