@@ -546,12 +546,12 @@ flowchart TB
   T5 -.-> T6["同时 connect_timeout 1<br/>约 7.5 秒恢复写入"]
 ```
 
-| 设置 | 默认值 | 调优 | 缩短的区间 | 代价 |
-|---|---|---|---|---|
-| `expelTimeout` | 5 秒 | 0 秒 | 怀疑到驱逐选举的 21 秒级 → 6.3 秒 | 6 秒网络抖动也会驱逐成员。8.0.21 之前的默认值是 0 |
-| Router `connect_timeout` | 5 秒 | 1 秒 | 等待已故 PRIMARY 的时间 15.7 → 7.6 秒 | 同机房宽裕，跨地域太短 |
-| `autorejoin_tries` | 3 | 0~1 | 不是恢复时间；缩短误驱逐后 5 分钟×3 的重入等待 | 放弃自动重入 |
-| Router `ttl` / notifications | 0.5 秒 / off | 60 秒 / on | 降低元数据轮询负载 | 通知延迟、依赖 X Protocol 端口 |
+| 设置 | 默认 → 调优 | 缩短的区间 | 代价 |
+|---|---|---|---|
+| `expelTimeout` | 5 秒 → 0 秒 | 怀疑到驱逐选举的 21 秒级 → 6.3 秒 | 6 秒网络抖动也会驱逐成员。8.0.21 之前的默认值是 0 |
+| Router `connect_timeout` | 5 秒 → 1 秒 | 等待已故 PRIMARY 的时间 15.7 → 7.6 秒 | 同机房宽裕，跨地域太短 |
+| `autorejoin_tries` | 3 → 0~1 | 不是恢复时间；缩短误驱逐后 5 分钟×3 的重入等待 | 放弃自动重入 |
+| Router `ttl` / notifications | 0.5 秒 / off → 60 秒 / on | 降低元数据轮询负载 | 通知延迟、依赖 X Protocol 端口 |
 
 表中的 `expelTimeout` 是 AdminAPI 选项 `group_replication_member_expel_timeout` 的简写，`autorejoin_tries` 是 `group_replication_autorejoin_tries` 的简写。
 

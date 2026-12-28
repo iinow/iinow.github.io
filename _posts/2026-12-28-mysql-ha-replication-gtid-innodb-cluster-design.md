@@ -545,12 +545,12 @@ flowchart TB
   T5 -.-> T6["connect_timeout 1 함께 적용<br/>쓰기 재개 약 7.5초"]
 ```
 
-| 설정 | 기본값 | 튜닝 | 줄어드는 구간 | 대가 |
-|---|---|---|---|---|
-| `expelTimeout` | 5초 | 0초 | 의심 후 추방·선출 21초대 → 6.3초 | 6초짜리 네트워크 순단에도 멤버가 추방됨. 8.0.21 이전 기본값은 0이었음 |
-| Router `connect_timeout` | 5초 | 1초 | Router가 죽은 PRIMARY를 기다리는 시간 15.7 → 7.6초 | 동일 IDC에서는 여유가 있지만 리전 간에는 너무 짧음 |
-| `autorejoin_tries` | 3 | 0~1 | (복구 시간 아님) 오추방 후 재합류 대기 5분×3을 줄임 | 재합류 자동화 포기 |
-| Router `ttl` / notifications | 0.5초 / off | 60초 / on | 메타데이터 폴링 부하 감소 | 알림 지연·X Protocol 포트 의존 |
+| 설정 | 기본 → 튜닝 | 줄어드는 구간 | 대가 |
+|---|---|---|---|
+| `expelTimeout` | 5초 → 0초 | 의심 후 추방·선출 21초대 → 6.3초 | 6초짜리 네트워크 순단에도 멤버가 추방됨. 8.0.21 이전 기본값은 0이었음 |
+| Router `connect_timeout` | 5초 → 1초 | Router가 죽은 PRIMARY를 기다리는 시간 15.7 → 7.6초 | 동일 IDC에서는 여유가 있지만 리전 간에는 너무 짧음 |
+| `autorejoin_tries` | 3 → 0~1 | (복구 시간 아님) 오추방 후 재합류 대기 5분×3을 줄임 | 재합류 자동화 포기 |
+| Router `ttl` / notifications | 0.5초 / off → 60초 / on | 메타데이터 폴링 부하 감소 | 알림 지연·X Protocol 포트 의존 |
 
 표에서 `expelTimeout`은 AdminAPI 옵션인 `group_replication_member_expel_timeout`, `autorejoin_tries`는 `group_replication_autorejoin_tries`의 줄임 표기입니다.
 

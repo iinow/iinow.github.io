@@ -546,12 +546,12 @@ flowchart TB
   T5 -.-> T6["with connect_timeout 1<br/>writes resume around 7.5s"]
 ```
 
-| Setting | Default | Tuned | Segment reduced | Price |
-|---|---|---|---|---|
-| `expelTimeout` | 5 s | 0 s | Suspicion to election: ~21 s → 6.3 s | A 6 s network blip expels a member. 0 was the default before 8.0.21 |
-| Router `connect_timeout` | 5 s | 1 s | Waiting on the dead PRIMARY: 15.7 → 7.6 s | Generous in one data center, too tight across regions |
-| `autorejoin_tries` | 3 | 0–1 | Not recovery time; cuts 5 min × 3 waits after a false expulsion | Gives up automatic rejoin |
-| Router `ttl` / notifications | 0.5 s / off | 60 s / on | Metadata polling load | Alert propagation depends on the X Protocol port |
+| Setting | Default → tuned | Segment reduced | Price |
+|---|---|---|---|
+| `expelTimeout` | 5 s → 0 s | Suspicion to election: ~21 s → 6.3 s | A 6 s network blip expels a member. 0 was the default before 8.0.21 |
+| Router `connect_timeout` | 5 s → 1 s | Waiting on the dead PRIMARY: 15.7 → 7.6 s | Generous in one data center, too tight across regions |
+| `autorejoin_tries` | 3 → 0–1 | Not recovery time; cuts 5 min × 3 waits after a false expulsion | Gives up automatic rejoin |
+| Router `ttl` / notifications | 0.5 s / off → 60 s / on | Metadata polling load | Alert propagation depends on the X Protocol port |
 
 In the table `expelTimeout` is the AdminAPI option for `group_replication_member_expel_timeout`, and `autorejoin_tries` is short for `group_replication_autorejoin_tries`.
 

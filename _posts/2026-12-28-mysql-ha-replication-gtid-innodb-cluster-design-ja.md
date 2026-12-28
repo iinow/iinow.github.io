@@ -546,12 +546,12 @@ flowchart TB
   T5 -.-> T6["connect_timeout 1 と併用<br/>書き込み再開 約 7.5 秒"]
 ```
 
-| 設定 | 既定値 | チューニング | 縮む区間 | 代償 |
-|---|---|---|---|---|
-| `expelTimeout` | 5 秒 | 0 秒 | 疑いから追放・選出まで 21 秒台 → 6.3 秒 | 6 秒のネットワーク瞬断でもメンバーが追放される。8.0.21 以前の既定値は 0 だった |
-| Router `connect_timeout` | 5 秒 | 1 秒 | 死んだ PRIMARY を待つ時間 15.7 → 7.6 秒 | 同一 IDC なら余裕があるがリージョン間では短すぎる |
-| `autorejoin_tries` | 3 | 0〜1 | （復旧時間ではない）誤追放後の再参加待ち 5 分×3 を短縮 | 再参加の自動化を諦める |
-| Router `ttl` / notifications | 0.5 秒 / off | 60 秒 / on | メタデータポーリング負荷を減らす | 通知遅延・X Protocol ポート依存 |
+| 設定 | 既定値 → チューニング | 縮む区間 | 代償 |
+|---|---|---|---|
+| `expelTimeout` | 5 秒 → 0 秒 | 疑いから追放・選出まで 21 秒台 → 6.3 秒 | 6 秒のネットワーク瞬断でもメンバーが追放される。8.0.21 以前の既定値は 0 だった |
+| Router `connect_timeout` | 5 秒 → 1 秒 | 死んだ PRIMARY を待つ時間 15.7 → 7.6 秒 | 同一 IDC なら余裕があるがリージョン間では短すぎる |
+| `autorejoin_tries` | 3 → 0〜1 | （復旧時間ではない）誤追放後の再参加待ち 5 分×3 を短縮 | 再参加の自動化を諦める |
+| Router `ttl` / notifications | 0.5 秒 / off → 60 秒 / on | メタデータポーリング負荷を減らす | 通知遅延・X Protocol ポート依存 |
 
 表の `expelTimeout` は AdminAPI オプション `group_replication_member_expel_timeout`、`autorejoin_tries` は `group_replication_autorejoin_tries` の略記です。
 
