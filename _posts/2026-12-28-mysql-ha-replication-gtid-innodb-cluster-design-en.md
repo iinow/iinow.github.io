@@ -13,7 +13,7 @@ permalink: /en/posts/mysql-ha-replication-gtid-innodb-cluster-design/
 <dl class="facts">
   <div><dt>MySQL 8.4 LTS</dt><dd class="long">8.4.13.1</dd></div>
   <div><dt>MySQL 9.7 LTS</dt><dd class="long">9.7.4.1</dd></div>
-  <div><dt>expelTimeout default</dt><dd>5<small>s</small></dd></div>
+  <div><dt>Expel timeout</dt><dd>5<small>s</small></dd></div>
   <div><dt>Measured failover</dt><dd class="long">24–31<small>s</small></dd></div>
 </dl>
 
@@ -536,7 +536,7 @@ Two settings narrow it. In the experiment `cluster.setOption('expelTimeout', 0)`
 
 ```mermaid
 flowchart TB
-  T0["0s<br/>PRIMARY frozen<br/>TCP still accepts"] --> T1["5s<br/>other members raise suspicion"]
+  T0["0s<br/>PRIMARY frozen<br/>TCP still accepts"] --> T1["5s<br/>members raise suspicion"]
   T1 --> T2["15.7s<br/>Router metadata fails<br/>6446 closes, cuts clients"]
   T2 --> T3["21.6s<br/>member expelled<br/>new PRIMARY elected"]
   T3 --> T4["30.8s<br/>Router 6446 reopens<br/>first write succeeds"]
@@ -574,7 +574,7 @@ flowchart TB
   Q -->|"no"| E3100["before_commit observer fails<br/>ERROR 3100, rolled back"]
   E3100 --> EXIT["on expulsion OFFLINE_MODE<br/>connections closed<br/>super_read_only ON"]
   EXIT --> E1290["later writes get ERROR 1290<br/>or OFFLINE_MODE refusal"]
-  E1290 --> RETRY["client retries<br/>Router routes to new PRIMARY"]
+  E1290 --> RETRY["client retries<br/>Router routes to PRIMARY"]
   RETRY --> NEW["new PRIMARY<br/>default consistency kept<br/>resumes after backlog"]
 ```
 

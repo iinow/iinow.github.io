@@ -573,7 +573,7 @@ flowchart TB
   Q -->|"はい"| OK["認証通過<br/>正常にコミット"]
   Q -->|"いいえ"| E3100["before_commit 監視失敗<br/>ERROR 3100 でロールバック"]
   E3100 --> EXIT["追放後 OFFLINE_MODE<br/>接続終了<br/>super_read_only ON"]
-  EXIT --> E1290["以後の書き込みは ERROR 1290<br/>または OFFLINE_MODE で拒否"]
+  EXIT --> E1290["以後の書き込みは ERROR 1290<br/>または接続拒否"]
   E1290 --> RETRY["クライアント再試行<br/>Router が新 PRIMARY へ転送"]
   RETRY --> NEW["新 PRIMARY<br/>既定の一貫性を維持<br/>バックログ適用後に再開"]
 ```
