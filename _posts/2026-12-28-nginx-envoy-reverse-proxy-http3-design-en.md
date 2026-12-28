@@ -14,7 +14,7 @@ permalink: /en/posts/nginx-envoy-reverse-proxy-http3-design/
   <div><dt>nginx stable</dt><dd>1.30.9</dd></div>
   <div><dt>Envoy</dt><dd>1.40.2</dd></div>
   <div><dt>keepalive default</dt><dd class="long">32 local</dd></div>
-  <div><dt>ssl_early_data</dt><dd class="long">off by default</dd></div>
+  <div><dt>ssl_early_data</dt><dd class="long">off</dd></div>
 </dl>
 
 The reverse proxy is the layer where incidents most often surface. Application code looks fine, yet 502s show up a few times a day, every client IP in the logs is the load balancer, HTTP/3 is enabled but browsers quietly stay on HTTP/2, and X-Forwarded-For (XFF) was trusted as-is so rate limits can be bypassed.
