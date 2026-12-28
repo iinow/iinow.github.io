@@ -11,7 +11,7 @@ ref: gradle-build-optimization-multimodule-design
 
 <dl class="facts">
   <div><dt>Gradle</dt><dd>9.9.4</dd></div>
-  <div><dt>Isolated Projects</dt><dd class="long">Incubating · 9.7+</dd></div>
+  <div><dt>Isolated Projects</dt><dd class="long">Incubating</dd></div>
   <div><dt>Configuration Cache</dt><dd class="long">Gradle 10 기본</dd></div>
   <div><dt>Foojay resolver</dt><dd class="long">1.0.0</dd></div>
 </dl>
