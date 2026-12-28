@@ -11,10 +11,10 @@ permalink: /zh/posts/kubernetes-secrets-eso-vault-rotation-design/
 ---
 
 <dl class="facts">
-  <div><dt>Secret 加密</dt><dd>KMS v2</dd></div>
-  <div><dt>ESO</dt><dd>v3.0</dd></div>
-  <div><dt>Reloader</dt><dd>v1.4.25</dd></div>
-  <div><dt>检查清单</dt><dd>12<small>项</small></dd></div>
+  <div><dt>Secret 加密</dt><dd class="long">KMS v2</dd></div>
+  <div><dt>ESO</dt><dd class="long">v3.0</dd></div>
+  <div><dt>Reloader</dt><dd class="long">v1.4.25</dd></div>
+  <div><dt>检查清单</dt><dd class="long">12<small>项</small></dd></div>
 </dl>
 
 默认配置下，Kubernetes 的 Secret 在 etcd 中几乎原样保存。如果 API 服务器启动时没有 `--encryption-provider-config`，唯一的提供者就是 `identity`，`data` 字段会以 Base64 字符串直接写进 etcd。Base64 只是编码而不是加密：能访问 etcd 或拥有 Secret 读权限的人会看到原值。更糟的是，任何能创建挂载该 Secret 的 Pod 的人，即使没有直接读权限，也能把值取出来。

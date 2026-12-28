@@ -11,10 +11,10 @@ permalink: /ja/posts/kubernetes-secrets-eso-vault-rotation-design/
 ---
 
 <dl class="facts">
-  <div><dt>Secret 暗号化</dt><dd>KMS v2</dd></div>
-  <div><dt>ESO</dt><dd>v3.0</dd></div>
-  <div><dt>Reloader</dt><dd>v1.4.25</dd></div>
-  <div><dt>チェックリスト</dt><dd>12<small>項目</small></dd></div>
+  <div><dt>Secret 暗号化</dt><dd class="long">KMS v2</dd></div>
+  <div><dt>ESO</dt><dd class="long">v3.0</dd></div>
+  <div><dt>Reloader</dt><dd class="long">v1.4.25</dd></div>
+  <div><dt>チェックリスト</dt><dd class="long">12<small>項目</small></dd></div>
 </dl>
 
 Kubernetes の Secret は、既定の設定では etcd にほとんど手を加えずに保存されます。API サーバーが `--encryption-provider-config` なしで起動すると、プロバイダーは `identity` だけになり、`data` の値は Base64 の文字列のまま etcd に入ります。Base64 はエンコードであって暗号化ではなく、etcd に到達できる人や Secret を読む権限を持つ人には値がそのまま見えます。さらに、Secret を使う Pod を作れる人は、直接の読み取り権限がなくても値を取り出せます。
@@ -85,11 +85,11 @@ flowchart TB
   subgraph CP["コントロールプレーン"]
     A["kubectl apply<br/>Secret マニフェスト"] --> B["kube-apiserver<br/>EncryptionConfiguration<br/>先頭プロバイダー = kms v2"]
     B -->|"gRPC · Unix ソケット"| C["KMS プラグイン<br/>timeout 既定 3 秒"]
-    C <-->|"Encrypt · Decrypt<br/>Status を 1 分ごとにポーリング"| D["リモート KMS<br/>KEK · key_id"]
+    C <-->|"Encrypt · Decrypt<br/>Status を毎分ポーリング"| D["リモート KMS<br/>KEK · key_id"]
     B -->|"シードと乱数から DEK を導出<br/>AES-GCM で暗号化"| E["etcd<br/>k8s:enc:kms:v2: 接頭辞"]
   end
   F["既定の identity<br/>Base64 は平文同然"] -.-> E
-  G["automatic-reload<br/>設定ファイルを 1 分ごとに確認"] -.-> B
+  G["automatic-reload<br/>設定ファイルを毎分確認"] -.-> B
 ```
 
 ### 1.4 鍵を変えるとき — 自動リロードと再暗号化

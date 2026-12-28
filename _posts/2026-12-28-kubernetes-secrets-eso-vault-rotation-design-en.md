@@ -11,10 +11,10 @@ permalink: /en/posts/kubernetes-secrets-eso-vault-rotation-design/
 ---
 
 <dl class="facts">
-  <div><dt>Encryption</dt><dd>KMS v2</dd></div>
-  <div><dt>ESO</dt><dd>v3.0</dd></div>
-  <div><dt>Reloader</dt><dd>v1.4.25</dd></div>
-  <div><dt>Checklist</dt><dd>12<small>items</small></dd></div>
+  <div><dt>Encryption</dt><dd class="long">KMS v2</dd></div>
+  <div><dt>ESO</dt><dd class="long">v3.0</dd></div>
+  <div><dt>Reloader</dt><dd class="long">v1.4.25</dd></div>
+  <div><dt>Checklist</dt><dd class="long">12<small>items</small></dd></div>
 </dl>
 
 By default, Kubernetes stores a Secret in etcd and does very little to it. If the API server starts without `--encryption-provider-config`, the only provider is `identity`, and the `data` field lands in etcd as plain Base64 text. Base64 is an encoding, not encryption: anyone who can reach etcd or who holds read access to the Secret sees the value as-is. Worse, anyone allowed to create a Pod that uses a Secret can recover its value even without direct read permission.
@@ -86,7 +86,7 @@ flowchart TB
     A["kubectl apply<br/>Secret manifest"] --> B["kube-apiserver<br/>EncryptionConfiguration<br/>first provider = kms v2"]
     B -->|"gRPC · Unix socket"| C["KMS plugin<br/>timeout default 3s"]
     C <-->|"Encrypt · Decrypt<br/>Status poll every 1 min"| D["Remote KMS<br/>KEK · key_id"]
-    B -->|"derive DEK from seed + random<br/>encrypt with AES-GCM"| E["etcd<br/>k8s:enc:kms:v2: prefix"]
+    B -->|"derive single-use DEK<br/>encrypt with AES-GCM"| E["etcd<br/>k8s:enc:kms:v2: prefix"]
   end
   F["Default identity<br/>Base64 is plain text"] -.-> E
   G["automatic-reload<br/>polls config file every 1 min"] -.-> B
@@ -150,8 +150,8 @@ The tools differ along two axes: where the source of truth lives, and how the va
 
 ```mermaid
 flowchart TB
-  A["Where does the secret originate"] --> B{"Manage with<br/>Git only"}
-  B -->|"yes · offline kubeseal"| C["Sealed Secrets<br/>sealing key renews every 30 days"]
+  A["Where does the<br/>secret originate"] --> B{"Manage with<br/>Git only"}
+  B -->|"yes · offline kubeseal"| C["Sealed Secrets<br/>sealing key: 30 days"]
   B -->|"yes · age · KMS"| D["SOPS + age · KMS<br/>Argo CD KSOPS · AVP"]
   B -->|"no · external store"| E{"Inject as a<br/>Kubernetes Secret"}
   E -->|"yes"| F["ESO v3 · VSO 2.0<br/>ExternalSecret → Secret<br/>roll out with Reloader"]

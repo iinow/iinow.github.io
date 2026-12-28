@@ -10,10 +10,10 @@ ref: kubernetes-secrets-eso-vault-rotation-design
 ---
 
 <dl class="facts">
-  <div><dt>Secret 암호화</dt><dd>KMS v2</dd></div>
-  <div><dt>ESO</dt><dd>v3.0</dd></div>
-  <div><dt>Reloader</dt><dd>v1.4.25</dd></div>
-  <div><dt>체크리스트</dt><dd>12<small>항목</small></dd></div>
+  <div><dt>Secret 암호화</dt><dd class="long">KMS v2</dd></div>
+  <div><dt>ESO</dt><dd class="long">v3.0</dd></div>
+  <div><dt>Reloader</dt><dd class="long">v1.4.25</dd></div>
+  <div><dt>체크리스트</dt><dd class="long">12<small>항목</small></dd></div>
 </dl>
 
 쿠버네티스 Secret은 기본 설정에서 etcd에 아무렇게나 저장됩니다. API 서버가 `--encryption-provider-config` 없이 뜨면 제공자는 `identity` 하나뿐이고, Secret의 `data` 값은 Base64 문자열 그대로 etcd에 들어갑니다. Base64는 인코딩이라 암호화가 아니고, etcd에 닿을 수 있거나 Secret을 읽을 권한이 있는 사람에게는 값이 그대로 보입니다. 게다가 Secret을 쓰는 Pod를 만들 수 있는 사람은 직접 읽기 권한이 없어도 그 값을 꺼내 볼 수 있습니다.
