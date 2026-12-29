@@ -350,20 +350,20 @@ dmesg -T | grep -i nf_conntrack    # table full 消息
 
 ### 5.1 safe 的标准与截至 1.38 的 safe 列表
 
-Kubernetes 文档的定义是：**safe sysctl** 必须是 namespaced 的，给一个 Pod 设置不会影响节点上的其他 Pod，不会损害节点健康，也不能在 Pod 资源上限之外获取 CPU 或内存。大多数 namespaced sysctl 并不满足这个标准。
+Kubernetes 文档的定义是：**safe sysctl** 必须是 namespaced 的，给一个 Pod 设置不会影响节点上的其他 Pod，不会损害节点健康，也不能在 Pod 资源上限之外获取 CPU 或内存。大多数 namespaced sysctl 并不满足这个标准。下表省略了 `net.ipv4.` 前缀（`tcp_syncookies` 即 `net.ipv4.tcp_syncookies`）。
 
 | safe sysctl | 引入 | 内核要求 |
 |---|---|---|
 | `kernel.shm_rmid_forced` | 最初 | — |
-| `net.ipv4.ip_local_port_range` | 最初 | — |
-| `net.ipv4.tcp_syncookies` | 最初 | 4.5 及以下非 namespaced |
-| `net.ipv4.ping_group_range` | 1.18 | — |
-| `net.ipv4.ip_unprivileged_port_start` | 1.22 | — |
-| `net.ipv4.ip_local_reserved_ports` | 1.27 | 3.16+ |
-| `net.ipv4.tcp_keepalive_time`·`_intvl`·`_probes` | 1.29 | 4.5+ |
-| `net.ipv4.tcp_fin_timeout` | 1.29 | 4.6+ |
-| `net.ipv4.tcp_rmem`·`tcp_wmem` | **1.32** | 4.15+ |
-| `net.ipv4.tcp_slow_start_after_idle`·`tcp_notsent_lowat` | **1.37** | 4.15+ / 4.6+ |
+| `ip_local_port_range` | 最初 | — |
+| `tcp_syncookies` | 最初 | 4.5 及以下非 namespaced |
+| `ping_group_range` | 1.18 | — |
+| `ip_unprivileged_port_start` | 1.22 | — |
+| `ip_local_reserved_ports` | 1.27 | 3.16+ |
+| `tcp_keepalive_time`·`_intvl`·`_probes` | 1.29 | 4.5+ |
+| `tcp_fin_timeout` | 1.29 | 4.6+ |
+| `tcp_rmem`·`tcp_wmem` | **1.32** | 4.15+ |
+| `tcp_slow_start_after_idle`·`tcp_notsent_lowat` | **1.37** | 4.15+ / 4.6+ |
 
 有两个例外：`net.*` sysctl **不允许用于 `hostNetwork: true` 的 Pod**；`tcp_syncookies` 在 4.5 及以下内核不是 namespaced。列表之外的都是 unsafe，默认关闭，需要在节点上通过 kubelet `--allowed-unsafe-sysctls='net.core.somaxconn'` 放行。在未放行的节点上，该类 Pod 会被调度但启动失败。文档建议给使用 unsafe sysctl 的节点打 taint，再用 toleration 只让需要的 Pod 落上去。没有命名空间的节点级 sysctl（如 `net.netfilter.*`）则通过特权 DaemonSet 或节点启动配置写入。
 

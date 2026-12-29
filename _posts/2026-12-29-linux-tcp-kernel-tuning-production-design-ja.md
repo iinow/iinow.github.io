@@ -350,20 +350,20 @@ dmesg -T | grep -i nf_conntrack    # table full のメッセージ
 
 ### 5.1 safeの基準と1.38までのsafe一覧
 
-Kubernetesドキュメントの定義はこうです。**safe sysctl**は名前空間化（namespaced）されていて、一つのPodに設定しても他のPodに影響せず、ノードの健康を害さず、Podのリソース上限の外でCPUやメモリを得られないものでなければなりません。ほとんどのnamespaced sysctlはこの基準を満たしません。
+Kubernetesドキュメントの定義はこうです。**safe sysctl**は名前空間化（namespaced）されていて、一つのPodに設定しても他のPodに影響せず、ノードの健康を害さず、Podのリソース上限の外でCPUやメモリを得られないものでなければなりません。ほとんどのnamespaced sysctlはこの基準を満たしません。表では`net.ipv4.`の接頭辞を省略しています（`tcp_syncookies` = `net.ipv4.tcp_syncookies`）。
 
 | safe sysctl | 導入 | カーネル条件 |
 |---|---|---|
 | `kernel.shm_rmid_forced` | 最初から | — |
-| `net.ipv4.ip_local_port_range` | 最初から | — |
-| `net.ipv4.tcp_syncookies` | 最初から | 4.5以下はnamespacedでない |
-| `net.ipv4.ping_group_range` | 1.18 | — |
-| `net.ipv4.ip_unprivileged_port_start` | 1.22 | — |
-| `net.ipv4.ip_local_reserved_ports` | 1.27 | 3.16+ |
-| `net.ipv4.tcp_keepalive_time`・`_intvl`・`_probes` | 1.29 | 4.5+ |
-| `net.ipv4.tcp_fin_timeout` | 1.29 | 4.6+ |
-| `net.ipv4.tcp_rmem`・`tcp_wmem` | **1.32** | 4.15+ |
-| `net.ipv4.tcp_slow_start_after_idle`・`tcp_notsent_lowat` | **1.37** | 4.15+ / 4.6+ |
+| `ip_local_port_range` | 最初から | — |
+| `tcp_syncookies` | 最初から | 4.5以下はnamespacedでない |
+| `ping_group_range` | 1.18 | — |
+| `ip_unprivileged_port_start` | 1.22 | — |
+| `ip_local_reserved_ports` | 1.27 | 3.16+ |
+| `tcp_keepalive_time`・`_intvl`・`_probes` | 1.29 | 4.5+ |
+| `tcp_fin_timeout` | 1.29 | 4.6+ |
+| `tcp_rmem`・`tcp_wmem` | **1.32** | 4.15+ |
+| `tcp_slow_start_after_idle`・`tcp_notsent_lowat` | **1.37** | 4.15+ / 4.6+ |
 
 例外が二つあります。`net.*` sysctlは**`hostNetwork: true`のPodでは許可されません**。また`tcp_syncookies`はカーネル4.5以下ではnamespacedではありません。この一覧の外はunsafeで既定は無効、ノードごとにkubeletの`--allowed-unsafe-sysctls='net.core.somaxconn'`のように許可する必要があります。許可されていないノードでは、そのPodはスケジュールされるものの起動に失敗します。ドキュメントはunsafe sysctlを使うノードにtaintを付け、tolerationで該当Podだけを寄せることを勧めています。名前空間を持たないノードレベルのsysctl（例：`net.netfilter.*`）は、特権DaemonSetやノードの起動設定で入れます。
 

@@ -350,20 +350,20 @@ Alert when `entries / limit` passes 80% or `early_drop` and `insert_failed` rise
 
 ### 5.1 The safe criterion and the safe list as of 1.38
 
-Kubernetes defines a **safe sysctl** as one that is namespaced, where setting it for one Pod cannot influence any other Pod on the node, cannot harm node health, and cannot gain CPU or memory outside the Pod's limits. Most namespaced sysctls do not meet that bar.
+Kubernetes defines a **safe sysctl** as one that is namespaced, where setting it for one Pod cannot influence any other Pod on the node, cannot harm node health, and cannot gain CPU or memory outside the Pod’s limits. Most namespaced sysctls do not meet that bar. The table drops the `net.ipv4.` prefix (`tcp_syncookies` means `net.ipv4.tcp_syncookies`).
 
 | Safe sysctl | Since | Kernel requirement |
 |---|---|---|
 | `kernel.shm_rmid_forced` | from the start | — |
-| `net.ipv4.ip_local_port_range` | from the start | — |
-| `net.ipv4.tcp_syncookies` | from the start | not namespaced on 4.5 or lower |
-| `net.ipv4.ping_group_range` | 1.18 | — |
-| `net.ipv4.ip_unprivileged_port_start` | 1.22 | — |
-| `net.ipv4.ip_local_reserved_ports` | 1.27 | 3.16+ |
-| `net.ipv4.tcp_keepalive_time`, `_intvl`, `_probes` | 1.29 | 4.5+ |
-| `net.ipv4.tcp_fin_timeout` | 1.29 | 4.6+ |
-| `net.ipv4.tcp_rmem`, `tcp_wmem` | **1.32** | 4.15+ |
-| `net.ipv4.tcp_slow_start_after_idle`, `tcp_notsent_lowat` | **1.37** | 4.15+ / 4.6+ |
+| `ip_local_port_range` | from the start | — |
+| `tcp_syncookies` | from the start | not namespaced on 4.5 or lower |
+| `ping_group_range` | 1.18 | — |
+| `ip_unprivileged_port_start` | 1.22 | — |
+| `ip_local_reserved_ports` | 1.27 | 3.16+ |
+| `tcp_keepalive_time`, `_intvl`, `_probes` | 1.29 | 4.5+ |
+| `tcp_fin_timeout` | 1.29 | 4.6+ |
+| `tcp_rmem`, `tcp_wmem` | **1.32** | 4.15+ |
+| `tcp_slow_start_after_idle`, `tcp_notsent_lowat` | **1.37** | 4.15+ / 4.6+ |
 
 Two exceptions apply. `net.*` sysctls are **not allowed on `hostNetwork: true` Pods**, and `tcp_syncookies` is not namespaced on kernels 4.5 or older. Anything outside this list is unsafe and off by default; a node must allow it through kubelet `--allowed-unsafe-sysctls='net.core.somaxconn'`. A Pod with a sysctl not allowed on its node is scheduled but fails to launch. The docs recommend tainting such nodes and using tolerations so only the right Pods land there. Node-level sysctls with no namespace (for example `net.netfilter.*`) go in through a privileged DaemonSet or node boot configuration.
 

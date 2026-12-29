@@ -349,20 +349,20 @@ dmesg -T | grep -i nf_conntrack    # table full 메시지
 
 ### 5.1 safe의 기준과 1.38까지의 safe 목록
 
-Kubernetes 문서의 정의는 이렇습니다. **safe sysctl**은 이름공간화(namespaced)되어 있고, 한 Pod에 설정해도 다른 Pod에 영향을 주지 않으며, 노드의 건강을 해치지 않고, Pod의 리소스 한도 밖에서 CPU·메모리를 얻을 수 없어야 합니다. 대부분의 namespaced sysctl은 이 기준을 통과하지 못합니다.
+Kubernetes 문서의 정의는 이렇습니다. **safe sysctl**은 이름공간화(namespaced)되어 있고, 한 Pod에 설정해도 다른 Pod에 영향을 주지 않으며, 노드의 건강을 해치지 않고, Pod의 리소스 한도 밖에서 CPU·메모리를 얻을 수 없어야 합니다. 대부분의 namespaced sysctl은 이 기준을 통과하지 못합니다. 아래 표는 `net.ipv4.` 접두사를 생략했습니다(`tcp_syncookies` = `net.ipv4.tcp_syncookies`).
 
 | safe sysctl | 도입 | 커널 조건 |
 |---|---|---|
 | `kernel.shm_rmid_forced` | 초기부터 | — |
-| `net.ipv4.ip_local_port_range` | 초기부터 | — |
-| `net.ipv4.tcp_syncookies` | 초기부터 | 4.5 이하는 namespaced 아님 |
-| `net.ipv4.ping_group_range` | 1.18 | — |
-| `net.ipv4.ip_unprivileged_port_start` | 1.22 | — |
-| `net.ipv4.ip_local_reserved_ports` | 1.27 | 3.16+ |
-| `net.ipv4.tcp_keepalive_time`·`_intvl`·`_probes` | 1.29 | 4.5+ |
-| `net.ipv4.tcp_fin_timeout` | 1.29 | 4.6+ |
-| `net.ipv4.tcp_rmem`·`tcp_wmem` | **1.32** | 4.15+ |
-| `net.ipv4.tcp_slow_start_after_idle`·`tcp_notsent_lowat` | **1.37** | 4.15+ / 4.6+ |
+| `ip_local_port_range` | 초기부터 | — |
+| `tcp_syncookies` | 초기부터 | 4.5 이하는 namespaced 아님 |
+| `ping_group_range` | 1.18 | — |
+| `ip_unprivileged_port_start` | 1.22 | — |
+| `ip_local_reserved_ports` | 1.27 | 3.16+ |
+| `tcp_keepalive_time`·`_intvl`·`_probes` | 1.29 | 4.5+ |
+| `tcp_fin_timeout` | 1.29 | 4.6+ |
+| `tcp_rmem`·`tcp_wmem` | **1.32** | 4.15+ |
+| `tcp_slow_start_after_idle`·`tcp_notsent_lowat` | **1.37** | 4.15+ / 4.6+ |
 
 예외가 둘 있습니다. `net.*` sysctl은 **`hostNetwork: true` Pod에서 허용되지 않습니다**. 또 `tcp_syncookies`는 커널 4.5 이하에서 namespaced가 아닙니다. 이 목록 밖의 unsafe sysctl은 기본 비활성이고, 노드별로 kubelet `--allowed-unsafe-sysctls='net.core.somaxconn'`처럼 허용해야 합니다. 허용되지 않은 노드에서 그 Pod는 스케줄은 되지만 기동에 실패합니다. 문서는 unsafe sysctl을 쓰는 노드에 taint를 걸고 toleration으로 해당 Pod만 보내도록 권합니다. 이름공간이 없는 노드 레벨 sysctl(예: `net.netfilter.*`)은 privileged DaemonSet이나 노드 부팅 설정으로 넣습니다.
 
@@ -376,7 +376,7 @@ Kubernetes 문서의 정의는 이렇습니다. **safe sysctl**은 이름공간�
 - `accept()`를 지연한 상태(대기 연결 256개, 수신 큐 데이터 16 MiB): 컨테이너 `memory.current` 8.49 MiB, `memory.stat`의 `sock` **0**
 - 이후 `accept()`만 하고 데이터를 읽지 않은 상태: `memory.current` 33.82 MiB, `sock` **25 MiB**
 
-데이터는 이미 서버의 수신 큐에 있었는데도 **`accept()`를 호출하기 전까지 Pod memcg에 과금되지 않았습니다.** 업스트림 Linux v7.2 메커니즘도 같습니다. `sk_clone()`이 새 소켓의 `sk_memcg`를 `NULL`로 두고("`sk->sk_memcg`는 `accept()` 시점에 채워진다"), `__inet_accept()`가 `mem_cgroup_sk_alloc()`과 `__sk_charge()`로 그제야 소켓을 memcg에 묶고 기존 메모리 사용량을 과금합니다. 그래서 2026-09-17 기준으로는 **cgroup v2만으로는 safe를 정당화할 수 없다**는 결론이며, `somaxconn`은 여전히 `--allowed-unsafe-sysctls`가 필요합니다. 값 자체를 Pod에 넣으려면 5.4의 `DefaultPodSysctls`가 현실적인 우회로입니다.
+데이터는 이미 서버의 수신 큐에 있었는데도 **`accept()`를 호출하기 전까지 Pod memcg에 과금되지 않았습니다.** 업스트림 Linux v7.2 메커니즘도 같습니다. `sk_clone()`이 새 소켓의 `sk_memcg`를 `NULL`로 두고("`sk->sk_memcg`는 `accept()` 시점에 채워진다"), `__inet_accept()`가 `mem_cgroup_sk_alloc()`과 `__sk_charge()`로 그제야 소켓을 memcg에 묶고 기존 메모리 사용량을 과금합니다. 그래서 2026-09-17 기준으로는 **cgroup v2만으로는 safe를 정당화할 수 없다**는 결론이며, `somaxconn`은 여전히 `--allowed-unsafe-sysctls`가 필요합니다. 값 자체를 Pod에 넣으려면 5.3의 `DefaultPodSysctls`가 현실적인 우회로입니다.
 
 ### 5.3 Kubernetes 1.38의 `DefaultPodSysctls` (Beta, 기본 활성)
 
