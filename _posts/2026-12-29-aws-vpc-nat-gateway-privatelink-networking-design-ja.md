@@ -62,9 +62,9 @@ GatewayエンドポイントはVPC全体に自動で効く機能ではありま�
 
 ```mermaid
 flowchart TB
-  A["プライベートサブネットのコンピュート"] --> B{"宛先はS3・DynamoDB<br/>系か？"}
+  A["プライベートサブネットの<br/>コンピュート"] --> B{"宛先はS3・DynamoDB<br/>系か？"}
   B -->|"いいえ"| C["NAT Gateway経由<br/>処理 $0.045/GB"]
-  B -->|"はい"| D{"サブネットのルートテーブルに<br/>Gatewayエンドポイント関連付け？"}
+  B -->|"はい"| D{"ルートテーブルに<br/>Gateway関連付け？"}
   D -->|"なし"| C
   D -->|"あり"| E["Gatewayエンドポイント経由<br/>追加コスト $0"]
   C --> F{"NAT Gatewayは<br/>同じAZか？"}
@@ -134,7 +134,7 @@ Regional NAT Gatewayは2つのモードで動作します。
 ```mermaid
 flowchart TB
   A["Regional NATを<br/>自動モードで作成"] --> B["専用ルートテーブルを作成<br/>IGW経路を含む"]
-  B --> C["プライベートサブネットのルート<br/>0.0.0.0/0 → RNAT ID"]
+  B --> C["プライベートサブネット<br/>0.0.0.0/0 → RNAT ID"]
   C --> D["新しいAZにENIを作成"]
   D --> E["ENI検知で自動拡張<br/>平均15〜20分・最大60分"]
   E --> F["完了前は既存AZが<br/>またいで処理"]
@@ -311,12 +311,12 @@ Cloud WANは複数リージョンのVPC・VPN・Direct Connectを1つの**宣言
 
 ```mermaid
 flowchart TB
-  S["VPC間・オンプレミス接続の要件"] --> Q1{"AWSサービスだけで<br/>足りるか？"}
+  S["VPC間・オンプレミスの<br/>接続要件"] --> Q1{"AWSサービスだけで<br/>足りるか？"}
   Q1 -->|"はい"| Q2{"S3・DynamoDB<br/>系か？"}
   Q2 -->|"はい"| G["Gatewayエンドポイント<br/>追加料金 $0"]
   Q2 -->|"いいえ"| I["Interfaceエンドポイント<br/>AZ時間単価＋GB単価"]
   Q1 -->|"いいえ"| Q3{"L7 HTTP・gRPCの<br/>サービス呼び出し？"}
-  Q3 -->|"はい"| L["VPC Lattice<br/>IAM認証・重み付きルーティング"]
+  Q3 -->|"はい"| L["VPC Lattice<br/>IAM認証・重み付き<br/>ルーティング"]
   Q3 -->|"いいえ"| Q4{"VPCは2〜3個か？"}
   Q4 -->|"はい"| P["VPC Peering<br/>1:1・非推移的"]
   Q4 -->|"いいえ"| Q5{"マルチリージョンの<br/>グローバルバックボーン？"}
@@ -369,7 +369,7 @@ flowchart TB
   G -->|"はい"| I["プレフィックスから/32を取得<br/>Podへ割り当て"]
   E --> J["サブネット枯渇時は<br/>Custom Networking<br/>100.64.0.0/10セカンダリCIDR"]
   H --> J
-  J --> K["ノードとPodのサブネットを分離<br/>ENIConfigで指定"]
+  J --> K["ノードとPodを分離<br/>ENIConfigで指定"]
 ```
 
 ### 5.3 設定例

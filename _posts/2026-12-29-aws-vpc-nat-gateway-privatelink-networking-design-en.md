@@ -64,7 +64,7 @@ There are three free gateway endpoints as of 2026. All three work the same way, 
 flowchart TB
   A["Compute in a private subnet"] --> B{"Is the destination<br/>S3 or DynamoDB?"}
   B -->|"No"| C["Through NAT gateway<br/>processing $0.045/GB"]
-  B -->|"Yes"| D{"Is the subnet route table<br/>associated with a gateway endpoint?"}
+  B -->|"Yes"| D{"Route table associated<br/>with the endpoint?"}
   D -->|"No"| C
   D -->|"Yes"| E["Through gateway endpoint<br/>additional cost $0"]
   C --> F{"Is the NAT gateway<br/>in the same AZ?"}
@@ -133,10 +133,10 @@ Automatic mode still has a gap. After an ENI appears in a new AZ, expansion take
 
 ```mermaid
 flowchart TB
-  A["Create Regional NAT gateway<br/>in automatic mode"] --> B["Dedicated route table created<br/>with an IGW route"]
+  A["Create Regional NAT<br/>in automatic mode"] --> B["Dedicated route table<br/>with an IGW route"]
   B --> C["Private subnet route<br/>0.0.0.0/0 → RNAT ID"]
   C --> D["ENI created in a new AZ"]
-  D --> E["Detected and auto-expanded<br/>15–20 min avg · 60 min max"]
+  D --> E["Auto-expand on ENI<br/>15–20 min · max 60 min"]
   E --> F["Before completion, an<br/>existing AZ handles traffic"]
   E --> G["Up to 32 IPs per AZ<br/>55,000 connections per IP"]
   G --> H{"Over 40,000 connections<br/>to one destination?"}
@@ -367,9 +367,9 @@ flowchart TB
   F --> G{"Contiguous /28<br/>free in the subnet?"}
   G -->|"No"| H["InsufficientCidrBlocks<br/>Subnet CIDR Reservation"]
   G -->|"Yes"| I["/32 taken from the prefix<br/>assigned to the pod"]
-  E --> J["If the subnet runs out<br/>Custom Networking<br/>100.64.0.0/10 secondary CIDR"]
+  E --> J["If the subnet runs out<br/>Custom Networking<br/>100.64.0.0/10<br/>secondary CIDR"]
   H --> J
-  J --> K["Separate node and pod subnets<br/>set in ENIConfig"]
+  J --> K["Separate node and pod<br/>subnets in ENIConfig"]
 ```
 
 ### 5.3 Configuration examples
