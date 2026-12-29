@@ -36,7 +36,7 @@ When a request arrives, AWS lays out every policy that applies to the request co
 
 | Step | Policy checked | What it does | If it does not pass |
 |---|---|---|---|
-| 1 | Explicit deny | `Deny` statements in SCPs, RCPs, resource policies, identity policies, boundaries, and session policies | Deny immediately |
+| 1 | Explicit deny | `Deny` statements in SCPs, RCPs, resource policies, identity policies, boundaries, and session policies | Deny |
 | 2 | Organizations RCP | `Allow` in RCPs attached to the resource-owning account (default `RCPFullAWSAccess`) | Implicit deny |
 | 3 | Organizations SCP | `Allow` in SCPs attached to the principal's account (default `FullAWSAccess`) | Implicit deny |
 | 4 | Resource-based policy | `Allow` on the resource itself; in the same account it can grant alone for certain principal types | Continue |
@@ -71,7 +71,7 @@ A cross-account request is evaluated twice. The caller's account (the trusted ac
 | Same account, resource policy | If it names the session ARN or user ARN directly, an implicit deny in the identity policy, boundary, or session policy does not affect the result | If it names the role ARN or a wildcard `aws:PrincipalArn`, the boundary and session policy still limit it |
 | Cross-account | Both the caller's account and the resource's account allow | Each account's SCP, RCP, boundary, and session policy apply separately |
 
-The policy below allows reading the whole bucket with `AllowAllS3Read`, while the second statement explicitly denies `contracts/*` is read without MFA. A single Deny wins over a broad Allow.
+The policy below allows reading the whole bucket with `AllowAllS3Read`, while the second statement explicitly denies reads of `contracts/*` without MFA. A single Deny wins over a broad Allow.
 
 ```json
 {
@@ -192,11 +192,11 @@ A resource control policy (RCP), launched on November 13, 2024, sets a maximum p
 
 SCPs and RCPs pay off most when paired with global condition keys. A statement or two can express "principals outside the organization cannot enter my resources" (identity perimeter), "my principals cannot leave to resources outside the organization" (resource perimeter), and "traffic only from expected networks" (network perimeter).
 
-| Perimeter | Goal | Policy | Main condition keys |
-|---|---|---|---|
-| Identity | Block outsiders from my resources | RCP | `aws:PrincipalOrgID`, `aws:PrincipalOrgPaths`, `aws:PrincipalAccount`, `aws:SourceAccount`, `aws:SourceOrgID` |
-| Resource | Block my principals from outside resources | SCP | `aws:ResourceOrgID`, `aws:ResourceOrgPaths`, `aws:ResourceAccount` |
-| Network | Allow only expected networks | SCP, RCP | `aws:SourceIp`, `aws:SourceVpc`, `aws:SourceVpce`, `aws:ViaAWSService` |
+| Perimeter (policy) | Goal | Main condition keys |
+|---|---|---|
+| Identity · RCP | Block outsiders from my resources | `aws:PrincipalOrgID`, `aws:PrincipalOrgPaths`, `aws:PrincipalAccount`, `aws:SourceAccount`, `aws:SourceOrgID` |
+| Resource · SCP | Block my principals from outside resources | `aws:ResourceOrgID`, `aws:ResourceOrgPaths`, `aws:ResourceAccount` |
+| Network · SCP, RCP | Allow only expected networks | `aws:SourceIp`, `aws:SourceVpc`, `aws:SourceVpce`, `aws:ViaAWSService` |
 
 The RCP below denies S3 access to principals without the organization ID. It denies only when `aws:PrincipalIsAWSService` is `false`, so AWS service principals — for example CloudTrail writing logs to a bucket — pass through. Forget that exception and log delivery can quietly stop the day you attach the RCP across the organization.
 
@@ -364,15 +364,15 @@ aws sts assume-role \
 
 STS has seven credential-vending APIs with different purposes. For least privilege design, start with who calls each one and how long its credentials can live.
 
-| API | Caller | DurationSeconds range | Default |
-|---|---|---|---|
-| `AssumeRole` | IAM user, role, or federated session | 900–43,200 s (up to the role's `MaxSessionDuration`) | 3,600 s |
-| `AssumeRoleWithSAML` | SAML identity provider | 900–43,200 s | 3,600 s |
-| `AssumeRoleWithWebIdentity` | OIDC identity provider | 900–43,200 s | 3,600 s |
-| `GetFederationToken` | IAM user (long-term key) | 900–129,600 s (root max 3,600 s) | 43,200 s |
-| `GetSessionToken` | IAM user (long-term key) | 900–129,600 s (root max 3,600 s) | 43,200 s |
-| `CreateSession` (IAM Roles Anywhere) | Workload with an X.509 certificate | 900–43,200 s | 3,600 s |
-| `GetWebIdentityToken` (outbound) | IAM principal | 60–3,600 s | 300 s |
+| API | Caller | DurationSeconds range (default) |
+|---|---|---|
+| `AssumeRole` | IAM user, role, or federated session | 900–43,200 s (up to the role's `MaxSessionDuration`), default 3,600 s |
+| `AssumeRoleWithSAML` | SAML identity provider | 900–43,200 s, default 3,600 s |
+| `AssumeRoleWithWebIdentity` | OIDC identity provider | 900–43,200 s, default 3,600 s |
+| `GetFederationToken` | IAM user (long-term key) | 900–129,600 s (root max 3,600 s), default 43,200 s |
+| `GetSessionToken` | IAM user (long-term key) | 900–129,600 s (root max 3,600 s), default 43,200 s |
+| `CreateSession` (IAM Roles Anywhere) | Workload with an X.509 certificate | 900–43,200 s, default 3,600 s |
+| `GetWebIdentityToken` (outbound) | IAM principal | 60–3,600 s, default 300 s |
 
 A role's `MaxSessionDuration` can be set from 1 to 12 hours and defaults to 1 hour. If the requested `DurationSeconds` exceeds it, `AssumeRole` fails.
 
@@ -613,14 +613,16 @@ sequenceDiagram
 
 ### 5.3 Which mechanism, when
 
-| Situation | Mechanism | Long-lived key | Maximum lifetime |
-|---|---|---|---|
-| Cross-account in the same partition | `AssumeRole` (+ ExternalId, conditions) | None | Up to 12 h by role setting (1 h chained) |
-| Workload outside AWS (on-premises, another cloud) | IAM Roles Anywhere | None (X.509) | 12 h |
-| GitHub Actions, EKS, and other OIDC IdPs | `AssumeRoleWithWebIdentity` | None | 12 h |
-| External SaaS or third-party authentication | Outbound Federation (`GetWebIdentityToken`) | None (JWT) | 1 h (default 5 min) |
-| Another AWS partition | Outbound Federation + `AssumeRoleWithWebIdentity` | None | Destination role `MaxSessionDuration` |
-| On-premises proxy vending for users | `GetFederationToken` | IAM user key required | 36 h |
+Every mechanism in the table below uses only temporary credentials, with no long-lived access key. The exception is `GetFederationToken`, which must be called with an IAM user's long-term key.
+
+| Situation | Mechanism | Maximum lifetime |
+|---|---|---|
+| Cross-account in the same partition | `AssumeRole` (+ ExternalId, conditions) | Up to 12 h by role setting (1 h chained) |
+| Workload outside AWS (on-premises, another cloud) | IAM Roles Anywhere (X.509) | 12 h |
+| GitHub Actions, EKS, and other OIDC IdPs | `AssumeRoleWithWebIdentity` | 12 h |
+| External SaaS or third-party authentication | Outbound Federation (`GetWebIdentityToken`) | 1 h (default 5 min) |
+| Another AWS partition | Outbound Federation + `AssumeRoleWithWebIdentity` | Destination role `MaxSessionDuration` |
+| On-premises proxy vending for users | `GetFederationToken` (needs an IAM user key) | 36 h |
 
 ### 5.4 Operational gotchas
 

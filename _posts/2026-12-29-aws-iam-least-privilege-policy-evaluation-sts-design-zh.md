@@ -192,11 +192,11 @@ RCP（Resource Control Policy）于2024年11月13日推出，对成员账户的*
 
 SCP与RCP的价值在与全局条件键结合时最明显。“组织外主体进不来我的资源”（身份边界）、“我的主体出不去组织外资源”（资源边界）、“只在预期网络之间往来”（网络边界），用一两份策略就能表达。
 
-| 边界 | 目标 | 策略 | 主要条件键 |
-|---|---|---|---|
-| 身份边界 | 阻断组织外主体访问我的资源 | RCP | `aws:PrincipalOrgID`, `aws:PrincipalOrgPaths`, `aws:PrincipalAccount`, `aws:SourceAccount`, `aws:SourceOrgID` |
-| 资源边界 | 阻断我的主体访问组织外资源 | SCP | `aws:ResourceOrgID`, `aws:ResourceOrgPaths`, `aws:ResourceAccount` |
-| 网络边界 | 只允许预期网络访问 | SCP、RCP | `aws:SourceIp`, `aws:SourceVpc`, `aws:SourceVpce`, `aws:ViaAWSService` |
+| 边界（策略） | 目标 | 主要条件键 |
+|---|---|---|
+| 身份边界 · RCP | 阻断组织外主体访问我的资源 | `aws:PrincipalOrgID`, `aws:PrincipalOrgPaths`, `aws:PrincipalAccount`, `aws:SourceAccount`, `aws:SourceOrgID` |
+| 资源边界 · SCP | 阻断我的主体访问组织外资源 | `aws:ResourceOrgID`, `aws:ResourceOrgPaths`, `aws:ResourceAccount` |
+| 网络边界 · SCP、RCP | 只允许预期网络访问 | `aws:SourceIp`, `aws:SourceVpc`, `aws:SourceVpce`, `aws:ViaAWSService` |
 
 下面的RCP拒绝没有组织ID的主体访问S3，并且只在`aws:PrincipalIsAWSService`为`false`时拒绝，从而放行AWS服务主体（例如CloudTrail向桶写日志的调用）。漏掉这个例外，挂上组织级RCP的那天日志投递可能悄悄停掉。
 
@@ -364,15 +364,15 @@ aws sts assume-role \
 
 STS有七种用途不同的凭据发放API。设计最小权限时，先看“谁调用、最长能活多久”。
 
-| API | 调用方 | DurationSeconds范围 | 默认值 |
-|---|---|---|---|
-| `AssumeRole` | IAM用户、角色或联合会话 | 900–43,200秒（不超过角色的`MaxSessionDuration`） | 3,600秒 |
-| `AssumeRoleWithSAML` | SAML身份提供方 | 900–43,200秒 | 3,600秒 |
-| `AssumeRoleWithWebIdentity` | OIDC身份提供方 | 900–43,200秒 | 3,600秒 |
-| `GetFederationToken` | IAM用户（长期密钥） | 900–129,600秒（根用户最多3,600秒） | 43,200秒 |
-| `GetSessionToken` | IAM用户（长期密钥） | 900–129,600秒（根用户最多3,600秒） | 43,200秒 |
-| `CreateSession`（IAM Roles Anywhere） | 持X.509证书的工作负载 | 900–43,200秒 | 3,600秒 |
-| `GetWebIdentityToken`（出站） | IAM主体 | 60–3,600秒 | 300秒 |
+| API | 调用方 | DurationSeconds范围（默认值） |
+|---|---|---|
+| `AssumeRole` | IAM用户、角色或联合会话 | 900–43,200秒（不超过角色的`MaxSessionDuration`），默认3,600秒 |
+| `AssumeRoleWithSAML` | SAML身份提供方 | 900–43,200秒，默认3,600秒 |
+| `AssumeRoleWithWebIdentity` | OIDC身份提供方 | 900–43,200秒，默认3,600秒 |
+| `GetFederationToken` | IAM用户（长期密钥） | 900–129,600秒（根用户最多3,600秒），默认43,200秒 |
+| `GetSessionToken` | IAM用户（长期密钥） | 900–129,600秒（根用户最多3,600秒），默认43,200秒 |
+| `CreateSession`（IAM Roles Anywhere） | 持X.509证书的工作负载 | 900–43,200秒，默认3,600秒 |
+| `GetWebIdentityToken`（出站） | IAM主体 | 60–3,600秒，默认300秒 |
 
 角色的`MaxSessionDuration`可设为1到12小时，默认为1小时。请求的`DurationSeconds`超过该值，`AssumeRole`就会失败。
 
@@ -613,14 +613,16 @@ sequenceDiagram
 
 ### 5.3 什么场景用什么
 
-| 场景 | 方式 | 长期密钥 | 最长有效期 |
-|---|---|---|---|
-| 同分区跨账户 | `AssumeRole`（加ExternalId与条件键） | 无 | 按角色设置最长12小时（链上1小时） |
-| AWS之外的工作负载（本地、其他云） | IAM Roles Anywhere | 无（X.509） | 12小时 |
-| GitHub Actions、EKS等OIDC提供方 | `AssumeRoleWithWebIdentity` | 无 | 12小时 |
-| 外部SaaS或第三方认证 | Outbound Federation（`GetWebIdentityToken`） | 无（JWT） | 1小时（默认5分钟） |
-| 其他AWS分区 | Outbound Federation加`AssumeRoleWithWebIdentity` | 无 | 目标角色的`MaxSessionDuration` |
-| 内网代理代为签发 | `GetFederationToken` | 需要IAM用户密钥 | 36小时 |
+下表的方式都只用临时凭据，不用长期访问密钥；例外是`GetFederationToken`，必须用IAM用户的长期密钥调用。
+
+| 场景 | 方式 | 最长有效期 |
+|---|---|---|
+| 同分区跨账户 | `AssumeRole`（加ExternalId与条件键） | 按角色设置最长12小时（链上1小时） |
+| AWS之外的工作负载（本地、其他云） | IAM Roles Anywhere（X.509） | 12小时 |
+| GitHub Actions、EKS等OIDC提供方 | `AssumeRoleWithWebIdentity` | 12小时 |
+| 外部SaaS或第三方认证 | Outbound Federation（`GetWebIdentityToken`） | 1小时（默认5分钟） |
+| 其他AWS分区 | Outbound Federation加`AssumeRoleWithWebIdentity` | 目标角色的`MaxSessionDuration` |
+| 内网代理代为签发 | `GetFederationToken`（需要IAM用户密钥） | 36小时 |
 
 ### 5.4 运营中常见的坑
 

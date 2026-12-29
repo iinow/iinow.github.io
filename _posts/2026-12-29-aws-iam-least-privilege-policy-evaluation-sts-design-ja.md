@@ -192,11 +192,11 @@ RCP（Resource Control Policy）は2024年11月13日に登場したOrganizations
 
 SCPとRCPの真価はグローバル条件キーと組み合わさったときに出ます。「組織外のプリンシパルは自分のリソースに入れない」（ID境界）、「自分のプリンシパルは組織外のリソースへ出られない」（リソース境界）、「想定したネットワークからしか行き来しない」（ネットワーク境界）を1〜2枚のポリシーで表現できます。
 
-| 境界 | 目的 | ポリシー | 主に使う条件キー |
-|---|---|---|---|
-| ID境界 | 組織外プリンシパルのリソースアクセスを遮断 | RCP | `aws:PrincipalOrgID`, `aws:PrincipalOrgPaths`, `aws:PrincipalAccount`, `aws:SourceAccount`, `aws:SourceOrgID` |
-| リソース境界 | 自分のプリンシパルの組織外リソースアクセスを遮断 | SCP | `aws:ResourceOrgID`, `aws:ResourceOrgPaths`, `aws:ResourceAccount` |
-| ネットワーク境界 | 想定したネットワークからのみ許可 | SCP・RCP | `aws:SourceIp`, `aws:SourceVpc`, `aws:SourceVpce`, `aws:ViaAWSService` |
+| 境界（ポリシー） | 目的 | 主に使う条件キー |
+|---|---|---|
+| ID境界・RCP | 組織外プリンシパルのリソースアクセスを遮断 | `aws:PrincipalOrgID`, `aws:PrincipalOrgPaths`, `aws:PrincipalAccount`, `aws:SourceAccount`, `aws:SourceOrgID` |
+| リソース境界・SCP | 自分のプリンシパルの組織外リソースアクセスを遮断 | `aws:ResourceOrgID`, `aws:ResourceOrgPaths`, `aws:ResourceAccount` |
+| ネットワーク境界・SCP・RCP | 想定したネットワークからのみ許可 | `aws:SourceIp`, `aws:SourceVpc`, `aws:SourceVpce`, `aws:ViaAWSService` |
 
 次のRCPは組織IDを持たないプリンシパルのS3アクセスを拒否します。`aws:PrincipalIsAWSService`が`false`のときだけ拒否するようにして、AWSサービスプリンシパル（例：CloudTrailがバケットへログを書く呼び出し）は通します。この例外を忘れると、組織全体にRCPを付けた日にログ配信が静かに止まることがあります。
 
@@ -364,15 +364,15 @@ aws sts assume-role \
 
 STSには目的の異なる認証情報発行APIが7つあります。最小権限を設計するときは、まず「誰が呼び、最大でどれだけ生きられるか」を見ます。
 
-| API | 呼び出し元 | DurationSecondsの範囲 | 既定値 |
-|---|---|---|---|
-| `AssumeRole` | IAMユーザー・ロール・フェデレーションセッション | 900–43,200秒（ロールの`MaxSessionDuration`以下） | 3,600秒 |
-| `AssumeRoleWithSAML` | SAML IDプロバイダー | 900–43,200秒 | 3,600秒 |
-| `AssumeRoleWithWebIdentity` | OIDC IDプロバイダー | 900–43,200秒 | 3,600秒 |
-| `GetFederationToken` | IAMユーザー（長期キー） | 900–129,600秒（ルートは最大3,600秒） | 43,200秒 |
-| `GetSessionToken` | IAMユーザー（長期キー） | 900–129,600秒（ルートは最大3,600秒） | 43,200秒 |
-| `CreateSession`（IAM Roles Anywhere） | X.509証明書のワークロード | 900–43,200秒 | 3,600秒 |
-| `GetWebIdentityToken`（Outbound） | IAMプリンシパル | 60–3,600秒 | 300秒 |
+| API | 呼び出し元 | DurationSecondsの範囲（既定値） |
+|---|---|---|
+| `AssumeRole` | IAMユーザー・ロール・フェデレーションセッション | 900–43,200秒（ロールの`MaxSessionDuration`以下）、既定3,600秒 |
+| `AssumeRoleWithSAML` | SAML IDプロバイダー | 900–43,200秒、既定3,600秒 |
+| `AssumeRoleWithWebIdentity` | OIDC IDプロバイダー | 900–43,200秒、既定3,600秒 |
+| `GetFederationToken` | IAMユーザー（長期キー） | 900–129,600秒（ルートは最大3,600秒）、既定43,200秒 |
+| `GetSessionToken` | IAMユーザー（長期キー） | 900–129,600秒（ルートは最大3,600秒）、既定43,200秒 |
+| `CreateSession`（IAM Roles Anywhere） | X.509証明書のワークロード | 900–43,200秒、既定3,600秒 |
+| `GetWebIdentityToken`（Outbound） | IAMプリンシパル | 60–3,600秒、既定300秒 |
 
 ロールの`MaxSessionDuration`は1時間から12時間まで設定でき、既定は1時間です。要求した`DurationSeconds`がこの値より大きいと`AssumeRole`は失敗します。
 
@@ -613,14 +613,16 @@ sequenceDiagram
 
 ### 5.3 どれをいつ使うか
 
-| 状況 | 方法 | 長期キー | 最長寿命 |
-|---|---|---|---|
-| 同一パーティションのクロスアカウント | `AssumeRole`（＋ExternalId・条件キー） | なし | ロール設定により最大12時間（チェーンは1時間） |
-| AWS外のワークロード（オンプレミス・他クラウド） | IAM Roles Anywhere | なし（X.509） | 12時間 |
-| GitHub Actions・EKSなどのOIDC IdP | `AssumeRoleWithWebIdentity` | なし | 12時間 |
-| 外部SaaS・サードパーティ認証 | Outbound Federation（`GetWebIdentityToken`） | なし（JWT） | 1時間（既定5分） |
-| 別のAWSパーティション | Outbound Federation＋`AssumeRoleWithWebIdentity` | なし | 対象ロールの`MaxSessionDuration` |
-| 社内プロキシが代わりに発行 | `GetFederationToken` | IAMユーザーキーが必要 | 36時間 |
+次の表の方式はすべて長期アクセスキーなしで短期認証情報のみを使います。例外は`GetFederationToken`で、IAMユーザーの長期キーで呼び出す必要があります。
+
+| 状況 | 方法 | 最長寿命 |
+|---|---|---|
+| 同一パーティションのクロスアカウント | `AssumeRole`（＋ExternalId・条件キー） | ロール設定により最大12時間（チェーンは1時間） |
+| AWS外のワークロード（オンプレミス・他クラウド） | IAM Roles Anywhere（X.509） | 12時間 |
+| GitHub Actions・EKSなどのOIDC IdP | `AssumeRoleWithWebIdentity` | 12時間 |
+| 外部SaaS・サードパーティ認証 | Outbound Federation（`GetWebIdentityToken`） | 1時間（既定5分） |
+| 別のAWSパーティション | Outbound Federation＋`AssumeRoleWithWebIdentity` | 対象ロールの`MaxSessionDuration` |
+| 社内プロキシが代わりに発行 | `GetFederationToken`（IAMユーザーキーが必要） | 36時間 |
 
 ### 5.4 運用でよく当たる点
 

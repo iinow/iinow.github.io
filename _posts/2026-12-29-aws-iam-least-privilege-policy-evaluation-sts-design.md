@@ -191,11 +191,11 @@ RCP(Resource Control Policy)는 2024년 11월 13일 출시된 Organizations 정�
 
 SCP와 RCP의 진짜 값은 전역 조건 키와 만났을 때 나옵니다. "조직 밖 주체는 내 리소스에 못 들어온다"(신원 경계)와 "내 주체는 조직 밖 리소스에 못 나간다"(리소스 경계), "예상한 네트워크에서만 오간다"(네트워크 경계)를 정책 한두 장으로 표현할 수 있습니다.
 
-| 경계 | 목표 | 정책 | 주로 쓰는 조건 키 |
-|---|---|---|---|
-| 신원 경계 | 조직 밖 주체의 내 리소스 접근 차단 | RCP | `aws:PrincipalOrgID`, `aws:PrincipalOrgPaths`, `aws:PrincipalAccount`, `aws:SourceAccount`, `aws:SourceOrgID` |
-| 리소스 경계 | 내 주체의 조직 밖 리소스 접근 차단 | SCP | `aws:ResourceOrgID`, `aws:ResourceOrgPaths`, `aws:ResourceAccount` |
-| 네트워크 경계 | 예상 네트워크에서만 요청 허용 | SCP·RCP | `aws:SourceIp`, `aws:SourceVpc`, `aws:SourceVpce`, `aws:ViaAWSService` |
+| 경계(정책) | 목표 | 주로 쓰는 조건 키 |
+|---|---|---|
+| 신원 경계 · RCP | 조직 밖 주체의 내 리소스 접근 차단 | `aws:PrincipalOrgID`, `aws:PrincipalOrgPaths`, `aws:PrincipalAccount`, `aws:SourceAccount`, `aws:SourceOrgID` |
+| 리소스 경계 · SCP | 내 주체의 조직 밖 리소스 접근 차단 | `aws:ResourceOrgID`, `aws:ResourceOrgPaths`, `aws:ResourceAccount` |
+| 네트워크 경계 · SCP·RCP | 예상 네트워크에서만 요청 허용 | `aws:SourceIp`, `aws:SourceVpc`, `aws:SourceVpce`, `aws:ViaAWSService` |
 
 아래 RCP는 조직 ID가 없는 주체의 S3 접근을 거부합니다. `aws:PrincipalIsAWSService`가 `false`일 때만 거부하도록 해 AWS 서비스 주체(예: CloudTrail이 버킷에 로그를 쓰는 호출)는 통과시킵니다. 이 예외를 빠뜨리면 조직 전체에 RCP를 붙인 날 로그 전송이 조용히 멈출 수 있습니다.
 
@@ -363,15 +363,15 @@ aws sts assume-role \
 
 STS에는 목적이 다른 자격 증명 발급 API가 일곱 가지 있습니다. 최소 권한을 설계할 때 먼저 볼 것은 "누가 호출하고, 최대 얼마나 오래 살 수 있는가"입니다.
 
-| API | 호출 주체 | DurationSeconds 범위 | 기본값 |
-|---|---|---|---|
-| `AssumeRole` | IAM 사용자·역할·페더레이션 세션 | 900–43,200초(역할 `MaxSessionDuration` 이하) | 3,600초 |
-| `AssumeRoleWithSAML` | SAML 자격 증명 공급자 | 900–43,200초 | 3,600초 |
-| `AssumeRoleWithWebIdentity` | OIDC 자격 증명 공급자 | 900–43,200초 | 3,600초 |
-| `GetFederationToken` | IAM 사용자(장기 키) | 900–129,600초(루트는 최대 3,600초) | 43,200초 |
-| `GetSessionToken` | IAM 사용자(장기 키) | 900–129,600초(루트는 최대 3,600초) | 43,200초 |
-| `CreateSession`(IAM Roles Anywhere) | X.509 인증서 워크로드 | 900–43,200초 | 3,600초 |
-| `GetWebIdentityToken`(Outbound) | IAM 주체 | 60–3,600초 | 300초 |
+| API | 호출 주체 | DurationSeconds 범위(기본값) |
+|---|---|---|
+| `AssumeRole` | IAM 사용자·역할·페더레이션 세션 | 900–43,200초(역할 `MaxSessionDuration` 이하), 기본 3,600초 |
+| `AssumeRoleWithSAML` | SAML 자격 증명 공급자 | 900–43,200초, 기본 3,600초 |
+| `AssumeRoleWithWebIdentity` | OIDC 자격 증명 공급자 | 900–43,200초, 기본 3,600초 |
+| `GetFederationToken` | IAM 사용자(장기 키) | 900–129,600초(루트는 최대 3,600초), 기본 43,200초 |
+| `GetSessionToken` | IAM 사용자(장기 키) | 900–129,600초(루트는 최대 3,600초), 기본 43,200초 |
+| `CreateSession`(IAM Roles Anywhere) | X.509 인증서 워크로드 | 900–43,200초, 기본 3,600초 |
+| `GetWebIdentityToken`(Outbound) | IAM 주체 | 60–3,600초, 기본 300초 |
 
 역할의 `MaxSessionDuration`은 1시간부터 12시간까지 설정할 수 있고 기본은 1시간입니다. 요청한 `DurationSeconds`가 이 값보다 크면 `AssumeRole`은 실패합니다.
 
@@ -612,14 +612,16 @@ sequenceDiagram
 
 ### 5.3 무엇을 언제 쓰나
 
-| 상황 | 방법 | 장기 키 | 최대 수명 |
-|---|---|---|---|
-| 같은 파티션 교차 계정 | `AssumeRole`(+ExternalId·조건 키) | 없음 | 역할 설정에 따라 최대 12시간(체인 1시간) |
-| AWS 밖 워크로드(온프레미스·타 클라우드) | IAM Roles Anywhere | 없음(X.509) | 12시간 |
-| GitHub Actions·EKS 등 OIDC IdP | `AssumeRoleWithWebIdentity` | 없음 | 12시간 |
-| 외부 SaaS·서드파티 인증 | Outbound Federation(`GetWebIdentityToken`) | 없음(JWT) | 1시간(기본 5분) |
-| 다른 AWS 파티션 | Outbound Federation + `AssumeRoleWithWebIdentity` | 없음 | 대상 역할 `MaxSessionDuration` |
-| 사내 프록시가 대신 발급 | `GetFederationToken` | IAM 사용자 키 필요 | 36시간 |
+아래 표의 방식은 모두 장기 액세스 키 없이 단기 자격 증명만 씁니다. 예외는 `GetFederationToken`으로, IAM 사용자의 장기 키로 호출해야 합니다.
+
+| 상황 | 방법 | 최대 수명 |
+|---|---|---|
+| 같은 파티션 교차 계정 | `AssumeRole`(+ExternalId·조건 키) | 역할 설정에 따라 최대 12시간(체인 1시간) |
+| AWS 밖 워크로드(온프레미스·타 클라우드) | IAM Roles Anywhere(X.509) | 12시간 |
+| GitHub Actions·EKS 등 OIDC IdP | `AssumeRoleWithWebIdentity` | 12시간 |
+| 외부 SaaS·서드파티 인증 | Outbound Federation(`GetWebIdentityToken`) | 1시간(기본 5분) |
+| 다른 AWS 파티션 | Outbound Federation + `AssumeRoleWithWebIdentity` | 대상 역할 `MaxSessionDuration` |
+| 사내 프록시가 대신 발급 | `GetFederationToken`(IAM 사용자 키 필요) | 36시간 |
 
 ### 5.4 운영에서 자주 걸리는 것
 
