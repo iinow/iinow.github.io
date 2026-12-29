@@ -38,10 +38,10 @@ kube-scheduler는 `nodeName`이 비어 있는 파드를 감시하다가 하나�
 
 ```mermaid
 flowchart TB
-  A["Pod 생성 · spec.nodeName 비어 있음"] --> B["스케줄링 큐<br/>우선순위 순 정렬"]
-  B --> C["Filter<br/>Taint · NodeAffinity · ResourceFit<br/>PodAffinity · TopologySpread"]
+  A["Pod 생성<br/>spec.nodeName 비어 있음"] --> B["스케줄링 큐<br/>우선순위 순 정렬"]
+  B --> C["Filter<br/>Taint · NodeAffinity<br/>ResourceFit · PodAffinity<br/>TopologySpread"]
   C -->|"적합 노드 없음"| D["PostFilter<br/>기본 선점 시도"]
-  D -->|"선점 불가"| E["Pending · FailedScheduling 이벤트"]
+  D -->|"선점 불가"| E["Pending<br/>FailedScheduling 이벤트"]
   D -->|"낮은 우선순위 Pod 축출"| C
   C -->|"적합 노드 N개"| F["Score<br/>weight 합산 · 분산 점수"]
   F --> G["Bind<br/>Pod.spec.nodeName 기록"]
@@ -236,15 +236,15 @@ spec:
 
 ```mermaid
 flowchart TB
-  A["topologySpreadConstraints 평가"] --> B["적합 도메인 수집<br/>topologyKey 라벨 보유 노드<br/>nodeAffinityPolicy · nodeTaintsPolicy 적용"]
+  A["topologySpreadConstraints<br/>평가"] --> B["적합 도메인 수집<br/>topologyKey 라벨 보유 노드<br/>nodeAffinityPolicy<br/>nodeTaintsPolicy 적용"]
   B --> C{"적합 도메인 수가<br/>minDomains보다 적은가"}
   C -->|"예"| D["전역 최솟값 = 0"]
   C -->|"아니오"| E["전역 최솟값 =<br/>가장 적은 매칭 Pod 수"]
-  D --> F["대상 도메인에 놓은 뒤의 수 − 전역 최솟값 = skew"]
+  D --> F["대상 도메인에 놓은 뒤의 수<br/>− 전역 최솟값 = skew"]
   E --> F
   F --> G{"skew ≤ maxSkew 인가"}
-  G -->|"예"| H["DoNotSchedule이면 후보 유지<br/>ScheduleAnyway면 점수 가산"]
-  G -->|"아니오"| I["DoNotSchedule이면 후보 제외<br/>ScheduleAnyway면 점수만 낮춤"]
+  G -->|"예"| H["DoNotSchedule이면<br/>후보 유지<br/>ScheduleAnyway면<br/>점수 가산"]
+  G -->|"아니오"| I["DoNotSchedule이면<br/>후보 제외<br/>ScheduleAnyway면<br/>점수만 낮춤"]
 ```
 
 제약을 여러 개 걸면 **AND로 결합**됩니다. 같은 `(topologyKey, whenUnsatisfiable)` 조합은 하나만 허용됩니다. 예를 들어 zone 제약과 hostname 제약을 함께 걸면 "각 존에 고르게, 그리고 각 노드에도 고르게"를 동시에 만족하는 노드만 남습니다. 아래는 운영에서 실제로 쓰는 형태입니다.
@@ -548,13 +548,13 @@ Descheduler는 이런 파드를 **evict 서브리소스로 축출**해 기본 �
 
 ```mermaid
 flowchart TB
-  A["CronJob · --leader-elect로 동시에 하나만 실행"] --> B["DeschedulerPolicy<br/>deschedule · balance 플러그인"]
-  B --> C["DefaultEvictor 필터<br/>nodeFit · podProtections · priorityThreshold"]
-  C --> D["플러그인이 축출 후보 선정<br/>LowNodeUtilization · TopologySpread · Duplicates"]
-  D --> E{"다시 놓일 자리가 있나<br/>nodeFit · topologyBalanceNodeFit"}
+  A["CronJob · --leader-elect<br/>동시에 하나만 실행"] --> B["DeschedulerPolicy<br/>deschedule · balance<br/>플러그인"]
+  B --> C["DefaultEvictor 필터<br/>nodeFit · podProtections<br/>priorityThreshold"]
+  C --> D["플러그인이 축출 후보 선정<br/>LowNodeUtilization<br/>TopologySpread · Duplicates"]
+  D --> E{"다시 놓일 자리가 있나<br/>nodeFit<br/>topologyBalanceNodeFit"}
   E -->|"아니오"| F["축출 보류"]
   E -->|"예"| G["eviction 서브리소스 호출<br/>PDB 존중 · 429면 건너뜀"]
-  G --> H["kube-scheduler가 새 노드에 재배치"]
+  G --> H["kube-scheduler가<br/>새 노드에 재배치"]
 ```
 
 ### 6.2 플러그인 지도

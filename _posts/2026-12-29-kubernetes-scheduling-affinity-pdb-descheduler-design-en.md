@@ -39,10 +39,10 @@ Pods sort in a single queue by `spec.priority`; without a `PriorityClass` the pr
 
 ```mermaid
 flowchart TB
-  A["Pod created · spec.nodeName empty"] --> B["Scheduling queue<br/>ordered by priority"]
-  B --> C["Filter<br/>Taint · NodeAffinity · ResourceFit<br/>PodAffinity · TopologySpread"]
+  A["Pod created<br/>spec.nodeName empty"] --> B["Scheduling queue<br/>ordered by priority"]
+  B --> C["Filter<br/>Taint · NodeAffinity<br/>ResourceFit · PodAffinity<br/>TopologySpread"]
   C -->|"no feasible node"| D["PostFilter<br/>try default preemption"]
-  D -->|"cannot preempt"| E["Pending · FailedScheduling event"]
+  D -->|"cannot preempt"| E["Pending<br/>FailedScheduling event"]
   D -->|"evict lower-priority Pod"| C
   C -->|"N feasible nodes"| F["Score<br/>weights · spread score"]
   F --> G["Bind<br/>write Pod.spec.nodeName"]
@@ -237,15 +237,15 @@ The arithmetic: the global minimum is the smallest number of matching Pods among
 
 ```mermaid
 flowchart TB
-  A["Evaluate topologySpreadConstraints"] --> B["Collect eligible domains<br/>nodes carrying topologyKey<br/>apply nodeAffinityPolicy · nodeTaintsPolicy"]
+  A["Evaluate<br/>topologySpreadConstraints"] --> B["Collect eligible domains<br/>nodes carrying topologyKey<br/>apply nodeAffinityPolicy ·<br/>nodeTaintsPolicy"]
   B --> C{"eligible domains<br/>fewer than minDomains"}
   C -->|"yes"| D["global minimum = 0"]
   C -->|"no"| E["global minimum =<br/>lowest matching Pod count"]
-  D --> F["count in target domain after placement − global minimum = skew"]
+  D --> F["count in target domain<br/>after placement<br/>− global minimum = skew"]
   E --> F
   F --> G{"skew ≤ maxSkew"}
-  G -->|"yes"| H["DoNotSchedule keeps candidate<br/>ScheduleAnyway adds score"]
-  G -->|"no"| I["DoNotSchedule drops candidate<br/>ScheduleAnyway lowers score"]
+  G -->|"yes"| H["DoNotSchedule<br/>keeps candidate<br/>ScheduleAnyway<br/>adds score"]
+  G -->|"no"| I["DoNotSchedule<br/>drops candidate<br/>ScheduleAnyway<br/>lowers score"]
 ```
 
 Multiple constraints are combined with **AND**. Only one constraint is allowed per `(topologyKey, whenUnsatisfiable)` pair. A zone constraint plus a hostname constraint, for example, leaves only nodes that satisfy both "even across zones" and "even across nodes".
@@ -547,13 +547,13 @@ Descheduler **evicts such Pods through the eviction subresource** so the default
 
 ```mermaid
 flowchart TB
-  A["CronJob · --leader-elect runs one at a time"] --> B["DeschedulerPolicy<br/>deschedule · balance plugins"]
-  B --> C["DefaultEvictor filter<br/>nodeFit · podProtections · priorityThreshold"]
-  C --> D["plugin selects candidates<br/>LowNodeUtilization · TopologySpread · Duplicates"]
-  D --> E{"is there room elsewhere<br/>nodeFit · topologyBalanceNodeFit"}
+  A["CronJob · --leader-elect<br/>runs one at a time"] --> B["DeschedulerPolicy<br/>deschedule · balance plugins"]
+  B --> C["DefaultEvictor filter<br/>nodeFit · podProtections<br/>priorityThreshold"]
+  C --> D["plugin selects candidates<br/>LowNodeUtilization<br/>TopologySpread · Duplicates"]
+  D --> E{"is there room elsewhere<br/>nodeFit<br/>topologyBalanceNodeFit"}
   E -->|"no"| F["skip eviction"]
   E -->|"yes"| G["call eviction subresource<br/>PDB respected · 429 skipped"]
-  G --> H["kube-scheduler reschedules on a new node"]
+  G --> H["kube-scheduler reschedules<br/>on a new node"]
 ```
 
 ### 6.2 Plugin map

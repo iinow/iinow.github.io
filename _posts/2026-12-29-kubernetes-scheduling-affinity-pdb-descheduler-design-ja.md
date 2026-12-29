@@ -39,13 +39,13 @@ Pod は一つのキューで `spec.priority` 順に並びます。`PriorityClass
 
 ```mermaid
 flowchart TB
-  A["Pod 作成 · spec.nodeName が空"] --> B["スケジューリングキュー<br/>優先度順に並ぶ"]
-  B --> C["Filter<br/>Taint · NodeAffinity · ResourceFit<br/>PodAffinity · TopologySpread"]
-  C -->|"配置可能なノードなし"| D["PostFilter<br/>既定のプリエンプションを試行"]
-  D -->|"プリエンプト不可"| E["Pending · FailedScheduling イベント"]
+  A["Pod 作成<br/>spec.nodeName が空"] --> B["スケジューリングキュー<br/>優先度順に並ぶ"]
+  B --> C["Filter<br/>Taint · NodeAffinity<br/>ResourceFit · PodAffinity<br/>TopologySpread"]
+  C -->|"配置可能なノードなし"| D["PostFilter<br/>既定の<br/>プリエンプションを試行"]
+  D -->|"プリエンプト不可"| E["Pending<br/>FailedScheduling イベント"]
   D -->|"低優先度 Pod を退避"| C
   C -->|"配置可能なノード N 台"| F["Score<br/>重みの合算 · 分散スコア"]
-  F --> G["Bind<br/>Pod.spec.nodeName を記録"]
+  F --> G["Bind<br/>Pod.spec.nodeName<br/>を記録"]
   G --> H["kubelet がコンテナーを起動"]
 ```
 
@@ -237,15 +237,15 @@ spec:
 
 ```mermaid
 flowchart TB
-  A["topologySpreadConstraints を評価"] --> B["適格ドメインを集める<br/>topologyKey ラベルを持つノード<br/>nodeAffinityPolicy · nodeTaintsPolicy を適用"]
+  A["topologySpreadConstraints<br/>を評価"] --> B["適格ドメインを集める<br/>topologyKey ラベルを<br/>持つノード<br/>nodeAffinityPolicy ·<br/>nodeTaintsPolicy を適用"]
   B --> C{"適格ドメインが<br/>minDomains より少ない"}
   C -->|"はい"| D["全体最小値 = 0"]
   C -->|"いいえ"| E["全体最小値 =<br/>一致 Pod が最も少ない数"]
-  D --> F["配置後の対象ドメインの数 − 全体最小値 = skew"]
+  D --> F["配置後の対象ドメインの数<br/>− 全体最小値 = skew"]
   E --> F
   F --> G{"skew ≤ maxSkew か"}
-  G -->|"はい"| H["DoNotSchedule なら候補維持<br/>ScheduleAnyway なら点を加算"]
-  G -->|"いいえ"| I["DoNotSchedule なら候補除外<br/>ScheduleAnyway なら点だけ下げる"]
+  G -->|"はい"| H["DoNotSchedule なら<br/>候補維持<br/>ScheduleAnyway なら<br/>点を加算"]
+  G -->|"いいえ"| I["DoNotSchedule なら<br/>候補除外<br/>ScheduleAnyway なら<br/>点だけ下げる"]
 ```
 
 制約を複数掛けると **AND で結合**されます。同じ `(topologyKey, whenUnsatisfiable)` の組は一つだけです。たとえば zone の制約と hostname の制約を併せれば、「各ゾーンに均等、かつ各ノードにも均等」を同時に満たすノードだけが残ります。
@@ -543,17 +543,17 @@ kube-scheduler は **Pod が作られる時点でしか**ノードを選びま�
 - ノードラベルが変わり、required node affinity や anti-affinity が成り立たなくなった。
 - 長時間動く Pod が古いリビジョンのまま残っている。
 
-Descheduler はこうした Pod を **eviction サブリソースで退避**し、既定のスケジューラーに置き直させます。自分ではスケジュールしません。基準は **v0.37.0**（2026-10-04、Helm チャート 0.37.0）で、直前の v0.36.0 は 2026-05-20、v0.35.0 は 2025 年のリリースです。互換表では v0.37 が Kubernetes v1.37 に対してテストされており、一般原則は「最新 3 マイナーまでテスト」です。ポリシー API は **`descheduler/v1alpha2`** で、`profiles` の下に `deschedule` プラグインと `balance` プラグインが分かれます。`deschedule` は Pod を一つずつ順に見て判断し、`balance` はグループ全体を見て均衡を取り戻すのに必要な最小限だけを退避します。
+Descheduler はこうした Pod を **eviction サブリソースで退避**し、既定のスケジューラーに置き直させます。自分ではスケジュールしません。基準は **v0.37.0**（2026-10-04、Helm チャート 0.37.0）で、直前の v0.36.0 は 2026-05-20、v0.35.0 は 2026-02-19 です。互換表では v0.37 が Kubernetes v1.37 に対してテストされており、一般原則は「最新 3 マイナーまでテスト」です。ポリシー API は **`descheduler/v1alpha2`** で、`profiles` の下に `deschedule` プラグインと `balance` プラグインが分かれます。`deschedule` は Pod を一つずつ順に見て判断し、`balance` はグループ全体を見て均衡を取り戻すのに必要な最小限だけを退避します。
 
 ```mermaid
 flowchart TB
-  A["CronJob · --leader-elect で同時に 1 個だけ実行"] --> B["DeschedulerPolicy<br/>deschedule · balance プラグイン"]
-  B --> C["DefaultEvictor フィルター<br/>nodeFit · podProtections · priorityThreshold"]
-  C --> D["プラグインが候補を選ぶ<br/>LowNodeUtilization · TopologySpread · Duplicates"]
-  D --> E{"別のノードに置けるか<br/>nodeFit · topologyBalanceNodeFit"}
+  A["CronJob · --leader-elect<br/>で同時に 1 個だけ実行"] --> B["DeschedulerPolicy<br/>deschedule · balance<br/>プラグイン"]
+  B --> C["DefaultEvictor フィルター<br/>nodeFit · podProtections<br/>priorityThreshold"]
+  C --> D["プラグインが候補を選ぶ<br/>LowNodeUtilization<br/>TopologySpread · Duplicates"]
+  D --> E{"別のノードに置けるか<br/>nodeFit<br/>topologyBalanceNodeFit"}
   E -->|"いいえ"| F["退避を見送る"]
-  E -->|"はい"| G["eviction サブリソースを呼ぶ<br/>PDB を尊重 · 429 なら飛ばす"]
-  G --> H["kube-scheduler が新しいノードに再配置"]
+  E -->|"はい"| G["eviction サブリソースを呼ぶ<br/>PDB を尊重<br/>429 なら飛ばす"]
+  G --> H["kube-scheduler が<br/>新しいノードに再配置"]
 ```
 
 ### 6.2 プラグインの地図

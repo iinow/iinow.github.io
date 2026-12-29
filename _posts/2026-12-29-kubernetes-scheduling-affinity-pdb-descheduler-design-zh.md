@@ -39,10 +39,10 @@ Pod 在一个队列中按 `spec.priority` 排序；不用 `PriorityClass` 时优
 
 ```mermaid
 flowchart TB
-  A["创建 Pod · spec.nodeName 为空"] --> B["调度队列<br/>按优先级排序"]
-  B --> C["Filter<br/>Taint · NodeAffinity · ResourceFit<br/>PodAffinity · TopologySpread"]
+  A["创建 Pod<br/>spec.nodeName 为空"] --> B["调度队列<br/>按优先级排序"]
+  B --> C["Filter<br/>Taint · NodeAffinity<br/>ResourceFit · PodAffinity<br/>TopologySpread"]
   C -->|"没有可用节点"| D["PostFilter<br/>尝试默认抢占"]
-  D -->|"无法抢占"| E["Pending · FailedScheduling 事件"]
+  D -->|"无法抢占"| E["Pending<br/>FailedScheduling 事件"]
   D -->|"驱逐低优先级 Pod"| C
   C -->|"可用节点 N 个"| F["Score<br/>权重累加 · 分布得分"]
   F --> G["Bind<br/>写入 Pod.spec.nodeName"]
@@ -237,11 +237,11 @@ spec:
 
 ```mermaid
 flowchart TB
-  A["评估 topologySpreadConstraints"] --> B["收集合规域<br/>带 topologyKey 标签的节点<br/>应用 nodeAffinityPolicy · nodeTaintsPolicy"]
+  A["评估<br/>topologySpreadConstraints"] --> B["收集合规域<br/>带 topologyKey 标签的节点<br/>应用 nodeAffinityPolicy<br/>· nodeTaintsPolicy"]
   B --> C{"合规域数量<br/>少于 minDomains"}
   C -->|"是"| D["全局最小值 = 0"]
   C -->|"否"| E["全局最小值 =<br/>匹配 Pod 数最少的域"]
-  D --> F["放置后目标域的数量 − 全局最小值 = skew"]
+  D --> F["放置后目标域的数量<br/>− 全局最小值 = skew"]
   E --> F
   F --> G{"skew ≤ maxSkew"}
   G -->|"是"| H["DoNotSchedule 保留候选<br/>ScheduleAnyway 加分"]
@@ -547,13 +547,13 @@ Descheduler 通过 **eviction 子资源驱逐**这些 Pod，让默认调度器�
 
 ```mermaid
 flowchart TB
-  A["CronJob · --leader-elect 保证同时只跑一个"] --> B["DeschedulerPolicy<br/>deschedule · balance 插件"]
-  B --> C["DefaultEvictor 过滤<br/>nodeFit · podProtections · priorityThreshold"]
-  C --> D["插件挑选候选<br/>LowNodeUtilization · TopologySpread · Duplicates"]
-  D --> E{"别处放得下吗<br/>nodeFit · topologyBalanceNodeFit"}
+  A["CronJob · --leader-elect<br/>保证同时只跑一个"] --> B["DeschedulerPolicy<br/>deschedule · balance 插件"]
+  B --> C["DefaultEvictor 过滤<br/>nodeFit · podProtections<br/>priorityThreshold"]
+  C --> D["插件挑选候选<br/>LowNodeUtilization<br/>TopologySpread · Duplicates"]
+  D --> E{"别处放得下吗<br/>nodeFit<br/>topologyBalanceNodeFit"}
   E -->|"否"| F["跳过驱逐"]
   E -->|"是"| G["调用 eviction 子资源<br/>遵守 PDB · 429 则跳过"]
-  G --> H["kube-scheduler 重新放置到新节点"]
+  G --> H["kube-scheduler<br/>重新放置到新节点"]
 ```
 
 ### 6.2 插件地图
