@@ -37,8 +37,8 @@ permalink: /zh/posts/aws-iam-least-privilege-policy-evaluation-sts-design/
 | 顺序 | 检查的策略 | 作用 | 未通过时 |
 |---|---|---|---|
 | 1 | 显式拒绝 | SCP、RCP、资源策略、身份策略、Boundary、Session Policy中所有`Deny`语句 | 立即拒绝 |
-| 2 | Organizations RCP | 资源所在账户所挂RCP的`Allow`（默认`RCPFullAWSAccess`） | 隐式拒绝 |
-| 3 | Organizations SCP | 主体账户所挂SCP的`Allow`（默认`FullAWSAccess`） | 隐式拒绝 |
+| 2 | RCP | 资源所在账户所挂RCP的`Allow`（默认`RCPFullAWSAccess`） | 隐式拒绝 |
+| 3 | SCP | 主体账户所挂SCP的`Allow`（默认`FullAWSAccess`） | 隐式拒绝 |
 | 4 | 资源策略 | 资源自身策略的`Allow`；同账户下按主体类型可能单独放行 | 继续 |
 | 5 | 身份策略 | 用户、组、角色所挂策略的`Allow` | 隐式拒绝 |
 | 6 | Permission Boundary | 实体所挂边界策略的`Allow` | 隐式拒绝 |
@@ -69,7 +69,7 @@ SCP和RCP是**上限策略**，本身不授予任何权限。所以启用时，`
 |---|---|---|
 | 同账户 | 身份策略 ∪ 资源策略，任一边允许即可 | 角色信任策略、KMS密钥策略需要显式Allow |
 | 同账户 + 资源策略 | 直接点名会话ARN或用户ARN时，身份策略、Boundary、Session Policy的隐式拒绝不影响结果 | 点名角色ARN或以通配符匹配`aws:PrincipalArn`时，仍受Boundary与Session Policy限制 |
-| 跨账户 | 调用方账户与资源账户各自都Allow | 各账户的SCP、RCP、Boundary、Session Policy分别生效 |
+| 跨账户 | 调用方账户与资源账户各自都允许 | 各账户的SCP、RCP、Boundary、Session Policy分别生效 |
 
 下面的策略用`AllowAllS3Read`允许读取整个桶，同时第二条语句显式拒绝对`contracts/*`的非MFA访问。Allow再宽，一条Deny也会压过它。
 
@@ -698,7 +698,7 @@ aws iam generate-organizations-access-report \
 | 症状 | 原因 | 检查 | 解决 |
 |---|---|---|---|
 | 身份策略有Allow却被拒绝 | SCP、RCP、Boundary或Session Policy的隐式拒绝 | CloudTrail `errorMessage`、模拟器 | 找到挡住的上限策略并调整 |
-| 加了资源策略跨账户仍403 | 调用方账户身份策略没有Allow | 两边账户的CloudTrail | 在调用方身份策略加资源ARN的Allow |
+| 加了资源策略跨账户仍403 | 调用方身份策略没有 `Allow` | 两边账户的CloudTrail | 在调用方身份策略加资源ARN的Allow |
 | 挂了Boundary桶仍可访问 | 桶策略直接允许会话ARN | `Principal`、`aws:PrincipalArn` | 改为角色ARN并以Boundary封顶 |
 | 只有KMS返回`AccessDenied` | 密钥策略未允许跨账户主体 | `aws kms get-key-policy` | 密钥策略加Principal与操作，并补调用方身份策略 |
 | `DurationSeconds exceeds the MaxSessionDuration` | 请求时长超过角色设置 | `list-roles`的`MaxSessionDuration` | 降低请求值或调高角色设置（最多12小时） |

@@ -34,15 +34,15 @@ The outer edge of AWS IAM has also moved a lot in the last year. On November 19,
 
 When a request arrives, AWS lays out every policy that applies to the request context and checks them in a fixed order. The starting point is **implicit deny**: except for the account root user, a request with no `Allow` anywhere is denied by default. If **any** policy contains an applicable explicit `Deny`, the final decision is Deny right there. More important than memorizing the order is separating the layers that **grant** permissions from the layers that only set **ceilings**.
 
-| Step | Policy checked | What it does | If it does not pass |
+| Step | Policy | What it does | If it fails |
 |---|---|---|---|
-| 1 | Explicit deny | `Deny` statements in SCPs, RCPs, resource policies, identity policies, boundaries, and session policies | Deny |
-| 2 | Organizations RCP | `Allow` in RCPs attached to the resource-owning account (default `RCPFullAWSAccess`) | Implicit deny |
-| 3 | Organizations SCP | `Allow` in SCPs attached to the principal's account (default `FullAWSAccess`) | Implicit deny |
-| 4 | Resource-based policy | `Allow` on the resource itself; in the same account it can grant alone for certain principal types | Continue |
-| 5 | Identity-based policy | `Allow` in policies attached to the user, group, or role | Implicit deny |
-| 6 | Permission boundary | `Allow` in the entity's boundary policy | Implicit deny |
-| 7 | Session policy | `Allow` in a session policy passed to AssumeRole (allow if none) | Implicit deny |
+| 1 | Explicit deny | `Deny` in an SCP, RCP, resource, identity, boundary, or session policy | Deny |
+| 2 | RCP | `Allow` in RCPs on the resource's account (default `RCPFullAWSAccess`) | Implicit deny |
+| 3 | SCP | `Allow` in SCPs on the principal's account (default `FullAWSAccess`) | Implicit deny |
+| 4 | Resource policy | `Allow` on the resource; same-account results vary by principal type | Next step |
+| 5 | Identity policy | `Allow` on the user, group, or role | Implicit deny |
+| 6 | Permission boundary | `Allow` in the entity's boundary | Implicit deny |
+| 7 | Session policy | `Allow` in a session policy passed to AssumeRole | Implicit deny |
 
 ```mermaid
 flowchart TB

@@ -37,8 +37,8 @@ permalink: /ja/posts/aws-iam-least-privilege-policy-evaluation-sts-design/
 | 順序 | 確認するポリシー | すること | 通らなければ |
 |---|---|---|---|
 | 1 | 明示的な拒否 | SCP・RCP・リソースポリシー・IDポリシー・Boundary・セッションポリシーのすべての`Deny`文 | 即座に拒否 |
-| 2 | Organizations RCP | リソース所有アカウントに付いたRCPの`Allow`（既定は`RCPFullAWSAccess`） | 暗黙的な拒否 |
-| 3 | Organizations SCP | プリンシパルのアカウントに付いたSCPの`Allow`（既定は`FullAWSAccess`） | 暗黙的な拒否 |
+| 2 | RCP | リソース所有アカウントに付いたRCPの`Allow`（既定は`RCPFullAWSAccess`） | 暗黙的な拒否 |
+| 3 | SCP | プリンシパルのアカウントに付いたSCPの`Allow`（既定は`FullAWSAccess`） | 暗黙的な拒否 |
 | 4 | リソースベースポリシー | 対象リソースに付いたポリシーの`Allow`。同一アカウントでは種類によって単独許可も可能 | 継続 |
 | 5 | IDベースポリシー | ユーザー・グループ・ロールに付いたポリシーの`Allow` | 暗黙的な拒否 |
 | 6 | Permission Boundary | エンティティに付いた上限ポリシーの`Allow` | 暗黙的な拒否 |

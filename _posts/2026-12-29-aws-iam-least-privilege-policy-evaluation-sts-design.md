@@ -36,8 +36,8 @@ ref: aws-iam-least-privilege-policy-evaluation-sts-design
 | 순서 | 확인하는 정책 | 하는 일 | 통과하지 못하면 |
 |---|---|---|---|
 | 1 | 명시적 거부 | SCP·RCP·리소스 정책·ID 정책·경계·세션 정책의 모든 `Deny` 문 | 즉시 거부 |
-| 2 | Organizations RCP | 리소스 소유 계정에 붙은 RCP의 `Allow`(기본 `RCPFullAWSAccess`) | 암묵적 거부 |
-| 3 | Organizations SCP | 주체 계정에 붙은 SCP의 `Allow`(기본 `FullAWSAccess`) | 암묵적 거부 |
+| 2 | RCP | 리소스 소유 계정에 붙은 RCP의 `Allow`(기본 `RCPFullAWSAccess`) | 암묵적 거부 |
+| 3 | SCP | 주체 계정에 붙은 SCP의 `Allow`(기본 `FullAWSAccess`) | 암묵적 거부 |
 | 4 | 리소스 기반 정책 | 대상 리소스에 붙은 정책의 `Allow`. 같은 계정에서는 유형에 따라 단독 허용 가능 | 계속 진행 |
 | 5 | 자격 증명 기반 정책 | 사용자·그룹·역할에 붙은 정책의 `Allow` | 암묵적 거부 |
 | 6 | Permission Boundary | 엔티티에 붙은 상한 정책의 `Allow` | 암묵적 거부 |
