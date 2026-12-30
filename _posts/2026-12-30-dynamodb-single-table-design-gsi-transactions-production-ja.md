@@ -591,11 +591,11 @@ DynamoDBはテーブル・GSI・Global Tableの指標をCloudWatchへ送りま�
 |---|---|
 | 消費容量 | `ConsumedReadCapacityUnits`・`ConsumedWriteCapacityUnits`は実際に消費した容量。`TableName`ディメンションにGSIは含まれないので、GSIは`GlobalSecondaryIndexName`で別に見る。書き込みの`Source`で`Customer`と`GlobalTable`（複製書き込み）を区別する |
 | スロットル | `ThrottledRequests`はスロットルされたリクエスト数。`ThrottlingReason`で`KeyRangeThroughputExceeded`（パーティション）、プロビジョニング上限、オンデマンド上限を区別する |
-| 上限イベント | `ReadThrottleEvents`・`WriteThrottleEvents`は容量上限に当たったイベント。パーティション単位は`ReadKeyRangeThroughputThrottleEvents`・`WriteKeyRangeThroughputThrottleEvents`、オンデマンド上限は`ReadMaxOnDemandThroughputThrottleEvents`、アカウント上限は`ReadAccountLimitThrottleEvents` |
+| 上限超過 | `ReadThrottleEvents`・`WriteThrottleEvents`は容量上限に当たったイベント。パーティション単位は`ReadKeyRangeThroughputThrottleEvents`・`WriteKeyRangeThroughputThrottleEvents`、オンデマンド上限は`ReadMaxOnDemandThroughputThrottleEvents`、アカウント上限は`ReadAccountLimitThrottleEvents` |
 | 条件失敗 | `ConditionalCheckFailedRequests`は条件式が偽だった書き込み数。HTTP 400だが`UserErrors`には入らないので、正常な流れ（重複リクエストの遮断）かエラーかを区別する |
 | 競合件数 | `TransactionConflict`はトランザクション競合で失敗したアイテム単位のリクエスト数。増えるなら同じアイテムを同時に触るホットキーやトランザクションの範囲を絞る |
 | 複製遅延 | `ReplicationLatency`は他のリージョンのレプリカへ届くまでの遅延。MREC・multi-accountで発行され、**MRSCは発行しない** |
-| バックフィル | `OnlineIndexPercentageProgress`・`OnlineIndexThrottleEvents`はGSI作成バックフィルの進捗とスロットル。既存テーブルにインデックスを追加したときのみ出る |
+| 索引作成 | `OnlineIndexPercentageProgress`・`OnlineIndexThrottleEvents`はGSI作成バックフィルの進捗とスロットル。既存テーブルにインデックスを追加したときのみ出る |
 | TTL削除 | `TimeToLiveDeletedItemCount`はTTLで削除されたアイテム数。TTLが実際に動いているかの確認に使う |
 | KDS複製 | `AgeOfOldestUnreplicatedRecord`・`FailedToReplicateRecordCount`はKinesis Data Streams複製の遅延と失敗。KDSストリーミングを使うときに見る |
 | 障害注入 | `FaultInjectionServiceInducedErrors`はAWS FIS実験で誘発されたエラー。障害試験中の正常なエラーと区別する |
