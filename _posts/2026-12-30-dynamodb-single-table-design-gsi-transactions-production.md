@@ -76,14 +76,14 @@ flowchart TB
 
 단일 테이블 하나로 테넌트·사용자·주문·품목·상품·결제를 담는 전형적인 모델을 보겠습니다. `PK`/`SK`가 기본 키이고, `GSI1PK`/`GSI1SK`는 여러 엔티티가 나눠 쓰는 **오버로드된 GSI**입니다.
 
-| 엔티티 | PK | SK | GSI1PK | GSI1SK | 대표 조회 |
-|---|---|---|---|---|---|
-| 테넌트 | `TENANT#t1` | `META` | – | – | 테넌트 설정 |
-| 사용자 | `TENANT#t1` | `USER#u1` | `USER#u1` | `PROFILE` | 테넌트 사용자 목록 |
-| 주문 | `ORDER#o1` | `META` | `TENANT#t1` | `ORDER#2026-12-30#o1` | 주문 헤더+품목 |
-| 주문 품목 | `ORDER#o1` | `ITEM#i1` | `PRODUCT#p1` | `ORDER#o1` | 상품별 주문 이력 |
-| 상품 | `PRODUCT#p1` | `META` | `CATEGORY#books` | `PRODUCT#p1` | 카테고리별 상품 목록 |
-| 결제 | `ORDER#o1` | `PAYMENT#v1` | – | – | 주문의 결제 이력 |
+| 엔티티 | PK | SK | GSI1PK | GSI1SK |
+|---|---|---|---|---|
+| 테넌트 | `TENANT#t1` | `META` | – | – |
+| 사용자 | `TENANT#t1` | `USER#u1` | `USER#u1` | `PROFILE` |
+| 주문 | `ORDER#o1` | `META` | `TENANT#t1` | `ORDER#2026-12-30#o1` |
+| 주문 품목 | `ORDER#o1` | `ITEM#i1` | `PRODUCT#p1` | `ORDER#o1` |
+| 상품 | `PRODUCT#p1` | `META` | `CATEGORY#books` | `PRODUCT#p1` |
+| 결제 | `ORDER#o1` | `PAYMENT#v1` | – | – |
 
 이 설계에서 자주 쓰는 접근 패턴은 세 가지입니다.
 

@@ -77,14 +77,14 @@ flowchart TB
 
 下面是一个经典的单表模型，一张表里放着租户、用户、订单、订单明细、商品和支付。`PK`/`SK`是主键，`GSI1PK`/`GSI1SK`是被多种实体共享的**重载GSI**。
 
-| 实体 | PK | SK | GSI1PK | GSI1SK | 典型查询 |
-|---|---|---|---|---|---|
-| 租户 | `TENANT#t1` | `META` | – | – | 租户设置 |
-| 用户 | `TENANT#t1` | `USER#u1` | `USER#u1` | `PROFILE` | 租户的用户列表 |
-| 订单 | `ORDER#o1` | `META` | `TENANT#t1` | `ORDER#2026-12-30#o1` | 订单头＋明细 |
-| 订单明细 | `ORDER#o1` | `ITEM#i1` | `PRODUCT#p1` | `ORDER#o1` | 按商品查订单 |
-| 商品 | `PRODUCT#p1` | `META` | `CATEGORY#books` | `PRODUCT#p1` | 按分类查商品 |
-| 支付 | `ORDER#o1` | `PAYMENT#v1` | – | – | 订单的支付记录 |
+| 实体 | PK | SK | GSI1PK | GSI1SK |
+|---|---|---|---|---|
+| 租户 | `TENANT#t1` | `META` | – | – |
+| 用户 | `TENANT#t1` | `USER#u1` | `USER#u1` | `PROFILE` |
+| 订单 | `ORDER#o1` | `META` | `TENANT#t1` | `ORDER#2026-12-30#o1` |
+| 订单明细 | `ORDER#o1` | `ITEM#i1` | `PRODUCT#p1` | `ORDER#o1` |
+| 商品 | `PRODUCT#p1` | `META` | `CATEGORY#books` | `PRODUCT#p1` |
+| 支付 | `ORDER#o1` | `PAYMENT#v1` | – | – |
 
 这个设计最常用的三种访问模式如下。
 

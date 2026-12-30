@@ -77,14 +77,14 @@ The dividing line is not the number of entities but whether data is **read toget
 
 Here is a typical single-table model holding tenants, users, orders, line items, products, and payments. `PK`/`SK` is the primary key, and `GSI1PK`/`GSI1SK` is an **overloaded GSI** shared by several entity types.
 
-| Entity | PK | SK | GSI1PK | GSI1SK | Typical query |
-|---|---|---|---|---|---|
-| Tenant | `TENANT#t1` | `META` | – | – | Tenant settings |
-| User | `TENANT#t1` | `USER#u1` | `USER#u1` | `PROFILE` | Users of a tenant |
-| Order | `ORDER#o1` | `META` | `TENANT#t1` | `ORDER#2026-12-30#o1` | Order header + items |
-| Order item | `ORDER#o1` | `ITEM#i1` | `PRODUCT#p1` | `ORDER#o1` | Orders per product |
-| Product | `PRODUCT#p1` | `META` | `CATEGORY#books` | `PRODUCT#p1` | Products by category |
-| Payment | `ORDER#o1` | `PAYMENT#v1` | – | – | Payment history of an order |
+| Entity | PK | SK | GSI1PK | GSI1SK |
+|---|---|---|---|---|
+| Tenant | `TENANT#t1` | `META` | – | – |
+| User | `TENANT#t1` | `USER#u1` | `USER#u1` | `PROFILE` |
+| Order | `ORDER#o1` | `META` | `TENANT#t1` | `ORDER#2026-12-30#o1` |
+| Order item | `ORDER#o1` | `ITEM#i1` | `PRODUCT#p1` | `ORDER#o1` |
+| Product | `PRODUCT#p1` | `META` | `CATEGORY#books` | `PRODUCT#p1` |
+| Payment | `ORDER#o1` | `PAYMENT#v1` | – | – |
 
 Three access patterns dominate this design.
 
@@ -593,8 +593,8 @@ DynamoDB publishes table, GSI, and global table metrics to CloudWatch. These met
 | Throttled requests | `ThrottledRequests` counts throttled requests. Use `ThrottlingReason` to separate `KeyRangeThroughputExceeded` (partition), provisioned limits, and on-demand maximums |
 | Limit events | `ReadThrottleEvents` and `WriteThrottleEvents` count events that hit a capacity limit. Partition-level metrics are `ReadKeyRangeThroughputThrottleEvents` and `WriteKeyRangeThroughputThrottleEvents`; on-demand maximums use `ReadMaxOnDemandThroughputThrottleEvents`; the account limit uses `ReadAccountLimitThrottleEvents` |
 | Condition failures | `ConditionalCheckFailedRequests` counts writes whose condition was false. It is HTTP 400 but not in `UserErrors`, so decide whether it is a normal flow (blocking duplicates) or an error |
-| Transaction conflicts | `TransactionConflict` counts item-level requests rejected by a transaction conflict. Rising values mean hot keys or oversized transactions; narrow them |
-| Replication lag | `ReplicationLatency` is the delay before a write appears in another replica. Published for MREC and multi-account; **not published for MRSC** |
+| Conflict count | `TransactionConflict` counts item-level requests rejected by a transaction conflict. Rising values mean hot keys or oversized transactions; narrow them |
+| Replica lag | `ReplicationLatency` is the delay before a write appears in another replica. Published for MREC and multi-account; **not published for MRSC** |
 | Online index | `OnlineIndexPercentageProgress` and `OnlineIndexThrottleEvents` show GSI backfill progress and throttling. They appear only when adding an index to an existing table |
 | TTL deletes | `TimeToLiveDeletedItemCount` is the number of items deleted by TTL. Use it to confirm TTL is actually working |
 | KDS replication | `AgeOfOldestUnreplicatedRecord` and `FailedToReplicateRecordCount` show Kinesis Data Streams replication lag and failures. Watch them when streaming to KDS |

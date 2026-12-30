@@ -77,14 +77,14 @@ flowchart TB
 
 1つのシングルテーブルでテナント・ユーザー・注文・明細・商品・決済を持つ典型的なモデルを見ます。`PK`/`SK`が主キーで、`GSI1PK`/`GSI1SK`は複数エンティティが共有する**オーバーロードされたGSI**です。
 
-| エンティティ | PK | SK | GSI1PK | GSI1SK | 代表クエリ |
-|---|---|---|---|---|---|
-| テナント | `TENANT#t1` | `META` | – | – | テナント設定 |
-| ユーザー | `TENANT#t1` | `USER#u1` | `USER#u1` | `PROFILE` | テナントのユーザー一覧 |
-| 注文 | `ORDER#o1` | `META` | `TENANT#t1` | `ORDER#2026-12-30#o1` | 注文ヘッダー＋明細 |
-| 注文明細 | `ORDER#o1` | `ITEM#i1` | `PRODUCT#p1` | `ORDER#o1` | 商品別の注文履歴 |
-| 商品 | `PRODUCT#p1` | `META` | `CATEGORY#books` | `PRODUCT#p1` | カテゴリ別の商品一覧 |
-| 決済 | `ORDER#o1` | `PAYMENT#v1` | – | – | 注文の決済履歴 |
+| エンティティ | PK | SK | GSI1PK | GSI1SK |
+|---|---|---|---|---|
+| テナント | `TENANT#t1` | `META` | – | – |
+| ユーザー | `TENANT#t1` | `USER#u1` | `USER#u1` | `PROFILE` |
+| 注文 | `ORDER#o1` | `META` | `TENANT#t1` | `ORDER#2026-12-30#o1` |
+| 注文明細 | `ORDER#o1` | `ITEM#i1` | `PRODUCT#p1` | `ORDER#o1` |
+| 商品 | `PRODUCT#p1` | `META` | `CATEGORY#books` | `PRODUCT#p1` |
+| 決済 | `ORDER#o1` | `PAYMENT#v1` | – | – |
 
 この設計でよく使うアクセスパターンは3つです。
 
@@ -590,12 +590,12 @@ DynamoDBはテーブル・GSI・Global Tableの指標をCloudWatchへ送りま�
 | 指標 | 意味と注意点 |
 |---|---|
 | 消費容量 | `ConsumedReadCapacityUnits`・`ConsumedWriteCapacityUnits`は実際に消費した容量。`TableName`ディメンションにGSIは含まれないので、GSIは`GlobalSecondaryIndexName`で別に見る。書き込みの`Source`で`Customer`と`GlobalTable`（複製書き込み）を区別する |
-| スロットルされたリクエスト | `ThrottledRequests`はスロットルされたリクエスト数。`ThrottlingReason`で`KeyRangeThroughputExceeded`（パーティション）、プロビジョニング上限、オンデマンド上限を区別する |
+| スロットル | `ThrottledRequests`はスロットルされたリクエスト数。`ThrottlingReason`で`KeyRangeThroughputExceeded`（パーティション）、プロビジョニング上限、オンデマンド上限を区別する |
 | 上限イベント | `ReadThrottleEvents`・`WriteThrottleEvents`は容量上限に当たったイベント。パーティション単位は`ReadKeyRangeThroughputThrottleEvents`・`WriteKeyRangeThroughputThrottleEvents`、オンデマンド上限は`ReadMaxOnDemandThroughputThrottleEvents`、アカウント上限は`ReadAccountLimitThrottleEvents` |
 | 条件失敗 | `ConditionalCheckFailedRequests`は条件式が偽だった書き込み数。HTTP 400だが`UserErrors`には入らないので、正常な流れ（重複リクエストの遮断）かエラーかを区別する |
-| トランザクション競合 | `TransactionConflict`はトランザクション競合で失敗したアイテム単位のリクエスト数。増えるなら同じアイテムを同時に触るホットキーやトランザクションの範囲を絞る |
+| 競合件数 | `TransactionConflict`はトランザクション競合で失敗したアイテム単位のリクエスト数。増えるなら同じアイテムを同時に触るホットキーやトランザクションの範囲を絞る |
 | 複製遅延 | `ReplicationLatency`は他のリージョンのレプリカへ届くまでの遅延。MREC・multi-accountで発行され、**MRSCは発行しない** |
-| オンラインインデックス | `OnlineIndexPercentageProgress`・`OnlineIndexThrottleEvents`はGSI作成バックフィルの進捗とスロットル。既存テーブルにインデックスを追加したときのみ出る |
+| バックフィル | `OnlineIndexPercentageProgress`・`OnlineIndexThrottleEvents`はGSI作成バックフィルの進捗とスロットル。既存テーブルにインデックスを追加したときのみ出る |
 | TTL削除 | `TimeToLiveDeletedItemCount`はTTLで削除されたアイテム数。TTLが実際に動いているかの確認に使う |
 | KDS複製 | `AgeOfOldestUnreplicatedRecord`・`FailedToReplicateRecordCount`はKinesis Data Streams複製の遅延と失敗。KDSストリーミングを使うときに見る |
 | 障害注入 | `FaultInjectionServiceInducedErrors`はAWS FIS実験で誘発されたエラー。障害試験中の正常なエラーと区別する |
