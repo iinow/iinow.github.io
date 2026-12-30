@@ -561,7 +561,7 @@ Global Tables의 현재 버전은 `2019.11.21 (Current)`이고, 99.999% 가용�
 | Streams | 복제에 사용 | 복제에 사용하지 않음. 활성화 시 같은 아이템 갱신 순서는 복제본 간 일치 |
 | `ReplicationLatency` 지표 | 발행 | 발행하지 않음 |
 | 가용성 동작 | 복제 지연만큼 최신성 차이 | 다른 참여 리전(복제본 또는 Witness) 하나와 통신 가능할 때만 쓰기·강한 읽기. 아니면 최종 일관성 읽기만 |
-| 계정 | 동일 계정 / multi-account(MREC만) | 동일 계정만 |
+| 계정 | 동일 계정 / 멀티 계정(MREC) | 동일 계정만 |
 | Witness 비용 | – | Witness는 rWCU·저장·복제 전송 요금 없음 |
 
 MRSC의 지원 리전은 2026년 9월 23일 확대되어 15개입니다: us-east-1, us-east-2, us-west-2, ca-central-1, eu-west-1, eu-west-2, eu-west-3, eu-central-1, eu-north-1, eu-south-2, ap-northeast-1(도쿄), ap-northeast-2(서울), ap-northeast-3(오사카), ap-south-1(뭄바이), ap-southeast-1(싱가포르). 이 중 **임의의 3개**를 고를 수 있고, 대륙을 넘는 조합도 허용됩니다. Witness 리전은 계정에 테이블로 나타나지 않고 `DescribeTable`의 `GlobalTableWitnesses`·`ReplicaStatus`로 상태를 확인합니다.
@@ -586,18 +586,18 @@ flowchart TB
 
 DynamoDB는 CloudWatch로 테이블·GSI·Global Table 지표를 보냅니다. 아래 지표들은 1분 단위로 집계됩니다: `ConditionalCheckFailedRequests`, `ConsumedReadCapacityUnits`, `ConsumedWriteCapacityUnits`, `ReadThrottleEvents`, `WriteThrottleEvents`, `ThrottledRequests`, `TransactionConflict`, `SystemErrors`, `UserErrors`, `SuccessfulRequestLatency`, `TimeToLiveDeletedItemCount` 등.
 
-| 지표 | 무엇을 보여 주나 | 주의점 |
-|---|---|---|
-| `ConsumedReadCapacityUnits` · `ConsumedWriteCapacityUnits` | 실제 소비한 용량 | `TableName` 차원에는 GSI가 빠짐. GSI는 `GlobalSecondaryIndexName` 차원으로 따로 봄. 쓰기의 `Source` 차원으로 `Customer`와 `GlobalTable`(복제 쓰기)을 구분 |
-| `ThrottledRequests` | 스로틀된 요청 수 | `ThrottlingReason`으로 `KeyRangeThroughputExceeded`(파티션), 프로비저닝 한도, 온디맨드 최대 한도 등을 구분 |
-| `ReadThrottleEvents` · `WriteThrottleEvents` | 용량 한도에 걸린 이벤트 | 파티션 단위는 `ReadKeyRangeThroughputThrottleEvents`·`WriteKeyRangeThroughputThrottleEvents`, 온디맨드 상한은 `ReadMaxOnDemandThroughputThrottleEvents`·`Write…`, 계정 한도는 `ReadAccountLimitThrottleEvents` |
-| `ConditionalCheckFailedRequests` | 조건식이 거짓이었던 쓰기 | HTTP 400이지만 `UserErrors`에는 안 잡힘. 정상 흐름(중복 요청 차단)인지 오류인지 구분 |
-| `TransactionConflict` | 트랜잭션 충돌로 실패한 아이템 단위 요청 수 | 증가하면 같은 아이템을 동시에 만지는 핫 키·트랜잭션 범위를 줄임 |
-| `ReplicationLatency` | 다른 리전 복제본에 도달하기까지의 지연 | MREC·multi-account에서 발행. **MRSC는 발행하지 않음** |
-| `OnlineIndexPercentageProgress` · `OnlineIndexThrottleEvents` | GSI 생성 백필 진행률·스로틀 | 기존 테이블에 인덱스를 추가할 때만 |
-| `TimeToLiveDeletedItemCount` | TTL로 삭제된 아이템 수 | TTL이 실제로 동작하는지 확인 |
-| `AgeOfOldestUnreplicatedRecord` · `FailedToReplicateRecordCount` | Kinesis Data Streams 복제 지연·실패 | KDS 스트리밍을 쓸 때 |
-| `FaultInjectionServiceInducedErrors` | AWS FIS 실험으로 유발된 오류 | 장애 시험 중 정상 오류와 구분 |
+| 지표 | 의미와 주의점 |
+|---|---|
+| 소비 용량 | `ConsumedReadCapacityUnits`·`ConsumedWriteCapacityUnits`는 실제 소비한 용량입니다. `TableName` 차원에는 GSI가 빠지므로 GSI는 `GlobalSecondaryIndexName` 차원으로 따로 보고, 쓰기의 `Source` 차원으로 `Customer`와 `GlobalTable`(복제 쓰기)을 구분합니다 |
+| 스로틀 요청 | `ThrottledRequests`는 스로틀된 요청 수입니다. `ThrottlingReason`으로 `KeyRangeThroughputExceeded`(파티션), 프로비저닝 한도, 온디맨드 최대 한도를 구분합니다 |
+| 용량 한도 이벤트 | `ReadThrottleEvents`·`WriteThrottleEvents`는 용량 한도에 걸린 이벤트입니다. 파티션 단위는 `ReadKeyRangeThroughputThrottleEvents`·`WriteKeyRangeThroughputThrottleEvents`, 온디맨드 상한은 `ReadMaxOnDemandThroughputThrottleEvents`, 계정 한도는 `ReadAccountLimitThrottleEvents`입니다 |
+| 조건 실패 | `ConditionalCheckFailedRequests`는 조건식이 거짓이었던 쓰기 수입니다. HTTP 400이지만 `UserErrors`에는 잡히지 않으므로 정상 흐름(중복 요청 차단)인지 오류인지 구분합니다 |
+| 트랜잭션 충돌 | `TransactionConflict`는 트랜잭션 충돌로 실패한 아이템 단위 요청 수입니다. 증가하면 같은 아이템을 동시에 만지는 핫 키나 트랜잭션 범위를 줄입니다 |
+| 복제 지연 | `ReplicationLatency`는 다른 리전 복제본에 도달하기까지의 지연입니다. MREC·multi-account에서 발행되고 **MRSC는 발행하지 않습니다** |
+| 온라인 인덱스 | `OnlineIndexPercentageProgress`·`OnlineIndexThrottleEvents`는 GSI 생성 백필 진행률과 스로틀입니다. 기존 테이블에 인덱스를 추가할 때만 나옵니다 |
+| TTL 삭제 | `TimeToLiveDeletedItemCount`는 TTL로 삭제된 아이템 수입니다. TTL이 실제로 동작하는지 확인합니다 |
+| KDS 복제 | `AgeOfOldestUnreplicatedRecord`·`FailedToReplicateRecordCount`는 Kinesis Data Streams 복제 지연과 실패입니다. KDS 스트리밍을 쓸 때 봅니다 |
+| 장애 주입 | `FaultInjectionServiceInducedErrors`는 AWS FIS 실험으로 유발된 오류입니다. 장애 시험 중 정상 오류와 구분합니다 |
 
 DynamoDB의 진단은 "어느 한도에 걸렸는가"를 좁히는 순서가 빠릅니다. (1) `ThrottledRequests`와 `ThrottlingReason`에서 종류를 확인하고, (2) 파티션 단위라면 핫 파티션 해결책(2장)을, 프로비저닝 한도라면 용량 증설·Auto Scaling을, 온디맨드 상한이라면 `OnDemandMaxReadRequestUnits`·`WriteRequestUnits` 설정을 봅니다. (3) 조건 실패·트랜잭션 충돌은 오류율이 아니라 정상 흐름일 수 있으므로 호출자의 재시도 정책과 함께 봅니다. (4) Global Table은 `ReplicationLatency`와 `PendingReplicationCount`로 복제 상태를 봅니다(MRSC는 `ReplicationLatency`가 없으므로 요청 지연과 `FaultInjectionServiceInducedErrors`를 함께 봅니다).
 

@@ -562,7 +562,7 @@ Global Tablesの現在のバージョンは`2019.11.21 (Current)`で、99.999%�
 | Streams | 複製に使用 | 複製に使用しない。有効にすると同じアイテムの更新順序はレプリカ間で一致 |
 | `ReplicationLatency`指標 | 発行 | 発行しない |
 | 可用性の挙動 | 複製遅延分の鮮度差 | 他の参加リージョン（レプリカまたはWitness）1つと通信できる間だけ書き込み・強い読み取りが可能。それ以外は結果整合読み取りのみ |
-| アカウント | 同一アカウント / multi-account（MRECのみ） | 同一アカウントのみ |
+| アカウント | 同一アカウント / マルチアカウント（MREC） | 同一アカウントのみ |
 | Witnessのコスト | – | WitnessはrWCU・保存・複製転送の料金なし |
 
 MRSCの対応リージョンは2026年9月23日に15へ拡大しました：us-east-1、us-east-2、us-west-2、ca-central-1、eu-west-1、eu-west-2、eu-west-3、eu-central-1、eu-north-1、eu-south-2、ap-northeast-1（東京）、ap-northeast-2（ソウル）、ap-northeast-3（大阪）、ap-south-1（ムンバイ）、ap-southeast-1（シンガポール）。このうち**任意の3つ**を選べ、大陸をまたぐ組み合わせも可能です。Witnessリージョンはアカウントにテーブルとして現れず、`DescribeTable`の`GlobalTableWitnesses`・`ReplicaStatus`で状態を確認します。
@@ -587,18 +587,18 @@ flowchart TB
 
 DynamoDBはテーブル・GSI・Global Tableの指標をCloudWatchへ送ります。次の指標は1分単位で集計されます：`ConditionalCheckFailedRequests`、`ConsumedReadCapacityUnits`、`ConsumedWriteCapacityUnits`、`ReadThrottleEvents`、`WriteThrottleEvents`、`ThrottledRequests`、`TransactionConflict`、`SystemErrors`、`UserErrors`、`SuccessfulRequestLatency`、`TimeToLiveDeletedItemCount`など。
 
-| 指標 | 何を表すか | 注意点 |
-|---|---|---|
-| `ConsumedReadCapacityUnits`・`ConsumedWriteCapacityUnits` | 実際に消費した容量 | `TableName`ディメンションにGSIは含まれない。GSIは`GlobalSecondaryIndexName`で別に見る。書き込みの`Source`で`Customer`と`GlobalTable`（複製書き込み）を区別 |
-| `ThrottledRequests` | スロットルされたリクエスト数 | `ThrottlingReason`で`KeyRangeThroughputExceeded`（パーティション）、プロビジョニング上限、オンデマンド上限を区別 |
-| `ReadThrottleEvents`・`WriteThrottleEvents` | 容量上限に当たったイベント | パーティション単位は`ReadKeyRangeThroughputThrottleEvents`・`WriteKeyRangeThroughputThrottleEvents`、オンデマンド上限は`ReadMaxOnDemandThroughputThrottleEvents`と書き込み版、アカウント上限は`ReadAccountLimitThrottleEvents` |
-| `ConditionalCheckFailedRequests` | 条件式が偽だった書き込み | HTTP 400だが`UserErrors`には入らない。正常な流れ（重複リクエストの遮断）かエラーかを区別 |
-| `TransactionConflict` | トランザクション競合で失敗したアイテム単位のリクエスト数 | 増えるなら同じアイテムを同時に触るホットキーやトランザクションの範囲を絞る |
-| `ReplicationLatency` | 他のリージョンのレプリカへ届くまでの遅延 | MREC・multi-accountで発行。**MRSCは発行しない** |
-| `OnlineIndexPercentageProgress`・`OnlineIndexThrottleEvents` | GSI作成バックフィルの進捗とスロットル | 既存テーブルにインデックスを追加したときのみ |
-| `TimeToLiveDeletedItemCount` | TTLで削除されたアイテム数 | TTLが実際に動いているかの確認 |
-| `AgeOfOldestUnreplicatedRecord`・`FailedToReplicateRecordCount` | Kinesis Data Streams複製の遅延と失敗 | KDSストリーミングを使うとき |
-| `FaultInjectionServiceInducedErrors` | AWS FIS実験で誘発されたエラー | 障害試験中の正常なエラーと区別 |
+| 指標 | 意味と注意点 |
+|---|---|
+| 消費容量 | `ConsumedReadCapacityUnits`・`ConsumedWriteCapacityUnits`は実際に消費した容量。`TableName`ディメンションにGSIは含まれないので、GSIは`GlobalSecondaryIndexName`で別に見る。書き込みの`Source`で`Customer`と`GlobalTable`（複製書き込み）を区別する |
+| スロットルされたリクエスト | `ThrottledRequests`はスロットルされたリクエスト数。`ThrottlingReason`で`KeyRangeThroughputExceeded`（パーティション）、プロビジョニング上限、オンデマンド上限を区別する |
+| 上限イベント | `ReadThrottleEvents`・`WriteThrottleEvents`は容量上限に当たったイベント。パーティション単位は`ReadKeyRangeThroughputThrottleEvents`・`WriteKeyRangeThroughputThrottleEvents`、オンデマンド上限は`ReadMaxOnDemandThroughputThrottleEvents`、アカウント上限は`ReadAccountLimitThrottleEvents` |
+| 条件失敗 | `ConditionalCheckFailedRequests`は条件式が偽だった書き込み数。HTTP 400だが`UserErrors`には入らないので、正常な流れ（重複リクエストの遮断）かエラーかを区別する |
+| トランザクション競合 | `TransactionConflict`はトランザクション競合で失敗したアイテム単位のリクエスト数。増えるなら同じアイテムを同時に触るホットキーやトランザクションの範囲を絞る |
+| 複製遅延 | `ReplicationLatency`は他のリージョンのレプリカへ届くまでの遅延。MREC・multi-accountで発行され、**MRSCは発行しない** |
+| オンラインインデックス | `OnlineIndexPercentageProgress`・`OnlineIndexThrottleEvents`はGSI作成バックフィルの進捗とスロットル。既存テーブルにインデックスを追加したときのみ出る |
+| TTL削除 | `TimeToLiveDeletedItemCount`はTTLで削除されたアイテム数。TTLが実際に動いているかの確認に使う |
+| KDS複製 | `AgeOfOldestUnreplicatedRecord`・`FailedToReplicateRecordCount`はKinesis Data Streams複製の遅延と失敗。KDSストリーミングを使うときに見る |
+| 障害注入 | `FaultInjectionServiceInducedErrors`はAWS FIS実験で誘発されたエラー。障害試験中の正常なエラーと区別する |
 
 診断は「どの上限に当たったか」を絞る順番が速いです。（1）`ThrottledRequests`と`ThrottlingReason`で種類を確認し、（2）パーティション単位なら2章のホットパーティション対策、プロビジョニング上限なら容量増設・Auto Scaling、オンデマンド上限なら`OnDemandMaxReadRequestUnits`・`WriteRequestUnits`の設定を見ます。（3）条件失敗やトランザクション競合はエラー率ではなく正常な流れのこともあるので、呼び出し側の再試行方針と一緒に見ます。（4）Global Tableは`ReplicationLatency`と`PendingReplicationCount`で複製状態を見ます（MRSCは`ReplicationLatency`がないため、リクエスト遅延と`FaultInjectionServiceInducedErrors`を併せて見ます）。
 

@@ -562,7 +562,7 @@ Global Tables当前版本是`2019.11.21 (Current)`，是提供99.999%可用性SL
 | Streams | 用于复制 | 不用于复制。启用后同一条目的更新在各副本间顺序一致 |
 | `ReplicationLatency`指标 | 发布 | 不发布 |
 | 可用性行为 | 新鲜度差距受复制延迟限制 | 只要能与另一个参与区域（副本或Witness）通信，就能写入和强一致读；否则只能最终一致读 |
-| 账户 | 同账户 / multi-account（仅MREC） | 仅同账户 |
+| 账户 | 同账户 / 多账户（MREC） | 仅同账户 |
 | Witness成本 | – | Witness没有rWCU、存储和复制传输费用 |
 
 MRSC支持的区域在2026年9月23日扩展到15个：us-east-1、us-east-2、us-west-2、ca-central-1、eu-west-1、eu-west-2、eu-west-3、eu-central-1、eu-north-1、eu-south-2、ap-northeast-1（东京）、ap-northeast-2（首尔）、ap-northeast-3（大阪）、ap-south-1（孟买）、ap-southeast-1（新加坡）。可以任选其中**任意三个**，也允许跨大洲组合。Witness区域不会作为一张表出现在账户里，用`DescribeTable`的`GlobalTableWitnesses`和`ReplicaStatus`查看状态。
@@ -587,18 +587,18 @@ flowchart TB
 
 DynamoDB把表、GSI和Global Table指标发送到CloudWatch。以下指标按1分钟粒度聚合：`ConditionalCheckFailedRequests`、`ConsumedReadCapacityUnits`、`ConsumedWriteCapacityUnits`、`ReadThrottleEvents`、`WriteThrottleEvents`、`ThrottledRequests`、`TransactionConflict`、`SystemErrors`、`UserErrors`、`SuccessfulRequestLatency`、`TimeToLiveDeletedItemCount`等。
 
-| 指标 | 说明什么 | 注意点 |
-|---|---|---|
-| `ConsumedReadCapacityUnits`、`ConsumedWriteCapacityUnits` | 实际消耗的容量 | `TableName`维度不含GSI；GSI要按`GlobalSecondaryIndexName`单独看。写入的`Source`维度区分`Customer`和`GlobalTable`（复制写入） |
-| `ThrottledRequests` | 被限流的请求数 | 用`ThrottlingReason`区分`KeyRangeThroughputExceeded`（分区）、预置上限、按需最大值等 |
-| `ReadThrottleEvents`、`WriteThrottleEvents` | 撞到容量上限的事件 | 分区级为`ReadKeyRangeThroughputThrottleEvents`、`WriteKeyRangeThroughputThrottleEvents`；按需上限为`ReadMaxOnDemandThroughputThrottleEvents`及写版本；账户上限为`ReadAccountLimitThrottleEvents` |
-| `ConditionalCheckFailedRequests` | 条件为假的写入 | HTTP 400但不算进`UserErrors`。要区分是正常流程（拦截重复请求）还是故障 |
-| `TransactionConflict` | 因事务冲突被拒的条目级请求数 | 上升说明同一条目被并发操作或事务过大，要收窄 |
-| `ReplicationLatency` | 写入到达其他副本的延迟 | MREC和multi-account会发布；**MRSC不发布** |
-| `OnlineIndexPercentageProgress`、`OnlineIndexThrottleEvents` | GSI回填进度与限流 | 仅给已有表加索引时出现 |
-| `TimeToLiveDeletedItemCount` | TTL删除的条目数 | 确认TTL确实在工作 |
-| `AgeOfOldestUnreplicatedRecord`、`FailedToReplicateRecordCount` | Kinesis Data Streams复制延迟与失败 | 使用KDS流时 |
-| `FaultInjectionServiceInducedErrors` | AWS FIS实验诱发的错误 | 故障演练时与正常错误区分 |
+| 指标 | 含义与注意点 |
+|---|---|
+| 消耗容量 | `ConsumedReadCapacityUnits`、`ConsumedWriteCapacityUnits`是实际消耗的容量。`TableName`维度不含GSI，所以GSI要按`GlobalSecondaryIndexName`单独看；写入的`Source`维度区分`Customer`和`GlobalTable`（复制写入） |
+| 限流请求 | `ThrottledRequests`是被限流的请求数。用`ThrottlingReason`区分`KeyRangeThroughputExceeded`（分区）、预置上限、按需最大值 |
+| 上限事件 | `ReadThrottleEvents`、`WriteThrottleEvents`是撞到容量上限的事件。分区级为`ReadKeyRangeThroughputThrottleEvents`、`WriteKeyRangeThroughputThrottleEvents`；按需上限为`ReadMaxOnDemandThroughputThrottleEvents`；账户上限为`ReadAccountLimitThrottleEvents` |
+| 条件失败 | `ConditionalCheckFailedRequests`是条件为假的写入数。HTTP 400但不算进`UserErrors`，所以要先区分是正常流程（拦截重复请求）还是故障 |
+| 事务冲突 | `TransactionConflict`是因事务冲突被拒的条目级请求数。上升说明同一条目被并发操作或事务过大，需要收窄 |
+| 复制延迟 | `ReplicationLatency`是写入到达其他副本的延迟。MREC和multi-account会发布，**MRSC不发布** |
+| 在线索引 | `OnlineIndexPercentageProgress`、`OnlineIndexThrottleEvents`是GSI回填进度与限流。仅在给已有表加索引时出现 |
+| TTL删除 | `TimeToLiveDeletedItemCount`是TTL删除的条目数。用来确认TTL确实在工作 |
+| KDS复制 | `AgeOfOldestUnreplicatedRecord`、`FailedToReplicateRecordCount`是Kinesis Data Streams复制延迟与失败。使用KDS流时观察 |
+| 故障注入 | `FaultInjectionServiceInducedErrors`是AWS FIS实验诱发的错误。在故障演练时与正常错误区分 |
 
 诊断最快的顺序是缩小“撞到哪个上限”。（1）看`ThrottledRequests`和`ThrottlingReason`确认类型；（2）分区级就套用第2章的热分区对策，预置上限就扩容量或开Auto Scaling，按需上限就看`OnDemandMaxReadRequestUnits`和`WriteRequestUnits`设置；（3）条件失败和事务冲突可能是正常流程而非错误，要结合调用方的重试策略看；（4）Global Table用`ReplicationLatency`和`PendingReplicationCount`看复制状态（MRSC没有`ReplicationLatency`，要看请求延迟结合`FaultInjectionServiceInducedErrors`）。
 

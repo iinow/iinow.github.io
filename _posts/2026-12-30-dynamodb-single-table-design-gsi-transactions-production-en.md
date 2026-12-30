@@ -562,7 +562,7 @@ The current global tables version is `2019.11.21 (Current)`, an active-active mu
 | Streams | Used for replication | Not used for replication. If enabled, updates to the same item appear in the same order across replicas |
 | `ReplicationLatency` metric | Published | Not published |
 | Availability behavior | Staleness bounded by replication delay | Writes and strong reads work while another participating Region (replica or witness) is reachable; otherwise only eventually consistent reads |
-| Accounts | Same account, or multi-account (MREC only) | Same account only |
+| Accounts | Same account / multi-account (MREC) | Same account only |
 | Witness cost | – | No rWCU, storage, or replication transfer charges for the witness |
 
 MRSC supported Regions expanded on September 23, 2026 to 15: us-east-1, us-east-2, us-west-2, ca-central-1, eu-west-1, eu-west-2, eu-west-3, eu-central-1, eu-north-1, eu-south-2, ap-northeast-1 (Tokyo), ap-northeast-2 (Seoul), ap-northeast-3 (Osaka), ap-south-1 (Mumbai), and ap-southeast-1 (Singapore). You can choose **any three**, including cross-continent combinations. A witness does not appear as a table in your account; check `GlobalTableWitnesses` and `ReplicaStatus` from `DescribeTable`.
@@ -587,18 +587,18 @@ flowchart TB
 
 DynamoDB publishes table, GSI, and global table metrics to CloudWatch. These metrics aggregate at one-minute intervals: `ConditionalCheckFailedRequests`, `ConsumedReadCapacityUnits`, `ConsumedWriteCapacityUnits`, `ReadThrottleEvents`, `WriteThrottleEvents`, `ThrottledRequests`, `TransactionConflict`, `SystemErrors`, `UserErrors`, `SuccessfulRequestLatency`, `TimeToLiveDeletedItemCount`, and others.
 
-| Metric | What it shows | Caveat |
-|---|---|---|
-| `ConsumedReadCapacityUnits`, `ConsumedWriteCapacityUnits` | Capacity actually consumed | The `TableName` dimension excludes GSIs; view GSIs by `GlobalSecondaryIndexName`. The write `Source` dimension separates `Customer` from `GlobalTable` (replicated writes) |
-| `ThrottledRequests` | Requests that were throttled | Use `ThrottlingReason` to separate `KeyRangeThroughputExceeded` (partition), provisioned limits, and on-demand maximums |
-| `ReadThrottleEvents`, `WriteThrottleEvents` | Events that hit a capacity limit | Partition-level: `ReadKeyRangeThroughputThrottleEvents`, `WriteKeyRangeThroughputThrottleEvents`; on-demand maximums: `ReadMaxOnDemandThroughputThrottleEvents` and its write twin; account limit: `ReadAccountLimitThrottleEvents` |
-| `ConditionalCheckFailedRequests` | Writes whose condition evaluated false | HTTP 400 but not in `UserErrors`. Decide whether it is a normal flow (blocking duplicates) or an error |
-| `TransactionConflict` | Item-level requests rejected by a transaction conflict | Rising values mean hot keys or oversized transactions; narrow them |
-| `ReplicationLatency` | Delay before a write appears in another replica | Published for MREC and multi-account; **not published for MRSC** |
-| `OnlineIndexPercentageProgress`, `OnlineIndexThrottleEvents` | GSI backfill progress and throttling | Only when adding an index to an existing table |
-| `TimeToLiveDeletedItemCount` | Items deleted by TTL | Confirms TTL is actually working |
-| `AgeOfOldestUnreplicatedRecord`, `FailedToReplicateRecordCount` | Kinesis Data Streams replication lag and failures | When streaming to KDS |
-| `FaultInjectionServiceInducedErrors` | Errors induced by AWS FIS experiments | Separates expected test errors from real ones |
+| Metric | Meaning and caveat |
+|---|---|
+| Consumed capacity | `ConsumedReadCapacityUnits` and `ConsumedWriteCapacityUnits` are the capacity actually consumed. The `TableName` dimension excludes GSIs, so view a GSI by `GlobalSecondaryIndexName`; the write `Source` dimension separates `Customer` from `GlobalTable` (replicated writes) |
+| Throttled requests | `ThrottledRequests` counts throttled requests. Use `ThrottlingReason` to separate `KeyRangeThroughputExceeded` (partition), provisioned limits, and on-demand maximums |
+| Limit events | `ReadThrottleEvents` and `WriteThrottleEvents` count events that hit a capacity limit. Partition-level metrics are `ReadKeyRangeThroughputThrottleEvents` and `WriteKeyRangeThroughputThrottleEvents`; on-demand maximums use `ReadMaxOnDemandThroughputThrottleEvents`; the account limit uses `ReadAccountLimitThrottleEvents` |
+| Condition failures | `ConditionalCheckFailedRequests` counts writes whose condition was false. It is HTTP 400 but not in `UserErrors`, so decide whether it is a normal flow (blocking duplicates) or an error |
+| Transaction conflicts | `TransactionConflict` counts item-level requests rejected by a transaction conflict. Rising values mean hot keys or oversized transactions; narrow them |
+| Replication lag | `ReplicationLatency` is the delay before a write appears in another replica. Published for MREC and multi-account; **not published for MRSC** |
+| Online index | `OnlineIndexPercentageProgress` and `OnlineIndexThrottleEvents` show GSI backfill progress and throttling. They appear only when adding an index to an existing table |
+| TTL deletes | `TimeToLiveDeletedItemCount` is the number of items deleted by TTL. Use it to confirm TTL is actually working |
+| KDS replication | `AgeOfOldestUnreplicatedRecord` and `FailedToReplicateRecordCount` show Kinesis Data Streams replication lag and failures. Watch them when streaming to KDS |
+| Fault injection | `FaultInjectionServiceInducedErrors` counts errors induced by AWS FIS experiments. Separate them from real errors during a test |
 
 Diagnosis is fastest when you narrow down which limit was hit. (1) Check `ThrottledRequests` and its `ThrottlingReason`. (2) For partition-level throttling, apply the hot partition fixes in section 2; for provisioned limits, raise capacity or enable Auto Scaling; for on-demand limits, review `OnDemandMaxReadRequestUnits` and `WriteRequestUnits`. (3) Condition failures and transaction conflicts may be normal flows rather than errors, so read them alongside the caller's retry policy. (4) For global tables, watch `ReplicationLatency` and `PendingReplicationCount` — MRSC has no `ReplicationLatency`, so look at request latency together with `FaultInjectionServiceInducedErrors`.
 
