@@ -265,12 +265,12 @@ The starting point is **1,000 concurrent executions per Region per account** by 
 
 Four controls are easy to confuse; the key is that they sit at different layers.
 
-| Control | What it sets | Range / default | Cost | Trap |
-|---|---|---|---|---|
-| Reserved concurrency | **Both an upper and lower bound** for the function | Up to unreserved account concurrency − 100. 0 stops the function | Free | Takes from other functions. Must cover the sum of SQS maximum concurrency or you get throttles |
-| Provisioned Concurrency | Pre-initialized environments | Unreserved − 100, and ≤ reserved concurrency | GB-s | Not for `$LATEST`; useless if the trigger points at another version |
-| SQS `MaximumConcurrency` | Max concurrency this event source may invoke | 2–1,000, per event source | Free | **Cannot be used with provisioned mode**. Must not exceed reserved concurrency |
-| SQS provisioned-mode pollers | Min/max dedicated pollers | Min 2–200, max 2–10,000 | Paid (EPU) | Mutually exclusive with `MaximumConcurrency`; poller count sets concurrency |
+| Control | What it sets | Range / default | Trap |
+|---|---|---|---|
+| Reserved concurrency | The function's upper and lower bound (free) | Up to unreserved account concurrency − 100. 0 stops the function | Takes from other functions. Must cover the sum of SQS maximum concurrency or you get throttles |
+| Provisioned Concurrency | Pre-initialized environments (GB-s billed) | Unreserved − 100, and ≤ reserved concurrency | Not for `$LATEST`; useless if the trigger points at another version |
+| SQS `MaximumConcurrency` | Max concurrency this event source may invoke (free) | 2–1,000, per event source | **Cannot be used with provisioned mode**. Must not exceed reserved concurrency |
+| SQS provisioned-mode pollers | Min/max dedicated pollers (paid EPU) | Min 2–200, max 2–10,000 | Mutually exclusive with `MaximumConcurrency`; poller count sets concurrency |
 
 `MaximumConcurrency` on an SQS event source is **independent** of the function's reserved concurrency, so the docs warn: with multiple SQS event sources on one function, the sum of their maximum concurrency must be ≤ the function's reserved concurrency. Otherwise Lambda throttles messages. And if you set only the maximum concurrency without generous reserved concurrency, the sources compete for the account quota.
 
@@ -367,12 +367,12 @@ public class OrderBatchHandler implements RequestHandler<SQSEvent, SQSBatchRespo
 
 ```mermaid
 flowchart TB
-  A["SQS batch received<br/>Standard up to 10,000 records"] --> B["Lambda invoke"]
+  A["SQS batch received<br/>Standard · up to 10,000"] --> B["Lambda invoke"]
   B --> C{"Batch outcome"}
-  C -->|"All succeeded · empty failure list"| D["Batch messages deleted"]
-  C -->|"ReportBatchItemFailures<br/>only failed itemIdentifiers"| E["Only failed messages reappear<br/>no backoff"]
+  C -->|"All succeeded"| D["Batch messages deleted"]
+  C -->|"ReportBatchItemFailures<br/>only failed itemIdentifiers"| E["Only failed messages<br/>reappear · no backoff"]
   C -->|"Exception · timeout"| F["Whole batch fails + backoff<br/>concurrency reduced"]
-  E --> G{"maxReceiveCount exceeded?"}
+  E --> G{"maxReceiveCount hit?"}
   F --> G
   G -->|"Yes"| H["DLQ · OnFailure destination"]
   G -->|"No"| A
@@ -395,7 +395,7 @@ flowchart TB
   C -->|"Function error"| E["Retry 1 · after 1 min"]
   E --> F["Retry 2 · after 2 min"]
   F -->|"Failed"| G["OnFailure destination · DLQ"]
-  C -.->|"Throttle 429 · system error 500"| H["Up to 6 h exponential backoff<br/>1 s to 5 min"]
+  C -.->|"Throttle 429 · 5xx"| H["Up to 6 h backoff<br/>1 s to 5 min"]
   H --> C
 ```
 
