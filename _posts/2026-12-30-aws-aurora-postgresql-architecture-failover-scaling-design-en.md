@@ -387,12 +387,12 @@ Because the replication is PostgreSQL logical replication, **schema changes on b
 ```mermaid
 flowchart TB
   A["Change in production"] --> B{"What changes?"}
-  B -->|"Major version · parameter group"| C["Blue/Green deployment"]
+  B -->|"Major version · params"| C["Blue/Green deployment"]
   B -->|"Schema DDL"| D["Expand-Contract<br/>online migration"]
-  C --> E{"Any DDL · large object<br/>changes during the deployment?"}
+  C --> E{"Any DDL · large objects<br/>during deployment?"}
   E -->|"No"| F["Sync green · verify<br/>switch over at low traffic"]
   E -->|"Yes"| G["Remove blockers, recreate<br/>or take another path"]
-  F --> H["Switchover usually under 1 min<br/>rolled back on failure"]
+  F --> H["Switchover under 1 min<br/>rolled back on failure"]
 ```
 
 Use Blue/Green for changes that are **hard to roll back**, like a major version upgrade; use Expand-Contract for changes that can be split into online steps, like adding a column or swapping an index. The latter is covered in [Zero-downtime schema migration](/en/posts/zero-downtime-schema-migration/), and backup and PITR planning before an upgrade in [PostgreSQL backup, PITR and DR](/en/posts/postgresql-backup-pitr-dr-design/). Aurora PostgreSQL also offers in-place major upgrades, but they block writes during the upgrade and cannot be rehearsed in advance the way Blue/Green can.
@@ -517,7 +517,7 @@ CREATE INDEX ASYNC orders_customer_idx ON orders (customer_id);
 
 ```mermaid
 flowchart TB
-  A["Write throughput · Region needs"] --> B{"Single-Region writer<br/>at its limit?"}
+  A["Write throughput needs"] --> B{"Single-Region writer<br/>at its limit?"}
   B -->|"No"| C{"Multi-Region reads ·<br/>disaster recovery needed?"}
   B -->|"Yes"| D{"Accept the PostgreSQL<br/>ecosystem limits?"}
   C -->|"Yes"| G["Aurora Global Database<br/>10 secondary Regions max"]
