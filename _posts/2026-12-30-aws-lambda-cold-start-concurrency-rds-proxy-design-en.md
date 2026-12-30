@@ -265,12 +265,12 @@ The starting point is **1,000 concurrent executions per Region per account** by 
 
 Four controls are easy to confuse; the key is that they sit at different layers.
 
-| Control | What it sets | Range / default | Trap |
-|---|---|---|---|
-| Reserved concurrency | The function's upper and lower bound (free) | Up to unreserved account concurrency − 100. 0 stops the function | Takes from other functions. Must cover the sum of SQS maximum concurrency or you get throttles |
-| Provisioned Concurrency | Pre-initialized environments (GB-s billed) | Unreserved − 100, and ≤ reserved concurrency | Not for `$LATEST`; useless if the trigger points at another version |
-| SQS `MaximumConcurrency` | Max concurrency this event source may invoke (free) | 2–1,000, per event source | **Cannot be used with provisioned mode**. Must not exceed reserved concurrency |
-| SQS provisioned-mode pollers | Min/max dedicated pollers (paid EPU) | Min 2–200, max 2–10,000 | Mutually exclusive with `MaximumConcurrency`; poller count sets concurrency |
+| Control | What it sets · range | Trap |
+|---|---|---|
+| Reserved concurrency | Upper and lower bound (free). Up to unreserved − 100; 0 stops the function | Takes from other functions. Must cover the sum of SQS maximum concurrency or you get throttles |
+| Provisioned Concurrency | Pre-initialized environments (GB-s billed). Unreserved − 100, ≤ reserved concurrency | Not for `$LATEST`; useless if the trigger points at another version |
+| SQS `MaximumConcurrency` | Max concurrency this event source may invoke (free). 2–1,000, per event source | **Cannot be used with provisioned mode**. Must not exceed reserved concurrency |
+| SQS provisioned-mode pollers | Min/max dedicated pollers (paid EPU). Min 2–200, max 2–10,000 | Mutually exclusive with `MaximumConcurrency`; poller count sets concurrency |
 
 `MaximumConcurrency` on an SQS event source is **independent** of the function's reserved concurrency, so the docs warn: with multiple SQS event sources on one function, the sum of their maximum concurrency must be ≤ the function's reserved concurrency. Otherwise Lambda throttles messages. And if you set only the maximum concurrency without generous reserved concurrency, the sources compete for the account quota.
 
@@ -473,15 +473,15 @@ If session state really is needed, put the `SET` statements in the target group'
 
 The overall principle is to align timeouts as nested **envelopes**: a higher-layer (client) setting ≤ the lower-layer (proxy) setting ≤ the database below, with a few seconds of padding at each boundary. In the docs' words, `client timeout < proxy timeout < database timeout`. Layered timeouts and HikariCP/pgJDBC details are in [Timeout and connection pool design](/en/posts/timeout-and-connection-pool-design/).
 
-| Layer | Setting | Example | Relationship |
-|---|---|---|---|
-| App pool acquire | Hikari `connectionTimeout` | 15 s | < `ConnectionBorrowTimeout` |
-| Proxy borrow | `ConnectionBorrowTimeout` | 120 s | Default |
-| App pool idle close | Hikari `idleTimeout` | 5 min | < `IdleClientTimeout` |
-| Proxy idle close | `IdleClientTimeout` | 30 min | Default, 1 min–8 h |
-| App pool max life | Hikari `maxLifetime` | 20–55 min | < 24 hours |
-| Proxy max life | Fixed | 24 hours | Not configurable |
-| Lambda function timeout | Whole handler | Larger than the query budget | Visibility timeout ≥ 6× |
+| Layer | Setting (example) | Relationship |
+|---|---|---|
+| App pool acquire | Hikari `connectionTimeout` (15 s) | < `ConnectionBorrowTimeout` |
+| Proxy borrow | `ConnectionBorrowTimeout` (120 s, default) | — |
+| App pool idle close | Hikari `idleTimeout` (5 min) | < `IdleClientTimeout` |
+| Proxy idle close | `IdleClientTimeout` (30 min default, 1 min–8 h) | — |
+| App pool max life | Hikari `maxLifetime` (20–55 min) | < 24 hours |
+| Proxy max life | 24 hours (fixed, not configurable) | — |
+| Lambda function timeout | Whole handler (larger than the query budget) | Visibility timeout ≥ 6× |
 
 ### 5.5 A Java 25 and Spring example
 

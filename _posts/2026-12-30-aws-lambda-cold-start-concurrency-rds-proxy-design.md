@@ -264,12 +264,12 @@ Lambda 동시성의 출발점은 **리전당 계정 기본 1,000**입니다. 신
 
 헷갈리기 쉬운 제어가 네 가지입니다. 서로 다른 계층이라는 점이 핵심입니다.
 
-| 제어 | 무엇을 정하나 | 범위·기본 | 함정 |
-|---|---|---|---|
-| Reserved concurrency | 함수가 쓸 수 있는 동시성의 **상한이자 하한**(무료) | 계정 미예약 − 100까지. 0으로 두면 함수 정지 | 다른 함수 몫을 잠식. SQS 최대 동시성 합계보다 작으면 스로틀 |
-| Provisioned Concurrency | 미리 초기화해 둘 실행 환경 수(GB-초 과금) | 미예약 − 100, 예약 동시성 이하 | `$LATEST` 불가, 트리거가 다른 버전을 보면 무용 |
-| SQS `MaximumConcurrency` | 이벤트 소스가 호출할 수 있는 최대 동시성(무료) | 2~1,000, 이벤트 소스별 | 프로비저닝 모드와 **함께 못 씀**. 예약 동시성보다 크면 안 됨 |
-| SQS 프로비저닝 모드 poller | 전용 폴러의 최소·최대 수(EPU 유료) | 최소 2~200, 최대 2~10,000 | `MaximumConcurrency`와 상호 배타, 폴러 수가 곧 동시성 |
+| 제어 | 정하는 것 · 범위 | 함정 |
+|---|---|---|
+| Reserved concurrency | 동시성의 **상한이자 하한**(무료). 계정 미예약 − 100까지, 0이면 함수 정지 | 다른 함수 몫을 잠식. SQS 최대 동시성 합계보다 작으면 스로틀 |
+| Provisioned Concurrency | 미리 초기화해 둘 실행 환경 수(GB-초 과금). 미예약 − 100, 예약 동시성 이하 | `$LATEST` 불가, 트리거가 다른 버전을 보면 무용 |
+| SQS `MaximumConcurrency` | 이벤트 소스가 호출할 수 있는 최대 동시성(무료). 2~1,000, 이벤트 소스별 | 프로비저닝 모드와 **함께 못 씀**. 예약 동시성보다 크면 안 됨 |
+| SQS 프로비저닝 모드 poller | 전용 폴러의 최소·최대 수(EPU 유료). 최소 2~200, 최대 2~10,000 | `MaximumConcurrency`와 상호 배타, 폴러 수가 곧 동시성 |
 
 SQS 이벤트 소스의 `MaximumConcurrency`는 함수의 예약 동시성과 **독립**입니다. 그래서 문서는 이렇게 경고합니다 — 여러 SQS 이벤트 소스가 한 함수를 가리킬 때 각 소스의 최대 동시성 합계 ≤ 함수의 예약 동시성이어야 합니다. 그렇지 않으면 Lambda가 메시지를 스로틀합니다. 반대로 최대 동시성만 설정하고 예약 동시성을 크게 잡지 않으면 다른 소스·다른 함수와 계정 쿼터를 다툽니다.
 
@@ -472,15 +472,15 @@ RDS Proxy의 다중화는 트랜잭션이 끝나면 백엔드 커넥션을 다�
 
 전체 원칙은 계층별 타임아웃을 **봉투(envelope)**처럼 맞추는 것입니다 — 상위(클라이언트) 설정 ≤ 하위(프록시) 설정 ≤ 그 아래(DB) 설정이고, 경계마다 몇 초의 여유를 둡니다. 문서 표현으로 `client timeout < proxy timeout < database timeout`입니다. 계층별 타임아웃과 HikariCP·pgJDBC 세부는 [타임아웃과 커넥션 풀 실무 설계](/posts/timeout-and-connection-pool-design/)에서 다뤘습니다.
 
-| 계층 | 설정 | 예시 값 | 관계 |
-|---|---|---|---|
-| 앱 풀 대여 | Hikari `connectionTimeout` | 15초 | < `ConnectionBorrowTimeout` |
-| 프록시 대여 | `ConnectionBorrowTimeout` | 120초 | 기본값 |
-| 앱 풀 유휴 종료 | Hikari `idleTimeout` | 5분 | < `IdleClientTimeout` |
-| 프록시 유휴 종료 | `IdleClientTimeout` | 30분 | 기본값, 1분~8시간 |
-| 앱 풀 최대 수명 | Hikari `maxLifetime` | 20~55분 | < 24시간 |
-| 프록시 최대 수명 | 고정 | 24시간 | 변경 불가 |
-| Lambda 함수 타임아웃 | 핸들러 전체 | 쿼리 예산보다 큼 | 가시성 타임아웃 ≥ 6배 |
+| 계층 | 설정 (예시 값) | 관계 |
+|---|---|---|
+| 앱 풀 대여 | Hikari `connectionTimeout` (15초) | < `ConnectionBorrowTimeout` |
+| 프록시 대여 | `ConnectionBorrowTimeout` (120초, 기본값) | — |
+| 앱 풀 유휴 종료 | Hikari `idleTimeout` (5분) | < `IdleClientTimeout` |
+| 프록시 유휴 종료 | `IdleClientTimeout` (30분, 기본값, 1분~8시간) | — |
+| 앱 풀 최대 수명 | Hikari `maxLifetime` (20~55분) | < 24시간 |
+| 프록시 최대 수명 | 24시간 (고정, 변경 불가) | — |
+| Lambda 함수 타임아웃 | 핸들러 전체 (쿼리 예산보다 큼) | 가시성 타임아웃 ≥ 6배 |
 
 ### 5.5 Java 25·Spring 구성 예제
 

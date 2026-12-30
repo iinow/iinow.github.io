@@ -265,12 +265,12 @@ Lambda并发的起点是**每账户每区域默认1,000**。新账户起点更�
 
 容易混淆的控制有四种，关键是它们位于不同层次。
 
-| 控制 | 决定什么 | 范围与默认 | 陷阱 |
-|---|---|---|---|
-| Reserved concurrency | 函数可用的并发**上限和下限**（免费） | 最多账户未预留 − 100。设为0函数即停止 | 挤占其他函数；小于SQS最大并发之和时会限流 |
-| Provisioned Concurrency | 预初始化待命的执行环境数（按GB-秒计费） | 未预留 − 100，且不超过预留并发 | 不能用于`$LATEST`；触发器指向其他版本则无效 |
-| SQS `MaximumConcurrency` | 该事件源最多调用的并发（免费） | 2至1,000，按事件源 | **不能与预置模式同时使用**；不得超过预留并发 |
-| SQS预置模式轮询器 | 专用轮询器的最小与最大数（EPU收费） | 最小2至200，最大2至10,000 | 与`MaximumConcurrency`互斥；轮询器数即并发 |
+| 控制 | 决定什么 · 范围 | 陷阱 |
+|---|---|---|
+| Reserved concurrency | 函数可用的并发**上限和下限**（免费）。最多账户未预留 − 100，设为0函数即停止 | 挤占其他函数；小于SQS最大并发之和时会限流 |
+| Provisioned Concurrency | 预初始化待命的执行环境数（按GB-秒计费）。未预留 − 100，且不超过预留并发 | 不能用于`$LATEST`；触发器指向其他版本则无效 |
+| SQS `MaximumConcurrency` | 该事件源最多调用的并发（免费）。2至1,000，按事件源 | **不能与预置模式同时使用**；不得超过预留并发 |
+| SQS预置模式轮询器 | 专用轮询器的最小与最大数（EPU收费）。最小2至200，最大2至10,000 | 与`MaximumConcurrency`互斥；轮询器数即并发 |
 
 SQS事件源的`MaximumConcurrency`与函数的预留并发**相互独立**。因此文档警告：多个SQS事件源指向同一函数时，各源最大并发之和必须 ≤ 函数的预留并发，否则Lambda会限流消息。反过来，只设最大并发而不给足预留并发，就会与其他事件源或函数争抢账户额度。
 
@@ -473,15 +473,15 @@ RDS Proxy的多路复用是事务结束后把后端连接还给其他客户端�
 
 总体原则是让各层超时像**包络（envelope）**一样嵌套：上层（客户端）设置 ≤ 下层（代理）设置 ≤ 再下层（数据库）设置，并在边界留几秒余量。文档的表达是`client timeout < proxy timeout < database timeout`。分层超时与HikariCP、pgJDBC细节见[超时与连接池实战设计](/zh/posts/timeout-and-connection-pool-design/)。
 
-| 层 | 设置 | 示例值 | 关系 |
-|---|---|---|---|
-| 应用池获取 | Hikari `connectionTimeout` | 15秒 | < `ConnectionBorrowTimeout` |
-| 代理借出 | `ConnectionBorrowTimeout` | 120秒 | 默认值 |
-| 应用池空闲关闭 | Hikari `idleTimeout` | 5分钟 | < `IdleClientTimeout` |
-| 代理空闲关闭 | `IdleClientTimeout` | 30分钟 | 默认值，1分钟至8小时 |
-| 应用池最大寿命 | Hikari `maxLifetime` | 20至55分钟 | < 24小时 |
-| 代理最大寿命 | 固定 | 24小时 | 不可更改 |
-| Lambda函数超时 | 整个处理程序 | 大于查询预算 | 可见性超时 ≥ 6倍 |
+| 层 | 设置（示例值） | 关系 |
+|---|---|---|
+| 应用池获取 | Hikari `connectionTimeout`（15秒） | < `ConnectionBorrowTimeout` |
+| 代理借出 | `ConnectionBorrowTimeout`（120秒，默认值） | — |
+| 应用池空闲关闭 | Hikari `idleTimeout`（5分钟） | < `IdleClientTimeout` |
+| 代理空闲关闭 | `IdleClientTimeout`（30分钟，默认值，1分钟至8小时） | — |
+| 应用池最大寿命 | Hikari `maxLifetime`（20至55分钟） | < 24小时 |
+| 代理最大寿命 | 24小时（固定，不可更改） | — |
+| Lambda函数超时 | 整个处理程序（大于查询预算） | 可见性超时 ≥ 6倍 |
 
 ### 5.5 Java 25与Spring配置示例
 
