@@ -265,12 +265,12 @@ The starting point is **1,000 concurrent executions per Region per account** by 
 
 Four controls are easy to confuse; the key is that they sit at different layers.
 
-| Control | What it sets · range | Trap |
-|---|---|---|
-| Reserved concurrency | Upper and lower bound (free). Up to unreserved − 100; 0 stops the function | Takes from other functions. Must cover the sum of SQS maximum concurrency or you get throttles |
-| Provisioned Concurrency | Pre-initialized environments (GB-s billed). Unreserved − 100, ≤ reserved concurrency | Not for `$LATEST`; useless if the trigger points at another version |
-| SQS `MaximumConcurrency` | Max concurrency this event source may invoke (free). 2–1,000, per event source | **Cannot be used with provisioned mode**. Must not exceed reserved concurrency |
-| SQS provisioned-mode pollers | Min/max dedicated pollers (paid EPU). Min 2–200, max 2–10,000 | Mutually exclusive with `MaximumConcurrency`; poller count sets concurrency |
+| Control | What it sets · range · trap |
+|---|---|
+| Reserved concurrency | Upper and lower bound (free). Up to unreserved − 100; 0 stops the function. Takes from other functions, and must cover the sum of SQS maximum concurrency or you get throttles |
+| Provisioned Concurrency | Pre-initialized environments (GB-s billed). Unreserved − 100, ≤ reserved concurrency. Not for `$LATEST`; useless if the trigger points at another version |
+| SQS `MaximumConcurrency` | Max concurrency this event source may invoke (free). 2–1,000, per event source. **Cannot be used with provisioned mode**; must not exceed reserved concurrency |
+| SQS provisioned-mode pollers | Min/max dedicated pollers (paid EPU). Min 2–200, max 2–10,000. Mutually exclusive with `MaximumConcurrency`; poller count sets concurrency |
 
 `MaximumConcurrency` on an SQS event source is **independent** of the function's reserved concurrency, so the docs warn: with multiple SQS event sources on one function, the sum of their maximum concurrency must be ≤ the function's reserved concurrency. Otherwise Lambda throttles messages. And if you set only the maximum concurrency without generous reserved concurrency, the sources compete for the account quota.
 
