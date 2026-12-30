@@ -453,11 +453,11 @@ KMS 키 정책과 IAM 정책에 encryption context 조건이 있다면, Bucket K
 
 S3 Metadata는 일반 버킷의 객체 메타데이터를 **읽기 전용 Apache Iceberg 테이블**로 자동 유지해 주는 기능입니다. 버킷마다 메타데이터 테이블 구성을 하나 만들고, 그 안에 최대 세 개의 테이블을 둡니다.
 
-| 테이블 | 필수 | 담는 것 | 갱신 |
-|---|---|---|---|
-| journal table | 필수 | 구성 생성 이후의 객체 변경 이벤트(업로드·삭제·메타데이터 수정·Lifecycle 전환 등, `PUT`·`DELETE` 기반) | 거의 실시간 |
-| live inventory table | 선택 | 버킷의 모든 객체와 버전의 현재 상태 | 초기 백필 최소 15분~몇 시간, 이후 약 1시간 내 반영 |
-| annotation table | 선택 | 객체 버전별 최신 주석 | 구성 시 활성화 |
+| 테이블 | 담는 것 | 갱신 |
+|---|---|---|
+| journal table (필수) | 구성 생성 이후의 객체 변경 이벤트(업로드·삭제·메타데이터 수정·Lifecycle 전환 등, `PUT`·`DELETE` 기반) | 거의 실시간 |
+| live inventory table (선택) | 버킷의 모든 객체와 버전의 현재 상태 | 초기 백필 최소 15분~몇 시간, 이후 약 1시간 내 반영 |
+| annotation table (선택) | 객체 버전별 최신 주석 | 구성 시 활성화 |
 
 메타데이터 테이블은 계정·리전마다 하나인 AWS 관리 테이블 버킷 `arn:aws:s3tables:region:account_id:bucket/aws-s3` 안의 `b_general-purpose-bucket-name` 네임스페이스에 저장됩니다. 기본 암호화는 SSE-S3이고, 첫 구성 이후 SSE-KMS로 바꿀 수 있습니다. Glue Data Catalog(Amazon SageMaker Lakehouse)와 통합하면 Athena·EMR·Redshift·Quick으로 바로 조회할 수 있고, Iceberg REST 엔드포인트로 Spark·Trino에서도 읽습니다.
 

@@ -454,11 +454,11 @@ If your KMS key policy or IAM policy carries encryption context conditions, unex
 
 S3 Metadata automatically maintains a **read-only Apache Iceberg table** of object metadata for a general purpose bucket. You create one metadata table configuration per bucket, containing up to three tables.
 
-| Table | Required | Contents | Refresh |
-|---|---|---|---|
-| Journal table | Required | Object change events after configuration (uploads, deletes, metadata updates, Lifecycle transitions, based on `PUT` and `DELETE`) | Near real time |
-| Live inventory table | Optional | Current state of all objects and versions in the bucket | Initial backfill at least 15 minutes to hours; updates reflected within about 1 hour |
-| Annotation table | Optional | Latest annotation per object version | Enabled in the configuration |
+| Table | Contents | Refresh |
+|---|---|---|
+| Journal table (required) | Object change events after configuration (uploads, deletes, metadata updates, Lifecycle transitions, based on `PUT` and `DELETE`) | Near real time |
+| Live inventory table (optional) | Current state of all objects and versions in the bucket | Initial backfill at least 15 minutes to hours; updates reflected within about 1 hour |
+| Annotation table (optional) | Latest annotation per object version | Enabled in the configuration |
 
 Metadata tables live in an AWS-managed table bucket, one per account and Region, `arn:aws:s3tables:region:account_id:bucket/aws-s3`, under the `b_general-purpose-bucket-name` namespace. Encryption is SSE-S3 by default and can be switched to SSE-KMS after the first configuration. Integrated with the Glue Data Catalog (Amazon SageMaker Lakehouse), you can query them from Athena, EMR, Redshift, and Quick, or read them from Spark and Trino through the Iceberg REST endpoint.
 

@@ -454,11 +454,11 @@ s3.putObject(PutObjectRequest.builder()
 
 S3 Metadata 为通用存储桶自动维护一份**只读的 Apache Iceberg 表**来保存对象元数据。每个存储桶创建一个元数据表配置，其中最多包含三张表。
 
-| 表 | 必需 | 内容 | 刷新 |
-|---|---|---|---|
-| journal table | 必需 | 配置创建后的对象变更事件（上传、删除、元数据更新、Lifecycle 转换等，基于 `PUT`、`DELETE`） | 接近实时 |
-| live inventory table | 可选 | 存储桶中所有对象与版本的当前状态 | 首次回填最短 15 分钟至数小时，之后约 1 小时内反映 |
-| annotation table | 可选 | 每个对象版本的最新注解 | 在配置中启用 |
+| 表 | 内容 | 刷新 |
+|---|---|---|
+| journal table（必需） | 配置创建后的对象变更事件（上传、删除、元数据更新、Lifecycle 转换等，基于 `PUT`、`DELETE`） | 接近实时 |
+| live inventory table（可选） | 存储桶中所有对象与版本的当前状态 | 首次回填最短 15 分钟至数小时，之后约 1 小时内反映 |
+| annotation table（可选） | 每个对象版本的最新注解 | 在配置中启用 |
 
 元数据表保存在每个账户、每个区域一个的 AWS 托管表存储桶 `arn:aws:s3tables:region:account_id:bucket/aws-s3` 中，命名空间为 `b_general-purpose-bucket-name`。默认使用 SSE-S3 加密，首次配置后可改为 SSE-KMS。与 Glue Data Catalog（Amazon SageMaker Lakehouse）集成后，可以直接用 Athena、EMR、Redshift、Quick 查询，也可通过 Iceberg REST 端点用 Spark、Trino 读取。
 

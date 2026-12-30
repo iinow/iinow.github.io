@@ -454,11 +454,11 @@ KMSキーポリシーやIAMポリシーに暗号化コンテキストの条件�
 
 S3 Metadataは、汎用バケットのオブジェクトメタデータを**読み取り専用のApache Icebergテーブル**として自動で維持する機能です。バケットごとにメタデータテーブル設定を1つ作り、その中に最大3つのテーブルを置きます。
 
-| テーブル | 必須 | 内容 | 更新 |
-|---|---|---|---|
-| journal table | 必須 | 設定作成後のオブジェクト変更イベント（アップロード・削除・メタデータ更新・Lifecycle移行など、`PUT`・`DELETE`ベース） | ほぼリアルタイム |
-| live inventory table | 任意 | バケット内の全オブジェクトとバージョンの現在の状態 | 初回バックフィル最短15分〜数時間、その後約1時間以内に反映 |
-| annotation table | 任意 | オブジェクトバージョンごとの最新注釈 | 設定で有効化 |
+| テーブル | 内容 | 更新 |
+|---|---|---|
+| journal table（必須） | 設定作成後のオブジェクト変更イベント（アップロード・削除・メタデータ更新・Lifecycle移行など、`PUT`・`DELETE`ベース） | ほぼリアルタイム |
+| live inventory table（任意） | バケット内の全オブジェクトとバージョンの現在の状態 | 初回バックフィル最短15分〜数時間、その後約1時間以内に反映 |
+| annotation table（任意） | オブジェクトバージョンごとの最新注釈 | 設定で有効化 |
 
 メタデータテーブルは、アカウント・リージョンごとに1つのAWS管理テーブルバケット`arn:aws:s3tables:region:account_id:bucket/aws-s3`の`b_general-purpose-bucket-name`ネームスペースに保存されます。既定の暗号化はSSE-S3で、最初の設定後にSSE-KMSへ変えられます。Glue Data Catalog（Amazon SageMaker Lakehouse）と統合すればAthena・EMR・Redshift・Quickから直接照会でき、Iceberg RESTエンドポイント経由でSpark・Trinoからも読めます。
 
