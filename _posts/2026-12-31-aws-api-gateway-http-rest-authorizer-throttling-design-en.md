@@ -11,10 +11,10 @@ permalink: /en/posts/aws-api-gateway-http-rest-authorizer-throttling-design/
 ---
 
 <dl class="facts">
-  <div><dt>HTTP API per million</dt><dd>$1.00</dd></div>
-  <div><dt>REST API per million</dt><dd>$3.50</dd></div>
-  <div><dt>REST integration timeout</dt><dd>29<small>s</small></dd></div>
-  <div><dt>Max streaming duration</dt><dd>15<small>min</small></dd></div>
+  <div><dt>HTTP API per 1M</dt><dd>$1.00</dd></div>
+  <div><dt>REST API per 1M</dt><dd>$3.50</dd></div>
+  <div><dt>REST timeout</dt><dd>29<small>s</small></dd></div>
+  <div><dt>Max stream</dt><dd>15<small>min</small></dd></div>
 </dl>
 
 API Gateway is the easiest service to attach and the one that trips you up most often once you are in production. Wiring one Lambda behind `AWS_PROXY` takes five minutes, and then the questions start. Should this be an HTTP API or a REST API? Can API Gateway validate JWTs itself now? How do I reach an ALB inside my VPC? How do I stop a request from dying at the 29-second timeout? And why does my Lambda authorizer return 403 out of nowhere?

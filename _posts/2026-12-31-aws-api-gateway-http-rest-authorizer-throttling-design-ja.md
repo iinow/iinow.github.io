@@ -13,7 +13,7 @@ permalink: /ja/posts/aws-api-gateway-http-rest-authorizer-throttling-design/
 <dl class="facts">
   <div><dt>HTTP API 100万件</dt><dd>$1.00</dd></div>
   <div><dt>REST API 100万件</dt><dd>$3.50</dd></div>
-  <div><dt>REST統合タイムアウト</dt><dd>29<small>秒</small></dd></div>
+  <div><dt>RESTタイムアウト</dt><dd>29<small>秒</small></dd></div>
   <div><dt>ストリーミング最大</dt><dd>15<small>分</small></dd></div>
 </dl>
 
