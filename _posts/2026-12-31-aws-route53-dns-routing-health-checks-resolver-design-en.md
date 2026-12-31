@@ -11,7 +11,7 @@ permalink: /en/posts/aws-route53-dns-routing-health-checks-resolver-design/
 ---
 
 <dl class="facts">
-  <div><dt>Standard query per 1M</dt><dd>$0.40</dd></div>
+  <div><dt>Standard per 1M</dt><dd>$0.40</dd></div>
   <div><dt>Alias queries</dt><dd>Free</dd></div>
   <div><dt>AWS health checks</dt><dd>50<small>free</small></dd></div>
   <div><dt>AZ affinity per 1M</dt><dd>$2.40</dd></div>
@@ -56,7 +56,7 @@ flowchart TB
   P -->|"Same-zone Alias"| S["Use target record TTL·value"]
   P -->|"CNAME"| C1["Look up target name again"]
   C1 --> C2["Second query billed"]
-  D --> F["ELB · CloudFront · API Gateway"]
+  D --> F["ELB and CloudFront"]
   S --> F
 ```
 
@@ -457,17 +457,19 @@ DNS Firewall inspects queries leaving VPC Resolver by domain name. Associate a r
 
 The governance features that arrived together on November 20, 2026 are Route 53 protecting you by itself from the "one accidental delete takes the domain offline" class of outage. A hosted zone has exactly one tier at a time, **STANDARD** or **ADVANCED**.
 
-| Feature | What it does | STANDARD | ADVANCED | Default |
-|---|---|---|---|---|
-| `NS_FORMAT_CHECK` | Rejects an NS value that looks like a Route 53 name server but is not | Yes | Yes | Always on |
-| `NS_DELEGATION_AUTHORITY_CHECK` | Rejects an NS delegation to Route 53 name servers not authoritative for it (public) | Yes | Yes | Always on |
-| `NS_OCCLUSION_CHECK` | Rejects a record hidden by a delegation, or a delegation hiding records | Yes | Yes | Off |
-| `ALIAS_TARGET_CHECK` | Rejects deleting a record an alias points at | — | Yes | Off |
-| `ACTIVE_RECORD_CHECK` | Rejects deleting a record still receiving queries | — | Yes | Off |
-| `ACTIVE_DELEGATION_CHECK` | Rejects deleting a delegation resolvers still use | — | Yes | Off |
-| Public DNS fallback | Resolves names missing from a PHZ via public DNS | — | Yes | Off |
-| Change History | Who changed what, when — kept 365 days | — | Yes | On |
-| Accelerated Recovery | Resume DNS changes within 60 minutes during a `us-east-1` outage | Yes | Yes | Off |
+| Feature | Tier | Default | What it does |
+|---|---|---|---|
+| NS format check | Both | Always on | Rejects an NS value that looks like a Route 53 name server but is not |
+| Delegation authority check | Both | Always on | Rejects an NS delegation to Route 53 name servers not authoritative for it (public) |
+| NS occlusion check | Both | Off | Rejects a record hidden by a delegation, or a delegation hiding records |
+| Alias target check | ADVANCED | Off | Rejects deleting a record an alias points at |
+| Active record check | ADVANCED | Off | Rejects deleting a record still receiving queries |
+| Active delegation check | ADVANCED | Off | Rejects deleting a delegation resolvers still use |
+| Public DNS fallback | ADVANCED | Off | Resolves names missing from a PHZ via public DNS |
+| Change History | ADVANCED | Always on | Who changed what, when — kept 365 days |
+| Accelerated Recovery | Both | Off | Resume DNS changes within 60 minutes during a `us-east-1` outage |
+
+The guardrail identifiers used in the API and CLI are `NS_FORMAT_CHECK`, `NS_DELEGATION_AUTHORITY_CHECK`, `NS_OCCLUSION_CHECK` (included in STANDARD) and `ALIAS_TARGET_CHECK`, `ACTIVE_RECORD_CHECK`, `ACTIVE_DELEGATION_CHECK` (ADVANCED only).
 
 - **Tier price**: Standard is `$0.50` a month (first 25, then `$0.10` each); Advanced adds **`$5.00` a month**, prorated hourly. A zone includes 10,000 records; beyond that `$0.0015` per record per month. A test zone deleted within 12 hours is not charged the monthly fee (queries still bill).
 - **Downgrade trap**: before returning from ADVANCED to STANDARD you must turn off `ALIAS_TARGET_CHECK`, `ACTIVE_RECORD_CHECK`, `ACTIVE_DELEGATION_CHECK` and Public DNS fallback; otherwise the request fails. Change History is turned off and old history is not restored if you upgrade again.
