@@ -572,13 +572,13 @@ A plan attaches to one distribution and covers CDN, WAF, DDoS, DNS, log ingestio
 
 | Item | Free | Pro | Business | Premium |
 |---|---|---|---|---|
-| Monthly price | $0 | $15 | $200 | $1,000 |
-| Requests | 1 M | 10 M | 125 M | 500 M (up to 6 B) |
-| Data transfer | 100 GB | 50 TB | 50 TB | 50 TB (up to 600 TB) |
-| S3 credits | 5 GB | 50 GB | 1 TB | 5 TB |
-| Route 53 records | 50 | 100 | 1,000 | 5,000 |
-| WAF rules | 5 | 25 | 50 | 75 |
-| Cache behaviors | 5 | 10 | 50 | 100 |
+| Monthly price | `$0` | `$15` | `$200` | `$1,000` |
+| Requests | `1 M` | `10 M` | `125 M` | `500 M` (up to 6 B) |
+| Data transfer | `100 GB` | `50 TB` | `50 TB` | `50 TB` (up to 600 TB) |
+| S3 credits | `5 GB` | `50 GB` | `1 TB` | `5 TB` |
+| Route 53 records | `50` | `100` | `1,000` | `5,000` |
+| WAF rules | `5` | `25` | `50` | `75` |
+| Cache behaviors | `5` | `10` | `50` | `100` |
 | Custom cache policies | No | No | Yes | Yes |
 | KeyValueStore and network calls | No | Yes | Yes | Yes |
 | Access logs | No | Yes | Yes | Yes |
