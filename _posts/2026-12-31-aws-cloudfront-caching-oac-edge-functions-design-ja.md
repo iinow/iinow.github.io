@@ -60,13 +60,13 @@ flowchart TB
 
 自分で作る前に、マネージドポリシーの中身を見るのが早道です。名前だけで選ぶと、このあと説明する罠に掛かります。
 
-| マネージドCache Policy | TTL（秒） | キャッシュキー |
+| マネージドCache Policy | TTL（秒）<br>最小・既定・最大 | キャッシュキー |
 |---|---|---|
-| CachingOptimized | 1 / 86,400 / 31,536,000 | クエリ・Cookieなし、正規化した`Accept-Encoding`のみ |
-| CachingOptimizedForUncompressedObjects | 1 / 86,400 / 31,536,000 | 同じで圧縮キャッシュだけ無効 |
-| CachingDisabled | 0 / 0 / 0 | なし。動的レスポンス用 |
-| UseOriginCacheControlHeaders | 0 / 0 / 31,536,000 | `Host`・`Origin`・`X-HTTP-Method*`**とすべてのCookie** |
-| UseOriginCacheControlHeaders-QueryStrings | 0 / 0 / 31,536,000 | 上に加えてすべてのクエリ文字列 |
+| `CachingOptimized` | 1<br>86,400<br>31,536,000 | クエリ・Cookieなし、正規化した`Accept-Encoding`のみ |
+| `CachingOptimizedForUncompressedObjects` | 1<br>86,400<br>31,536,000 | 同じで圧縮キャッシュだけ無効 |
+| `CachingDisabled` | 0<br>0<br>0 | なし。動的レスポンス用 |
+| `UseOriginCacheControlHeaders` | 0<br>0<br>31,536,000 | `Host`・`Origin`・`X-HTTP-Method*`**とすべてのCookie** |
+| `UseOriginCacheControlHeaders-QueryStrings` | 0<br>0<br>31,536,000 | 上に加えてすべてのクエリ文字列 |
 
 CLIやCloudFormationに書くポリシーIDは次のとおりです。
 
@@ -86,12 +86,12 @@ UseOriginCacheControlHeaders-QueryStrings 4cc15a8a-d715-48a4-82b8-cc0b614638fe
 
 実務では一つのディストリビューションに複数のキャッシュビヘイビアを置き、パスで分けます。よくある四つです。
 
-| パスの例 | キャッシュポリシーとTTL（秒） | キャッシュキーと転送 |
-|---|---|---|
-| `/assets/app.3f9a1c.js` | カスタム（ハッシュ）<br>0 / 31,536,000 / 31,536,000 | キーなし · 追加転送なし |
-| `/`、`/posts/*`のHTML | カスタム（HTML）<br>0 / 60 / 300 | キーなし（または言語ヘッダー） · `Host`以外すべて |
-| `/api/v1/*` | CachingDisabled<br>0 / 0 / 0 | キーなし · `Authorization`、`Origin` |
-| `/api/v1/products` | カスタム（API）<br>0 / 30 / 120 | 指定したクエリのみ · `Authorization` |
+| パスの例 | キャッシュポリシー | TTL（秒） | キャッシュキーと転送 |
+|---|---|---|---|
+| `/assets/app.3f9a1c.js` | カスタム（ハッシュ） | 0<br>31,536,000<br>31,536,000 | キーなし · 追加転送なし |
+| `/`、`/posts/*`のHTML | カスタム（HTML） | 0<br>60<br>300 | キーなし（または言語ヘッダー） · `Host`以外すべて |
+| `/api/v1/*` | CachingDisabled | 0<br>0<br>0 | キーなし · `Authorization`、`Origin` |
+| `/api/v1/products` | カスタム（API） | 0<br>30<br>120 | 指定したクエリのみ · `Authorization` |
 
 ハッシュ付きアセットは最小TTLを上げる必要がありません。オリジンが`max-age=31536000, immutable`を返すので、最小0でも一年キャッシュされます。最小TTLを上げた瞬間に、オリジンの`no-store`が無視されます。
 
@@ -217,13 +217,13 @@ CloudFrontがキャッシュするエラーコードは404・414・500・501・5
 
 ### 2.5 ヘッダーの決め方
 
-| 対象 | ヘッダー | 理由 |
-|---|---|---|
-| `app.3f9a1c.js`、`style.8b2d.css` | `public`, `max-age=31536000`, `immutable` | ファイル名のハッシュで版が変わるため無効化不要 |
-| HTML文書 | `public`, `max-age=0`, `s-maxage=60`, `stale-while-revalidate=600` | デプロイ後1分で新しい文書、負荷はエッジが吸収 |
-| 公開GET API | `public`, `max-age=0`, `s-maxage=30`, `stale-if-error=0` | 短いキャッシュ、エラーは隠さない |
-| ログイン後の応答 | `private`, `no-store` | 最小TTL 0のパスでのみ意味がある |
-| ダウンロードファイル | `public`, `max-age=86400` | 差し替えが稀 |
+| 対象 | ヘッダーと理由 |
+|---|---|
+| `app.3f9a1c.js`、`style.8b2d.css` | `public`, `max-age=31536000`, `immutable`<br>ファイル名のハッシュで版が変わるため無効化は不要 |
+| HTML文書 | `public`, `max-age=0`, `s-maxage=60`, `stale-while-revalidate=600`<br>デプロイ後1分で新しい文書、負荷はエッジが吸収する |
+| 公開GET API | `public`, `max-age=0`, `s-maxage=30`, `stale-if-error=0`<br>短くキャッシュし、エラーは隠さない |
+| ログイン後の応答 | `private`, `no-store`<br>最小TTL 0のパスでのみ意味がある |
+| ダウンロードファイル | `public`, `max-age=86400`<br>差し替えが稀 |
 
 ```nginx
 # nginx: ハッシュ資産とHTMLを分ける
@@ -573,7 +573,7 @@ aws cloudfront create-invalidation \
 | 項目 | Free | Pro | Business | Premium |
 |---|---|---|---|---|
 | 月額 | 0ドル | 15ドル | 200ドル | 1,000ドル |
-| リクエスト枠 | 100万 | 1,000万 | 1億2,500万 | 5億（最大60億に調整可） |
+| リクエスト枠 | 100万 | 1,000万 | 1.25億 | 5億（最大60億に調整可） |
 | 転送枠 | 100 GB | 50 TB | 50 TB | 50 TB（最大600 TBに調整可） |
 | S3クレジット | 5 GB | 50 GB | 1 TB | 5 TB |
 | Route 53レコード | 50 | 100 | 1,000 | 5,000 |

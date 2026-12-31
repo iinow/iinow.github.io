@@ -60,13 +60,13 @@ flowchart TB
 
 自己写策略之前，先看清托管策略里是什么。只看名字挑选，就会掉进下面要讲的陷阱。
 
-| 托管Cache Policy | TTL（秒） | 缓存键 |
+| 托管Cache Policy | TTL（秒）<br>最小·默认·最大 | 缓存键 |
 |---|---|---|
-| CachingOptimized | 1 / 86,400 / 31,536,000 | 无查询、无Cookie，只有规范化`Accept-Encoding` |
-| CachingOptimizedForUncompressedObjects | 1 / 86,400 / 31,536,000 | 同上，只关闭压缩缓存 |
-| CachingDisabled | 0 / 0 / 0 | 无。用于动态响应 |
-| UseOriginCacheControlHeaders | 0 / 0 / 31,536,000 | `Host`、`Origin`、`X-HTTP-Method*`**以及全部Cookie** |
-| UseOriginCacheControlHeaders-QueryStrings | 0 / 0 / 31,536,000 | 同上再加全部查询字符串 |
+| `CachingOptimized` | 1<br>86,400<br>31,536,000 | 无查询、无Cookie，只有规范化`Accept-Encoding` |
+| `CachingOptimizedForUncompressedObjects` | 1<br>86,400<br>31,536,000 | 同上，只关闭压缩缓存 |
+| `CachingDisabled` | 0<br>0<br>0 | 无。用于动态响应 |
+| `UseOriginCacheControlHeaders` | 0<br>0<br>31,536,000 | `Host`、`Origin`、`X-HTTP-Method*`**以及全部Cookie** |
+| `UseOriginCacheControlHeaders-QueryStrings` | 0<br>0<br>31,536,000 | 同上再加全部查询字符串 |
 
 在CLI或CloudFormation里写的策略ID如下。
 
@@ -86,12 +86,12 @@ UseOriginCacheControlHeaders-QueryStrings 4cc15a8a-d715-48a4-82b8-cc0b614638fe
 
 实际工作中，一个分配上会按路径设置多个缓存行为。常见的是四类。
 
-| 路径示例 | 缓存策略与TTL（秒） | 缓存键与转发 |
-|---|---|---|
-| `/assets/app.3f9a1c.js` | 自建（哈希）<br>0 / 31,536,000 / 31,536,000 | 无键 · 无额外转发 |
-| `/`、`/posts/*`的HTML | 自建（HTML）<br>0 / 60 / 300 | 无键（或语言请求头） · 除`Host`外全部 |
-| `/api/v1/*` | CachingDisabled<br>0 / 0 / 0 | 无键 · `Authorization`、`Origin` |
-| `/api/v1/products` | 自建（API）<br>0 / 30 / 120 | 仅指定查询 · `Authorization` |
+| 路径示例 | 缓存策略 | TTL（秒） | 缓存键与转发 |
+|---|---|---|---|
+| `/assets/app.3f9a1c.js` | 自建（哈希） | 0<br>31,536,000<br>31,536,000 | 无键 · 无额外转发 |
+| `/`、`/posts/*`的HTML | 自建（HTML） | 0<br>60<br>300 | 无键（或语言请求头） · 除`Host`外全部 |
+| `/api/v1/*` | CachingDisabled | 0<br>0<br>0 | 无键 · `Authorization`、`Origin` |
+| `/api/v1/products` | 自建（API） | 0<br>30<br>120 | 仅指定查询 · `Authorization` |
 
 带哈希的资源不需要调高最小TTL。源站发送`max-age=31536000, immutable`，最小值为0也能缓存一年。调高最小TTL的那一刻，源站的`no-store`就被忽略了。
 
@@ -217,13 +217,13 @@ CloudFront无条件缓存404、414、500、501、502、503、504，只有源站�
 
 ### 2.5 怎么定这些头
 
-| 对象 | 请求头 | 理由 |
-|---|---|---|
-| `app.3f9a1c.js`、`style.8b2d.css` | `public`, `max-age=31536000`, `immutable` | 文件名带哈希，版本随内容变化，无需刷新 |
-| HTML文档 | `public`, `max-age=0`, `s-maxage=60`, `stale-while-revalidate=600` | 部署后一分钟内出新文档，流量由边缘吸收 |
-| 公开GET API | `public`, `max-age=0`, `s-maxage=30`, `stale-if-error=0` | 短缓存，错误不隐藏 |
-| 登录后响应 | `private`, `no-store` | 只在最小TTL为0的路径上有意义 |
-| 下载文件 | `public`, `max-age=86400` | 很少替换 |
+| 对象 | 请求头与理由 |
+|---|---|
+| `app.3f9a1c.js`、`style.8b2d.css` | `public`, `max-age=31536000`, `immutable`<br>文件名带哈希，版本随内容变化，无需刷新 |
+| HTML文档 | `public`, `max-age=0`, `s-maxage=60`, `stale-while-revalidate=600`<br>部署后一分钟内出新文档，流量由边缘吸收 |
+| 公开GET API | `public`, `max-age=0`, `s-maxage=30`, `stale-if-error=0`<br>短缓存，同时不隐藏错误 |
+| 登录后响应 | `private`, `no-store`<br>只在最小TTL为0的路径上有意义 |
+| 下载文件 | `public`, `max-age=86400`<br>很少替换 |
 
 ```nginx
 # nginx：哈希资源与HTML分开

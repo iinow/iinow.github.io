@@ -60,13 +60,13 @@ flowchart TB
 
 Before writing a policy, read what the managed ones contain. Choosing by name alone leads straight into the traps below.
 
-| Managed Cache Policy | TTL (s) | Cache key |
+| Managed Cache Policy | TTL (s)<br>min·default·max | Cache key |
 |---|---|---|
-| CachingOptimized | 1 / 86,400 / 31,536,000 | No query, no cookies, normalized `Accept-Encoding` only |
-| CachingOptimizedForUncompressedObjects | 1 / 86,400 / 31,536,000 | Same, compression caching off |
-| CachingDisabled | 0 / 0 / 0 | None; for dynamic responses |
-| UseOriginCacheControlHeaders | 0 / 0 / 31,536,000 | `Host`, `Origin`, `X-HTTP-Method*` **and every cookie** |
-| UseOriginCacheControlHeaders-QueryStrings | 0 / 0 / 31,536,000 | As above plus all query strings |
+| `CachingOptimized` | 1<br>86,400<br>31,536,000 | No query, no cookies, normalized `Accept-Encoding` only |
+| `CachingOptimizedForUncompressedObjects` | 1<br>86,400<br>31,536,000 | Same, compression caching off |
+| `CachingDisabled` | 0<br>0<br>0 | None; for dynamic responses |
+| `UseOriginCacheControlHeaders` | 0<br>0<br>31,536,000 | `Host`, `Origin`, `X-HTTP-Method*` **and every cookie** |
+| `UseOriginCacheControlHeaders-QueryStrings` | 0<br>0<br>31,536,000 | As above plus all query strings |
 
 The policy IDs you put in the CLI or CloudFormation:
 
@@ -86,12 +86,12 @@ Despite its name, `UseOriginCacheControlHeaders` puts **all cookies in the cache
 
 In practice you run several cache behaviors on one distribution, separated by path. Four common ones:
 
-| Path example | Cache policy and TTL (s) | Cache key and forwarding |
-|---|---|---|
-| `/assets/app.3f9a1c.js` | custom (hashed)<br>0 / 31,536,000 / 31,536,000 | no key · nothing extra |
-| `/`, `/posts/*` HTML | custom (HTML)<br>0 / 60 / 300 | no key (or a language header) · all but `Host` |
-| `/api/v1/*` | CachingDisabled<br>0 / 0 / 0 | no key · `Authorization`, `Origin` |
-| `/api/v1/products` | custom (API)<br>0 / 30 / 120 | selected queries only · `Authorization` |
+| Path example | Cache policy | TTL (s) | Cache key and forwarding |
+|---|---|---|---|
+| `/assets/app.3f9a1c.js` | custom (hashed) | 0<br>31,536,000<br>31,536,000 | no key · nothing extra |
+| `/`, `/posts/*` HTML | custom (HTML) | 0<br>60<br>300 | no key (or a language header) · all but `Host` |
+| `/api/v1/*` | CachingDisabled | 0<br>0<br>0 | no key · `Authorization`, `Origin` |
+| `/api/v1/products` | custom (API) | 0<br>30<br>120 | selected queries only · `Authorization` |
 
 Hashed assets do not need a raised minimum TTL. The origin sends `max-age=31536000, immutable`, so they cache for a year with min 0. Raising the minimum is exactly what makes an origin's `no-store` get ignored.
 
@@ -217,13 +217,13 @@ A Response Headers Policy can add a `Cache-Control` header, but that header goes
 
 ### 2.5 Choosing the headers
 
-| Object | Header | Why |
-|---|---|---|
-| `app.3f9a1c.js`, `style.8b2d.css` | `public`, `max-age=31536000`, `immutable` | The hashed name tracks content, so no invalidation is needed |
-| HTML documents | `public`, `max-age=0`, `s-maxage=60`, `stale-while-revalidate=600` | A new document within a minute; the edge absorbs traffic |
-| Public GET API | `public`, `max-age=0`, `s-maxage=30`, `stale-if-error=0` | Short cache, errors stay visible |
-| Post-login responses | `private`, `no-store` | Only meaningful where min TTL is 0 |
-| Downloadable files | `public`, `max-age=86400` | Rarely replaced |
+| Object | Header and why |
+|---|---|
+| `app.3f9a1c.js`, `style.8b2d.css` | `public`, `max-age=31536000`, `immutable`<br>The hashed name tracks content, so no invalidation is needed |
+| HTML documents | `public`, `max-age=0`, `s-maxage=60`, `stale-while-revalidate=600`<br>A new document within a minute, with the edge absorbing traffic |
+| Public GET API | `public`, `max-age=0`, `s-maxage=30`, `stale-if-error=0`<br>A short cache that still shows errors |
+| Post-login responses | `private`, `no-store`<br>Meaningful only where min TTL is 0 |
+| Downloadable files | `public`, `max-age=86400`<br>Rarely replaced |
 
 ```nginx
 # nginx: hashed assets and HTML handled separately

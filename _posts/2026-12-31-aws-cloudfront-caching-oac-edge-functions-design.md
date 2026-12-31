@@ -59,13 +59,13 @@ flowchart TB
 
 직접 만들기 전에 관리형 정책이 무엇을 하는지 보는 게 빠릅니다. 이름만 보고 고르면 뒤에서 설명할 함정에 걸립니다.
 
-| 관리형 Cache Policy | TTL(초) | 캐시 키 |
+| 관리형 Cache Policy | TTL(초)<br>최소·기본·최대 | 캐시 키 |
 |---|---|---|
-| CachingOptimized | 1 / 86,400 / 31,536,000 | 쿼리·쿠키 없음, 정규화된 `Accept-Encoding`만 |
-| CachingOptimizedForUncompressedObjects | 1 / 86,400 / 31,536,000 | 위와 같고 압축 캐시만 끔 |
-| CachingDisabled | 0 / 0 / 0 | 없음. 동적 응답용 |
-| UseOriginCacheControlHeaders | 0 / 0 / 31,536,000 | `Host`·`Origin`·`X-HTTP-Method*` **와 모든 쿠키** |
-| UseOriginCacheControlHeaders-QueryStrings | 0 / 0 / 31,536,000 | 위와 같고 모든 쿼리스트링 추가 |
+| `CachingOptimized` | 1<br>86,400<br>31,536,000 | 쿼리·쿠키 없음, 정규화된 `Accept-Encoding`만 |
+| `CachingOptimizedForUncompressedObjects` | 1<br>86,400<br>31,536,000 | 위와 같고 압축 캐시만 끔 |
+| `CachingDisabled` | 0<br>0<br>0 | 없음. 동적 응답용 |
+| `UseOriginCacheControlHeaders` | 0<br>0<br>31,536,000 | `Host`·`Origin`·`X-HTTP-Method*` **와 모든 쿠키** |
+| `UseOriginCacheControlHeaders-QueryStrings` | 0<br>0<br>31,536,000 | 위와 같고 모든 쿼리스트링 추가 |
 
 CLI·CloudFormation에 넣는 정책 ID는 이렇습니다.
 
@@ -85,12 +85,12 @@ UseOriginCacheControlHeaders-QueryStrings 4cc15a8a-d715-48a4-82b8-cc0b614638fe
 
 실무에서는 배포 하나에 캐시 동작(cache behavior)을 여러 개 두고 경로로 나눕니다. 아래는 흔한 네 갈래입니다.
 
-| 경로 예 | 캐시 정책 · TTL(초) | 캐시 키 · 오리진 전달 |
-|---|---|---|
-| `/assets/app.3f9a1c.js` | 커스텀(해시 자산)<br>0 / 31,536,000 / 31,536,000 | 키 없음 · 추가 전달 없음 |
-| `/`, `/posts/*` HTML | 커스텀(HTML)<br>0 / 60 / 300 | 키 없음(또는 언어 헤더) · `Host` 제외 전체 |
-| `/api/v1/*` | CachingDisabled<br>0 / 0 / 0 | 키 없음 · `Authorization`·`Origin` |
-| `/api/v1/products` | 커스텀(API)<br>0 / 30 / 120 | 정해진 쿼리만 · `Authorization` |
+| 경로 예 | 캐시 정책 | TTL(초) | 캐시 키 · 오리진 전달 |
+|---|---|---|---|
+| `/assets/app.3f9a1c.js` | 커스텀(해시 자산) | 0<br>31,536,000<br>31,536,000 | 키 없음 · 추가 전달 없음 |
+| `/`, `/posts/*` HTML | 커스텀(HTML) | 0<br>60<br>300 | 키 없음(또는 언어 헤더) · `Host` 제외 전체 |
+| `/api/v1/*` | CachingDisabled | 0<br>0<br>0 | 키 없음 · `Authorization`·`Origin` |
+| `/api/v1/products` | 커스텀(API) | 0<br>30<br>120 | 정해진 쿼리만 · `Authorization` |
 
 해시가 붙은 자산은 최소 TTL을 0으로 두고도 오리진이 `max-age=31536000, immutable`을 보내므로 1년 캐시됩니다. 굳이 최소 TTL을 올려 잠글 필요가 없습니다. 최소 TTL을 올리는 순간 오리진이 보내는 `no-store`도 무시되기 때문입니다.
 
@@ -216,13 +216,13 @@ CloudFront가 캐시하는 오류 코드는 404·414·500·501·502·503·504이
 
 ### 2.5 Cache-Control 헤더를 정하는 예
 
-| 대상 | 헤더 | 이유 |
-|---|---|---|
-| `app.3f9a1c.js`, `style.8b2d.css` | `public`, `max-age=31536000`, `immutable` | 파일명 해시로 버전이 바뀌므로 무효화 불필요 |
-| HTML 문서 | `public`, `max-age=0`, `s-maxage=60`, `stale-while-revalidate=600` | 배포 후 1분 안에 새 문서, 트래픽은 엣지가 흡수 |
-| 공개 API(GET) | `public`, `max-age=0`, `s-maxage=30`, `stale-if-error=0` | 짧은 캐시, 오류는 숨기지 않음 |
-| 로그인 후 응답 | `private`, `no-store` | 최소 TTL 0인 경로에서만 의미가 있다 |
-| 다운로드 파일 | `public`, `max-age=86400` | 파일 변경 빈도가 낮음 |
+| 대상 | 헤더와 이유 |
+|---|---|
+| `app.3f9a1c.js`, `style.8b2d.css` | `public`, `max-age=31536000`, `immutable`<br>파일명 해시로 버전이 바뀌어 무효화가 필요 없다 |
+| HTML 문서 | `public`, `max-age=0`, `s-maxage=60`, `stale-while-revalidate=600`<br>배포 1분 안에 새 문서, 트래픽은 엣지가 흡수한다 |
+| 공개 API(GET) | `public`, `max-age=0`, `s-maxage=30`, `stale-if-error=0`<br>짧게 캐시하고 오류는 숨기지 않는다 |
+| 로그인 후 응답 | `private`, `no-store`<br>최소 TTL 0인 경로에서만 의미가 있다 |
+| 다운로드 파일 | `public`, `max-age=86400`<br>파일 변경 빈도가 낮다 |
 
 ```nginx
 # nginx: 해시 자산과 HTML을 분리
@@ -572,7 +572,7 @@ aws cloudfront create-invalidation \
 | 항목 | Free | Pro | Business | Premium |
 |---|---|---|---|---|
 | 월 가격 | $0 | $15 | $200 | $1,000 |
-| 요청 한도 | 100만 | 1,000만 | 1억 2,500만 | 5억(최대 60억까지 조정) |
+| 요청 한도 | 100만 | 1,000만 | 1.25억 | 5억(최대 60억까지 조정) |
 | 전송 한도 | 100 GB | 50 TB | 50 TB | 50 TB(최대 600 TB까지 조정) |
 | S3 크레딧 | 5 GB | 50 GB | 1 TB | 5 TB |
 | Route 53 레코드 | 50 | 100 | 1,000 | 5,000 |
