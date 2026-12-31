@@ -202,7 +202,7 @@ flowchart TB
   A["PRE_SCALE_UP<br/>hook · validate"] --> B["SCALE_UP<br/>launch Green tasks<br/>health checks"]
   B --> C["POST_SCALE_UP<br/>hook"]
   C --> D["TEST_TRAFFIC_SHIFT<br/>validate via test listener"]
-  D --> E["PRODUCTION_TRAFFIC_SHIFT<br/>Blue to Green"]
+  D --> E["TRAFFIC_SHIFT<br/>Blue to Green"]
   E --> F["BAKE_TIME<br/>Blue and Green together"]
   F -->|"alarm or hook fails"| G["Rollback to Blue"]
   F -->|"healthy"| H["CLEAN_UP<br/>stop Blue"]
@@ -302,13 +302,13 @@ The important part is that **draining happens before SIGTERM**. By the time the 
 
 ### 4.2 Two timers — deregistration delay and stopTimeout
 
-| Parameter (where) | Default | Range | Note |
-|---|---|---|---|
-| `deregistration_delay.timeout_seconds` (ALB target group) | **300 s** | 0–3600 s | With no in-flight requests or active connections deregistration completes immediately, but the status still shows `draining` until the timeout |
-| `stopTimeout` (container definition) | **30 s** | 2–120 s (Fargate) | From `SIGTERM` to `SIGKILL`. Linux platform 1.3.0+ |
-| `healthCheckGracePeriodSeconds` (ECS service) | 0 | — | Startup grace during which health check failures are ignored for new tasks |
-| Health check interval, timeout, thresholds (ALB target group) | 30 s, 5 s, 5 healthy, 2 unhealthy | Target group settings | A JVM taking over 5 s to answer accumulates failures |
-| `idle_timeout.timeout_seconds` (ALB) | 60 s | 1–4000 s | When the ALB closes idle keep-alive connections |
+| Parameter (where) | Default / range | Note |
+|---|---|---|
+| `deregistration_delay.timeout_seconds` (ALB target group) | **300 s** / 0–3600 s | With no in-flight requests or active connections deregistration completes immediately, but the status still shows `draining` until the timeout |
+| `stopTimeout` (container definition) | **30 s** / 2–120 s (Fargate) | From `SIGTERM` to `SIGKILL`. Linux platform 1.3.0+ |
+| `healthCheckGracePeriodSeconds` (ECS service) | 0 | Startup grace during which health check failures are ignored for new tasks |
+| Health check interval, timeout, thresholds (ALB target group) | 30 s, 5 s, 5 healthy, 2 unhealthy | A JVM taking over 5 s to answer accumulates failures. Values come from the target group settings |
+| `idle_timeout.timeout_seconds` (ALB) | 60 s / 1–4000 s | When the ALB closes idle keep-alive connections |
 
 The timers apply in order. Worst case, stopping a task takes **draining (deregistration delay) + stopTimeout**, and draining already waits for in-flight requests, so almost nothing is left when SIGTERM arrives. Treat `stopTimeout` as the time for what remains after draining: handling SIGTERM, closing pools, flushing logs.
 
@@ -419,11 +419,11 @@ Three cautions. ① You cannot pass `launchType` and `capacityProviderStrategy` 
 
 ECS service autoscaling is done by **Application Auto Scaling**. The scalable target is `ecs:service:DesiredCount`; register minimum and maximum tasks, then attach a target tracking policy.
 
-| Metric | PredefinedMetricType | Good for | Watch out |
-|---|---|---|---|
-| Average service CPU | `ECSServiceAverageCPUUtilization` | Ordinary CPU-bound services | Blind to memory bottlenecks |
-| Average service memory | `ECSServiceAverageMemoryUtilization` | JVMs with high GC or cache memory | Memory can stay high after load drops |
-| Requests per target | `ALBRequestCountPerTarget` | I/O-bound services with low CPU | Set `ResourceLabel` exactly as `app/<ALB>/<target group>` |
+| Metric | PredefinedMetricType | Use and watch out |
+|---|---|---|
+| Average service CPU | `ECSServiceAverageCPUUtilization` | Ordinary CPU-bound services. Blind to memory bottlenecks |
+| Average service memory | `ECSServiceAverageMemoryUtilization` | JVMs with high GC or cache memory. Memory can stay high after load drops |
+| Requests per target | `ALBRequestCountPerTarget` | I/O-bound services with low CPU. Set `ResourceLabel` exactly as `app/<ALB>/<target group>` |
 
 ```mermaid
 flowchart TB

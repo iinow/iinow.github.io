@@ -202,7 +202,7 @@ flowchart TB
   A["PRE_SCALE_UP<br/>フック・検証"] --> B["SCALE_UP<br/>Greenタスク起動<br/>ヘルスチェック"]
   B --> C["POST_SCALE_UP<br/>フック"]
   C --> D["TEST_TRAFFIC_SHIFT<br/>テストリスナーで検証"]
-  D --> E["PRODUCTION_TRAFFIC_SHIFT<br/>BlueからGreenへ"]
+  D --> E["TRAFFIC_SHIFT<br/>BlueからGreenへ"]
   E --> F["BAKE_TIME<br/>Blue・Green併走"]
   F -->|"アラーム・フック失敗"| G["ロールバック<br/>Blue維持"]
   F -->|"正常"| H["CLEAN_UP<br/>Blue停止"]
@@ -302,13 +302,13 @@ sequenceDiagram
 
 ### 4.2 二つのタイマー — deregistration delayとstopTimeout
 
-| パラメータ（場所） | 既定 | 範囲 | 補足 |
-|---|---|---|---|
-| `deregistration_delay.timeout_seconds`（ALBターゲットグループ） | **300秒** | 0〜3600秒 | 処理中リクエストやアクティブ接続がなければ解除は即完了するが、状態表示はタイムアウトまで`draining`のまま |
-| `stopTimeout`（コンテナ定義） | **30秒** | 2〜120秒（Fargate） | `SIGTERM`から`SIGKILL`まで。Linuxプラットフォーム1.3.0以降 |
-| `healthCheckGracePeriodSeconds`（ECSサービス） | 0 | — | 新タスクのヘルスチェック失敗を無視する起動猶予 |
-| ヘルスチェックの間隔・タイムアウト・閾値（ALBターゲットグループ） | 30秒・5秒・5回（healthy）・2回（unhealthy） | ターゲットグループ設定 | JVMの初回応答が5秒を超えると失敗が重なる |
-| `idle_timeout.timeout_seconds`（ALB） | 60秒 | 1〜4000秒 | ALBがアイドルのkeep-alive接続を閉じる時間 |
+| パラメータ（場所） | 既定 / 範囲 | 補足 |
+|---|---|---|
+| `deregistration_delay.timeout_seconds`（ALBターゲットグループ） | **300秒** / 0〜3600秒 | 処理中リクエストやアクティブ接続がなければ解除は即完了するが、状態表示はタイムアウトまで`draining`のまま |
+| `stopTimeout`（コンテナ定義） | **30秒** / 2〜120秒（Fargate） | `SIGTERM`から`SIGKILL`まで。Linuxプラットフォーム1.3.0以降 |
+| `healthCheckGracePeriodSeconds`（ECSサービス） | 0 | 新タスクのヘルスチェック失敗を無視する起動猶予 |
+| ヘルスチェックの間隔・タイムアウト・閾値（ALBターゲットグループ） | 30秒・5秒・5回（healthy）・2回（unhealthy） | JVMの初回応答が5秒を超えると失敗が重なる。値はターゲットグループ設定 |
+| `idle_timeout.timeout_seconds`（ALB） | 60秒 / 1〜4000秒 | ALBがアイドルのkeep-alive接続を閉じる時間 |
 
 二つのタイマーは順番に適用されます。最悪の場合、タスク停止にかかる時間は**ドレイニング（deregistration delay）＋stopTimeout**で、ドレイニングは処理中のリクエストが終わるまで待つので、ドレイニングが終わった時点でアプリに残っているリクエストはほぼありません。そのため`stopTimeout`は「ドレイニング後に残った後片付け（SIGTERM処理、コネクションプールを閉じる、ログのフラッシュ）」に使う時間として考えれば十分です。
 
@@ -419,11 +419,11 @@ resource "aws_ecs_service" "orders" {
 
 ECSサービスのオートスケーリングは**Application Auto Scaling**が行います。スケール対象は`ecs:service:DesiredCount`で、最小・最大タスク数を登録してからターゲット追跡ポリシーを付けます。
 
-| 指標 | PredefinedMetricType | 用途 | 注意点 |
-|---|---|---|---|
-| サービスの平均CPU | `ECSServiceAverageCPUUtilization` | CPUがボトルネックの一般サービス | メモリのボトルネックは見えない |
-| サービスの平均メモリ | `ECSServiceAverageMemoryUtilization` | GCやキャッシュでメモリ使用率が高いJVM | 負荷が下がってもなかなか減らない |
-| ターゲットあたりのリクエスト数 | `ALBRequestCountPerTarget` | IO待ち中心でCPUが低いサービス | `ResourceLabel`を`app/<ALB>/<ターゲットグループ>`形式で正確に指定 |
+| 指標 | PredefinedMetricType | 用途と注意点 |
+|---|---|---|
+| サービスの平均CPU | `ECSServiceAverageCPUUtilization` | CPUがボトルネックの一般サービス。メモリのボトルネックは見えない |
+| サービスの平均メモリ | `ECSServiceAverageMemoryUtilization` | GCやキャッシュでメモリ使用率が高いJVM。負荷が下がってもなかなか減らない |
+| ターゲットあたりのリクエスト数 | `ALBRequestCountPerTarget` | IO待ち中心でCPUが低いサービス。`ResourceLabel`を`app/<ALB>/<ターゲットグループ>`形式で正確に指定 |
 
 ```mermaid
 flowchart TB

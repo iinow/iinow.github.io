@@ -202,7 +202,7 @@ flowchart TB
   A["PRE_SCALE_UP<br/>钩子 · 验证"] --> B["SCALE_UP<br/>启动Green任务<br/>健康检查"]
   B --> C["POST_SCALE_UP<br/>钩子"]
   C --> D["TEST_TRAFFIC_SHIFT<br/>用测试监听器验证"]
-  D --> E["PRODUCTION_TRAFFIC_SHIFT<br/>Blue切到Green"]
+  D --> E["TRAFFIC_SHIFT<br/>Blue切到Green"]
   E --> F["BAKE_TIME<br/>Blue与Green并存"]
   F -->|"告警或钩子失败"| G["回滚<br/>保留Blue"]
   F -->|"正常"| H["CLEAN_UP<br/>停止Blue"]
@@ -302,13 +302,13 @@ sequenceDiagram
 
 ### 4.2 两个计时器 — deregistration delay与stopTimeout
 
-| 参数（位置） | 默认 | 范围 | 说明 |
-|---|---|---|---|
-| `deregistration_delay.timeout_seconds`（ALB目标组） | **300秒** | 0–3600秒 | 没有处理中请求或活动连接时注销会立即完成，但状态显示仍会在超时前为`draining` |
-| `stopTimeout`（容器定义） | **30秒** | 2–120秒（Fargate） | 从`SIGTERM`到`SIGKILL`。Linux平台1.3.0+ |
-| `healthCheckGracePeriodSeconds`（ECS服务） | 0 | — | 忽略新任务健康检查失败的启动宽限期 |
-| 健康检查间隔、超时、阈值（ALB目标组） | 30秒、5秒、5次（healthy）、2次（unhealthy） | 目标组设置 | JVM首次响应超过5秒就会累积失败 |
-| `idle_timeout.timeout_seconds`（ALB） | 60秒 | 1–4000秒 | ALB关闭空闲keep-alive连接的时间 |
+| 参数（位置） | 默认 / 范围 | 说明 |
+|---|---|---|
+| `deregistration_delay.timeout_seconds`（ALB目标组） | **300秒** / 0–3600秒 | 没有处理中请求或活动连接时注销会立即完成，但状态显示仍会在超时前为`draining` |
+| `stopTimeout`（容器定义） | **30秒** / 2–120秒（Fargate） | 从`SIGTERM`到`SIGKILL`。Linux平台1.3.0+ |
+| `healthCheckGracePeriodSeconds`（ECS服务） | 0 | 忽略新任务健康检查失败的启动宽限期 |
+| 健康检查间隔、超时、阈值（ALB目标组） | 30秒、5秒、5次（healthy）、2次（unhealthy） | JVM首次响应超过5秒就会累积失败。数值来自目标组设置 |
+| `idle_timeout.timeout_seconds`（ALB） | 60秒 / 1–4000秒 | ALB关闭空闲keep-alive连接的时间 |
 
 两个计时器按顺序生效。最坏情况下停一个任务需要**排空（deregistration delay）＋stopTimeout**；排空会等处理中的请求结束，所以排空完成时应用里几乎没有剩余请求。可以把`stopTimeout`看成“排空后剩下的收尾工作（处理SIGTERM、关闭连接池、刷日志）”的时间。
 
@@ -419,11 +419,11 @@ resource "aws_ecs_service" "orders" {
 
 ECS服务的自动扩缩容由**Application Auto Scaling**完成。扩缩对象是`ecs:service:DesiredCount`，先注册最小、最大任务数，再挂Target Tracking策略。
 
-| 指标 | PredefinedMetricType | 适用场景 | 注意点 |
-|---|---|---|---|
-| 服务平均CPU | `ECSServiceAverageCPUUtilization` | CPU是瓶颈的普通服务 | 看不到内存瓶颈 |
-| 服务平均内存 | `ECSServiceAverageMemoryUtilization` | GC或缓存使内存占用高的JVM | 负载下降后内存不一定回落 |
-| 每个目标的请求数 | `ALBRequestCountPerTarget` | IO等待为主、CPU较低的服务 | `ResourceLabel`要准确写成`app/<ALB>/<目标组>` |
+| 指标 | PredefinedMetricType | 用途与注意点 |
+|---|---|---|
+| 服务平均CPU | `ECSServiceAverageCPUUtilization` | CPU是瓶颈的普通服务。看不到内存瓶颈 |
+| 服务平均内存 | `ECSServiceAverageMemoryUtilization` | GC或缓存使内存占用高的JVM。负载下降后内存不一定回落 |
+| 每个目标的请求数 | `ALBRequestCountPerTarget` | IO等待为主、CPU较低的服务。`ResourceLabel`要准确写成`app/<ALB>/<目标组>` |
 
 ```mermaid
 flowchart TB

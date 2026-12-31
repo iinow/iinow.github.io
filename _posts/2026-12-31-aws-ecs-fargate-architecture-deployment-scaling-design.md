@@ -201,7 +201,7 @@ flowchart TB
   A["PRE_SCALE_UP<br/>훅 · 검증"] --> B["SCALE_UP<br/>Green 태스크 기동<br/>헬스 체크"]
   B --> C["POST_SCALE_UP<br/>훅"]
   C --> D["TEST_TRAFFIC_SHIFT<br/>테스트 리스너로 검증"]
-  D --> E["PRODUCTION_TRAFFIC_SHIFT<br/>Blue → Green 전환"]
+  D --> E["TRAFFIC_SHIFT<br/>Blue → Green 전환"]
   E --> F["BAKE_TIME<br/>Blue·Green 동시 운영"]
   F -->|"알람·훅 실패"| G["롤백 → Blue 유지"]
   F -->|"정상"| H["CLEAN_UP<br/>Blue 종료"]
@@ -301,13 +301,13 @@ sequenceDiagram
 
 ### 4.2 두 개의 타이머 — deregistration delay와 stopTimeout
 
-| 파라미터(위치) | 기본 | 범위 | 비고 |
-|---|---|---|---|
-| `deregistration_delay.timeout_seconds` (ALB 타깃 그룹) | **300초** | 0~3600초 | 진행 중 요청·활성 연결이 없으면 해지는 즉시 완료되지만 상태 표시는 타임아웃까지 `draining` |
-| `stopTimeout` (컨테이너 정의) | **30초** | 2~120초(Fargate) | `SIGTERM` 후 `SIGKILL`까지. Linux 플랫폼 1.3.0+ |
-| `healthCheckGracePeriodSeconds` (ECS 서비스) | 0 | — | 새 태스크의 헬스 체크 실패를 무시하는 시작 유예 시간 |
-| 헬스 체크 간격·타임아웃·임계값 (ALB 타깃 그룹) | 30초·5초·5회(healthy)·2회(unhealthy) | 타깃 그룹 설정 | JVM 첫 응답이 5초를 넘으면 실패가 쌓임 |
-| `idle_timeout.timeout_seconds` (ALB) | 60초 | 1~4000초 | ALB가 유휴 keep-alive 연결을 닫는 시간 |
+| 파라미터(위치) | 기본 / 범위 | 비고 |
+|---|---|---|
+| `deregistration_delay.timeout_seconds` (ALB 타깃 그룹) | **300초** / 0~3600초 | 진행 중 요청·활성 연결이 없으면 해지는 즉시 완료되지만 상태 표시는 타임아웃까지 `draining` |
+| `stopTimeout` (컨테이너 정의) | **30초** / 2~120초(Fargate) | `SIGTERM` 후 `SIGKILL`까지. Linux 플랫폼 1.3.0+ |
+| `healthCheckGracePeriodSeconds` (ECS 서비스) | 0 | 새 태스크의 헬스 체크 실패를 무시하는 시작 유예 시간 |
+| 헬스 체크 간격·타임아웃·임계값 (ALB 타깃 그룹) | 30초·5초·5회(healthy)·2회(unhealthy) | JVM 첫 응답이 5초를 넘으면 실패가 쌓임. 값은 타깃 그룹 설정 |
+| `idle_timeout.timeout_seconds` (ALB) | 60초 / 1~4000초 | ALB가 유휴 keep-alive 연결을 닫는 시간 |
 
 두 타이머는 순서대로 적용됩니다. 최악의 경우 태스크 종료에 걸리는 시간은 **드레이닝(deregistration delay) + stopTimeout**이고, 드레이닝은 "진행 중 요청이 끝날 때까지"라서 드레이닝이 끝나면 앱에 남은 요청은 사실상 없습니다. 그래서 `stopTimeout`은 "드레이닝 뒤에 남은 정리 작업(SIGTERM 처리, 커넥션 풀 닫기, 로그 flush)"에 쓸 시간으로 잡으면 됩니다.
 
@@ -418,11 +418,11 @@ resource "aws_ecs_service" "orders" {
 
 ECS 서비스의 오토스케일링은 **Application Auto Scaling**이 합니다. 확장 대상은 `ecs:service:DesiredCount`이고, 최소·최대 태스크 수를 등록한 뒤 타깃 추적(Target Tracking) 정책을 붙입니다.
 
-| 지표 | PredefinedMetricType | 쓰기 좋은 경우 | 주의점 |
-|---|---|---|---|
-| 서비스 평균 CPU | `ECSServiceAverageCPUUtilization` | CPU가 병목인 일반 서비스 | 메모리 병목은 못 잡음 |
-| 서비스 평균 메모리 | `ECSServiceAverageMemoryUtilization` | GC·캐시로 메모리 사용이 높은 JVM | 메모리는 늘어나도 잘 안 줄어듦 |
-| 타깃당 요청 수 | `ALBRequestCountPerTarget` | IO 대기 위주라 CPU가 낮은 서비스 | `ResourceLabel`을 `app/<ALB>/<타깃그룹>` 형식으로 정확히 지정 |
+| 지표 | PredefinedMetricType | 용도와 주의점 |
+|---|---|---|
+| 서비스 평균 CPU | `ECSServiceAverageCPUUtilization` | CPU가 병목인 일반 서비스. 메모리 병목은 못 잡음 |
+| 서비스 평균 메모리 | `ECSServiceAverageMemoryUtilization` | GC·캐시로 메모리 사용이 높은 JVM. 메모리는 늘어나도 잘 안 줄어듦 |
+| 타깃당 요청 수 | `ALBRequestCountPerTarget` | IO 대기 위주라 CPU가 낮은 서비스. `ResourceLabel`을 `app/<ALB>/<타깃그룹>` 형식으로 정확히 지정 |
 
 ```mermaid
 flowchart TB
