@@ -10,7 +10,7 @@ ref: aws-ecs-fargate-architecture-deployment-scaling-design
 ---
 
 <dl class="facts">
-  <div><dt>태스크 CPU</dt><dd class="long">0.25–32<small>vCPU</small></dd></div>
+  <div><dt>태스크 CPU (vCPU)</dt><dd class="long">0.25–32</dd></div>
   <div><dt>기본 임시 스토리지</dt><dd class="long">20<small>GiB</small></dd></div>
   <div><dt>stopTimeout 상한</dt><dd class="long">120<small>초</small></dd></div>
   <div><dt>Spot 최대 할인</dt><dd class="long">70<small>%</small></dd></div>
@@ -153,11 +153,11 @@ Fargate 요금은 **요청한 vCPU, 메모리, OS, 아키텍처, 추가 스토�
 
 Fargate 비용을 줄이는 수단은 두 가지이고, 함께 쓸 수 있습니다.
 
-| 수단 | 할인 | 적용 범위 | 주의점 |
-|---|---|---|---|
-| Compute Savings Plans (1년) | 약 17~26% | EC2·Lambda·Fargate의 vCPU·메모리, 리전·패밀리 무관 | 시간당 달러 약정. 약정을 다 쓰지 못하면 남는 만큼 손해 |
-| Compute Savings Plans (3년) | 최대 약 52% | 같음 | ECS 요금 페이지는 52%, Fargate 요금 페이지는 "최대 50%"로 적고 있음 |
-| Fargate Spot | 최대 70% | Linux/X86·ARM, **Amazon ECS 전용** | 2분 전 종료 경고, 용량 부족 시 태스크가 대기·재시도. Spot 사용량에는 Savings Plans 미적용 |
+| 수단과 할인 | 적용 범위 | 주의점 |
+|---|---|---|
+| Compute Savings Plans (1년) — 약 17~26% | EC2·Lambda·Fargate의 vCPU·메모리, 리전·패밀리 무관 | 시간당 달러 약정. 약정을 다 쓰지 못하면 남는 만큼 손해 |
+| Compute Savings Plans (3년) — 최대 약 52% | 같음 | ECS 요금 페이지는 52%, Fargate 요금 페이지는 "최대 50%"로 적고 있음 |
+| Fargate Spot — 최대 70% | Linux/X86·ARM, **Amazon ECS 전용** | 2분 전 종료 경고, 용량 부족 시 태스크가 대기·재시도. Spot 사용량에는 Savings Plans 미적용 |
 
 Savings Plans는 **Fargate vCPU와 메모리 요금에만** 적용되고 Windows OS 라이선스 요금은 할인되지 않습니다. Fargate Spot 할인은 태스크 전체 비용에 적용됩니다. 그래서 "기본 용량은 Savings Plans, 몰릴 때 늘어나는 용량은 Fargate Spot"처럼 겹쳐 쓰는 것이 일반적입니다. 다만 Spot 용량이 부족하면 Fargate는 온디맨드로 대체하지 않습니다. 서비스는 Spot 용량이 생길 때까지 태스크를 재시도하고, 태스크가 하나뿐인 서비스는 그동안 멈춰 있습니다. Spot을 섞을 때는 용량 여유를 둔 온디맨드 `base`를 함께 잡으세요(5.1절).
 
@@ -201,7 +201,7 @@ flowchart TB
   A["PRE_SCALE_UP<br/>훅 · 검증"] --> B["SCALE_UP<br/>Green 태스크 기동<br/>헬스 체크"]
   B --> C["POST_SCALE_UP<br/>훅"]
   C --> D["TEST_TRAFFIC_SHIFT<br/>테스트 리스너로 검증"]
-  D --> E["PRE/PRODUCTION_TRAFFIC_SHIFT<br/>Blue → Green 전환"]
+  D --> E["PRODUCTION_TRAFFIC_SHIFT<br/>Blue → Green 전환"]
   E --> F["BAKE_TIME<br/>Blue·Green 동시 운영"]
   F -->|"알람·훅 실패"| G["롤백 → Blue 유지"]
   F -->|"정상"| H["CLEAN_UP<br/>Blue 종료"]
@@ -301,13 +301,13 @@ sequenceDiagram
 
 ### 4.2 두 개의 타이머 — deregistration delay와 stopTimeout
 
-| 파라미터 | 위치 | 기본 | 범위 | 비고 |
-|---|---|---|---|---|
-| `deregistration_delay.timeout_seconds` | ALB 타깃 그룹 | **300초** | 0~3600초 | 진행 중 요청·활성 연결이 없으면 해지는 즉시 완료되지만 상태 표시는 타임아웃까지 `draining` |
-| `stopTimeout` | 컨테이너 정의 | **30초** | 2~120초(Fargate) | `SIGTERM` 후 `SIGKILL`까지. Linux 플랫폼 1.3.0+ |
-| `healthCheckGracePeriodSeconds` | ECS 서비스 | 0 | — | 새 태스크의 헬스 체크 실패를 무시하는 시작 유예 시간 |
-| 헬스 체크 간격·타임아웃·임계값 | ALB 타깃 그룹 | 30초·5초·5회(healthy)·2회(unhealthy) | 타깃 그룹 설정 | JVM 첫 응답이 5초를 넘으면 실패가 쌓임 |
-| `idle_timeout.timeout_seconds` | ALB | 60초 | 1~4000초 | ALB가 유휴 keep-alive 연결을 닫는 시간 |
+| 파라미터(위치) | 기본 | 범위 | 비고 |
+|---|---|---|---|
+| `deregistration_delay.timeout_seconds` (ALB 타깃 그룹) | **300초** | 0~3600초 | 진행 중 요청·활성 연결이 없으면 해지는 즉시 완료되지만 상태 표시는 타임아웃까지 `draining` |
+| `stopTimeout` (컨테이너 정의) | **30초** | 2~120초(Fargate) | `SIGTERM` 후 `SIGKILL`까지. Linux 플랫폼 1.3.0+ |
+| `healthCheckGracePeriodSeconds` (ECS 서비스) | 0 | — | 새 태스크의 헬스 체크 실패를 무시하는 시작 유예 시간 |
+| 헬스 체크 간격·타임아웃·임계값 (ALB 타깃 그룹) | 30초·5초·5회(healthy)·2회(unhealthy) | 타깃 그룹 설정 | JVM 첫 응답이 5초를 넘으면 실패가 쌓임 |
+| `idle_timeout.timeout_seconds` (ALB) | 60초 | 1~4000초 | ALB가 유휴 keep-alive 연결을 닫는 시간 |
 
 두 타이머는 순서대로 적용됩니다. 최악의 경우 태스크 종료에 걸리는 시간은 **드레이닝(deregistration delay) + stopTimeout**이고, 드레이닝은 "진행 중 요청이 끝날 때까지"라서 드레이닝이 끝나면 앱에 남은 요청은 사실상 없습니다. 그래서 `stopTimeout`은 "드레이닝 뒤에 남은 정리 작업(SIGTERM 처리, 커넥션 풀 닫기, 로그 flush)"에 쓸 시간으로 잡으면 됩니다.
 
@@ -368,11 +368,11 @@ management:
 
 Fargate 클러스터에는 기본으로 `FARGATE`와 `FARGATE_SPOT` capacity provider가 있습니다. 서비스에 적용하는 **capacity provider strategy**는 각 provider에 `base`와 `weight`를 줍니다.
 
-| 필드 | 의미 | 기본값 |
-|---|---|---|
-| `capacityProvider` | `FARGATE`, `FARGATE_SPOT`, 또는 Managed Instances capacity provider ARN | — |
-| `base` | 이 provider에 **최소한** 항상 띄울 태스크 수. `base`가 먼저 채워짐 | 0 |
-| `weight` | `base`를 채우고 남은 태스크를 provider끼리 가중치 비율로 분배 | 0 |
+| 필드 | 의미 |
+|---|---|
+| `capacityProvider` | `FARGATE`, `FARGATE_SPOT`, 또는 Managed Instances capacity provider ARN |
+| `base` | 이 provider에 **최소한** 항상 띄울 태스크 수(기본 0). `base`가 먼저 채워짐 |
+| `weight` | `base`를 채우고 남은 태스크를 provider끼리 가중치 비율로 분배(기본 0) |
 
 예를 들어 `desiredCount=10`에 `FARGATE base=2 weight=1`, `FARGATE_SPOT weight=3`을 주면 태스크 2개는 무조건 온디맨드, 나머지 8개는 1:3으로 나뉘어 온디맨드 2개·Spot 6개가 됩니다. `base`가 있는 provider는 항상 그 수만큼 유지되므로, Spot이 비어도 핵심 용량은 살아 있습니다.
 

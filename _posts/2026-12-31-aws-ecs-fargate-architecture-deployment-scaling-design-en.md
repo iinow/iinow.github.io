@@ -11,7 +11,7 @@ permalink: /en/posts/aws-ecs-fargate-architecture-deployment-scaling-design/
 ---
 
 <dl class="facts">
-  <div><dt>Task CPU</dt><dd class="long">0.25–32<small>vCPU</small></dd></div>
+  <div><dt>Task CPU (vCPU)</dt><dd class="long">0.25–32</dd></div>
   <div><dt>Default ephemeral</dt><dd class="long">20<small>GiB</small></dd></div>
   <div><dt>stopTimeout max</dt><dd class="long">120<small>s</small></dd></div>
   <div><dt>Spot max discount</dt><dd class="long">70<small>%</small></dd></div>
@@ -92,7 +92,7 @@ flowchart TB
   A["ECS workload"] --> B{"GPU, special instances<br/>or fixed performance?"}
   B -->|"Yes"| C["ECS Managed Instances<br/>EC2 price + management fee"]
   B -->|"No"| D{"Steady high load with<br/>RI or Savings Plans?"}
-  D -->|"Yes"| E["Managed Instances or EC2<br/>compare discounts and ops effort"]
+  D -->|"Yes"| E["Managed Instances or EC2<br/>compare discounts vs ops"]
   D -->|"No"| F{"Need ALB, HTTPS and<br/>autoscaling quickly?"}
   F -->|"Yes"| G["Express Mode<br/>Fargate · no extra charge"]
   F -->|"No"| H["Standard Fargate service<br/>size and deploy it yourself"]
@@ -154,11 +154,11 @@ Attaching a **public IPv4 address** to tasks adds an hourly charge, on top of Cl
 
 There are two ways to cut Fargate cost, and they combine.
 
-| Option | Discount | Applies to | Watch out |
-|---|---|---|---|
-| Compute Savings Plans (1 year) | About 17–26% | vCPU and memory on EC2, Lambda, and Fargate, any Region or family | An hourly dollar commitment; unused commitment is money lost |
-| Compute Savings Plans (3 years) | Up to about 52% | Same | The ECS pricing page says 52%, the Fargate pricing page says "up to 50%" |
-| Fargate Spot | Up to 70% | Linux/X86 and ARM, **Amazon ECS only** | Two-minute termination warning; tasks wait or retry when capacity is short. Savings Plans do not apply to Spot usage |
+| Option and discount | Applies to | Watch out |
+|---|---|---|
+| Compute Savings Plans (1 year) — about 17–26% | vCPU and memory on EC2, Lambda, and Fargate, any Region or family | An hourly dollar commitment; unused commitment is money lost |
+| Compute Savings Plans (3 years) — up to about 52% | Same | The ECS pricing page says 52%, the Fargate pricing page says "up to 50%" |
+| Fargate Spot — up to 70% | Linux/X86 and ARM, **Amazon ECS only** | Two-minute termination warning; tasks wait or retry when capacity is short. Savings Plans do not apply to Spot usage |
 
 Savings Plans discount **only Fargate vCPU and memory**; the Windows OS license fee is not discounted. The Fargate Spot discount applies to the whole task cost. So the usual pattern is Savings Plans for the baseline and Fargate Spot for the burst. Note that Fargate does not fall back to On-Demand when Spot capacity is short: the service retries launching tasks until Spot capacity appears, and a service with a single task stays down meanwhile. When mixing Spot, keep an On-Demand `base` with headroom (Section 5.1).
 
@@ -202,7 +202,7 @@ flowchart TB
   A["PRE_SCALE_UP<br/>hook · validate"] --> B["SCALE_UP<br/>launch Green tasks<br/>health checks"]
   B --> C["POST_SCALE_UP<br/>hook"]
   C --> D["TEST_TRAFFIC_SHIFT<br/>validate via test listener"]
-  D --> E["PRE/PRODUCTION_TRAFFIC_SHIFT<br/>Blue to Green"]
+  D --> E["PRODUCTION_TRAFFIC_SHIFT<br/>Blue to Green"]
   E --> F["BAKE_TIME<br/>Blue and Green together"]
   F -->|"alarm or hook fails"| G["Rollback to Blue"]
   F -->|"healthy"| H["CLEAN_UP<br/>stop Blue"]
@@ -302,13 +302,13 @@ The important part is that **draining happens before SIGTERM**. By the time the 
 
 ### 4.2 Two timers — deregistration delay and stopTimeout
 
-| Parameter | Where | Default | Range | Note |
-|---|---|---|---|---|
-| `deregistration_delay.timeout_seconds` | ALB target group | **300 s** | 0–3600 s | With no in-flight requests or active connections deregistration completes immediately, but the status still shows `draining` until the timeout |
-| `stopTimeout` | Container definition | **30 s** | 2–120 s (Fargate) | From `SIGTERM` to `SIGKILL`. Linux platform 1.3.0+ |
-| `healthCheckGracePeriodSeconds` | ECS service | 0 | — | Startup grace during which health check failures are ignored for new tasks |
-| Health check interval, timeout, thresholds | ALB target group | 30 s, 5 s, 5 healthy, 2 unhealthy | Target group settings | A JVM taking over 5 s to answer accumulates failures |
-| `idle_timeout.timeout_seconds` | ALB | 60 s | 1–4000 s | When the ALB closes idle keep-alive connections |
+| Parameter (where) | Default | Range | Note |
+|---|---|---|---|
+| `deregistration_delay.timeout_seconds` (ALB target group) | **300 s** | 0–3600 s | With no in-flight requests or active connections deregistration completes immediately, but the status still shows `draining` until the timeout |
+| `stopTimeout` (container definition) | **30 s** | 2–120 s (Fargate) | From `SIGTERM` to `SIGKILL`. Linux platform 1.3.0+ |
+| `healthCheckGracePeriodSeconds` (ECS service) | 0 | — | Startup grace during which health check failures are ignored for new tasks |
+| Health check interval, timeout, thresholds (ALB target group) | 30 s, 5 s, 5 healthy, 2 unhealthy | Target group settings | A JVM taking over 5 s to answer accumulates failures |
+| `idle_timeout.timeout_seconds` (ALB) | 60 s | 1–4000 s | When the ALB closes idle keep-alive connections |
 
 The timers apply in order. Worst case, stopping a task takes **draining (deregistration delay) + stopTimeout**, and draining already waits for in-flight requests, so almost nothing is left when SIGTERM arrives. Treat `stopTimeout` as the time for what remains after draining: handling SIGTERM, closing pools, flushing logs.
 
@@ -369,11 +369,11 @@ management:
 
 A Fargate cluster has the `FARGATE` and `FARGATE_SPOT` capacity providers by default. The **capacity provider strategy** on a service gives each provider a `base` and a `weight`.
 
-| Field | Meaning | Default |
-|---|---|---|
-| `capacityProvider` | `FARGATE`, `FARGATE_SPOT`, or a Managed Instances capacity provider ARN | — |
-| `base` | Minimum number of tasks always kept on this provider; filled first | 0 |
-| `weight` | Relative share of the tasks left after `base` is filled | 0 |
+| Field | Meaning |
+|---|---|
+| `capacityProvider` | `FARGATE`, `FARGATE_SPOT`, or a Managed Instances capacity provider ARN |
+| `base` | Minimum number of tasks always kept on this provider (default 0); filled first |
+| `weight` | Relative share of the tasks left after `base` is filled (default 0) |
 
 For example, with `desiredCount=10`, `FARGATE base=2 weight=1`, and `FARGATE_SPOT weight=3`, two tasks are always On-Demand and the other eight split 1:3 — two On-Demand and six Spot. A provider with a `base` always keeps that many, so core capacity survives even when Spot is empty.
 
@@ -427,10 +427,10 @@ ECS service autoscaling is done by **Application Auto Scaling**. The scalable ta
 
 ```mermaid
 flowchart TB
-  A["CloudWatch metrics per minute<br/>CPU · memory · requests"] --> B{"Above target?"}
+  A["CloudWatch per minute<br/>CPU · memory · requests"] --> B{"Above target?"}
   B -->|"Yes"| C["Scale out<br/>add tasks · no cooldown"]
   B -->|"No"| D{"10% or more below target?"}
-  D -->|"Yes · scale-in cooldown elapsed"| E["Scale in<br/>default cooldown 300 s"]
+  D -->|"Yes · cooldown elapsed"| E["Scale in<br/>default cooldown 300 s"]
   D -->|"No"| F["Hold"]
 ```
 

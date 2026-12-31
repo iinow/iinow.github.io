@@ -11,7 +11,7 @@ permalink: /ja/posts/aws-ecs-fargate-architecture-deployment-scaling-design/
 ---
 
 <dl class="facts">
-  <div><dt>タスクCPU</dt><dd class="long">0.25–32<small>vCPU</small></dd></div>
+  <div><dt>タスクCPU (vCPU)</dt><dd class="long">0.25–32</dd></div>
   <div><dt>既定の一時ストレージ</dt><dd class="long">20<small>GiB</small></dd></div>
   <div><dt>stopTimeout上限</dt><dd class="long">120<small>秒</small></dd></div>
   <div><dt>Spot最大割引</dt><dd class="long">70<small>%</small></dd></div>
@@ -154,11 +154,11 @@ Fargateの料金は**要求したvCPU、メモリ、OS、アーキテクチャ�
 
 Fargateのコストを下げる手段は二つあり、併用できます。
 
-| 手段 | 割引 | 対象 | 注意点 |
-|---|---|---|---|
-| Compute Savings Plans（1年） | 約17〜26% | EC2・Lambda・FargateのvCPU・メモリ、リージョン・ファミリー不問 | 時間あたりのドル約束。使い切れない約束は損 |
-| Compute Savings Plans（3年） | 最大約52% | 同上 | ECS料金ページは52%、Fargate料金ページは「最大50%」と表記 |
-| Fargate Spot | 最大70% | Linux/X86・ARM、**Amazon ECS専用** | 2分前の終了警告、容量不足時はタスクが待機・再試行。Spot使用分にSavings Plansは適用外 |
+| 手段と割引 | 対象 | 注意点 |
+|---|---|---|
+| Compute Savings Plans（1年）— 約17〜26% | EC2・Lambda・FargateのvCPU・メモリ、リージョン・ファミリー不問 | 時間あたりのドル約束。使い切れない約束は損 |
+| Compute Savings Plans（3年）— 最大約52% | 同上 | ECS料金ページは52%、Fargate料金ページは「最大50%」と表記 |
+| Fargate Spot — 最大70% | Linux/X86・ARM、**Amazon ECS専用** | 2分前の終了警告、容量不足時はタスクが待機・再試行。Spot使用分にSavings Plansは適用外 |
 
 Savings Plansは**FargateのvCPUとメモリ料金にだけ**適用され、WindowsのOSライセンス料金は割引されません。Fargate Spotの割引はタスク全体のコストに適用されます。そこで「基本容量はSavings Plans、混む時間に増える分はFargate Spot」のように重ねるのが一般的です。ただしSpot容量が足りないとき、Fargateはオンデマンドに切り替えません。サービスはSpot容量が空くまでタスクの起動を再試行し、タスクが1つだけのサービスはその間止まったままです。Spotを混ぜるときは余裕のあるオンデマンドの`base`を一緒に確保してください（5.1節）。
 
@@ -202,7 +202,7 @@ flowchart TB
   A["PRE_SCALE_UP<br/>フック・検証"] --> B["SCALE_UP<br/>Greenタスク起動<br/>ヘルスチェック"]
   B --> C["POST_SCALE_UP<br/>フック"]
   C --> D["TEST_TRAFFIC_SHIFT<br/>テストリスナーで検証"]
-  D --> E["PRE/PRODUCTION_TRAFFIC_SHIFT<br/>BlueからGreenへ"]
+  D --> E["PRODUCTION_TRAFFIC_SHIFT<br/>BlueからGreenへ"]
   E --> F["BAKE_TIME<br/>Blue・Green併走"]
   F -->|"アラーム・フック失敗"| G["ロールバック<br/>Blue維持"]
   F -->|"正常"| H["CLEAN_UP<br/>Blue停止"]
@@ -302,13 +302,13 @@ sequenceDiagram
 
 ### 4.2 二つのタイマー — deregistration delayとstopTimeout
 
-| パラメータ | 場所 | 既定 | 範囲 | 補足 |
-|---|---|---|---|---|
-| `deregistration_delay.timeout_seconds` | ALBターゲットグループ | **300秒** | 0〜3600秒 | 処理中リクエストやアクティブ接続がなければ解除は即完了するが、状態表示はタイムアウトまで`draining`のまま |
-| `stopTimeout` | コンテナ定義 | **30秒** | 2〜120秒（Fargate） | `SIGTERM`から`SIGKILL`まで。Linuxプラットフォーム1.3.0以降 |
-| `healthCheckGracePeriodSeconds` | ECSサービス | 0 | — | 新タスクのヘルスチェック失敗を無視する起動猶予 |
-| ヘルスチェックの間隔・タイムアウト・閾値 | ALBターゲットグループ | 30秒・5秒・5回（healthy）・2回（unhealthy） | ターゲットグループ設定 | JVMの初回応答が5秒を超えると失敗が重なる |
-| `idle_timeout.timeout_seconds` | ALB | 60秒 | 1〜4000秒 | ALBがアイドルのkeep-alive接続を閉じる時間 |
+| パラメータ（場所） | 既定 | 範囲 | 補足 |
+|---|---|---|---|
+| `deregistration_delay.timeout_seconds`（ALBターゲットグループ） | **300秒** | 0〜3600秒 | 処理中リクエストやアクティブ接続がなければ解除は即完了するが、状態表示はタイムアウトまで`draining`のまま |
+| `stopTimeout`（コンテナ定義） | **30秒** | 2〜120秒（Fargate） | `SIGTERM`から`SIGKILL`まで。Linuxプラットフォーム1.3.0以降 |
+| `healthCheckGracePeriodSeconds`（ECSサービス） | 0 | — | 新タスクのヘルスチェック失敗を無視する起動猶予 |
+| ヘルスチェックの間隔・タイムアウト・閾値（ALBターゲットグループ） | 30秒・5秒・5回（healthy）・2回（unhealthy） | ターゲットグループ設定 | JVMの初回応答が5秒を超えると失敗が重なる |
+| `idle_timeout.timeout_seconds`（ALB） | 60秒 | 1〜4000秒 | ALBがアイドルのkeep-alive接続を閉じる時間 |
 
 二つのタイマーは順番に適用されます。最悪の場合、タスク停止にかかる時間は**ドレイニング（deregistration delay）＋stopTimeout**で、ドレイニングは処理中のリクエストが終わるまで待つので、ドレイニングが終わった時点でアプリに残っているリクエストはほぼありません。そのため`stopTimeout`は「ドレイニング後に残った後片付け（SIGTERM処理、コネクションプールを閉じる、ログのフラッシュ）」に使う時間として考えれば十分です。
 
@@ -369,11 +369,11 @@ management:
 
 Fargateクラスターには既定で`FARGATE`と`FARGATE_SPOT`のcapacity providerがあります。サービスに付ける**capacity provider strategy**は、各providerに`base`と`weight`を与えます。
 
-| フィールド | 意味 | 既定値 |
-|---|---|---|
-| `capacityProvider` | `FARGATE`、`FARGATE_SPOT`、またはManaged Instancesのcapacity provider ARN | — |
-| `base` | このproviderに**最低でも**常に置くタスク数。先に埋まる | 0 |
-| `weight` | `base`を埋めた残りのタスクをprovider間で分ける重み | 0 |
+| フィールド | 意味 |
+|---|---|
+| `capacityProvider` | `FARGATE`、`FARGATE_SPOT`、またはManaged Instancesのcapacity provider ARN |
+| `base` | このproviderに**最低でも**常に置くタスク数（既定0）。先に埋まる |
+| `weight` | `base`を埋めた残りのタスクをprovider間で分ける重み（既定0） |
 
 たとえば`desiredCount=10`で`FARGATE base=2 weight=1`、`FARGATE_SPOT weight=3`なら、2タスクは必ずオンデマンド、残り8タスクは1:3に分かれてオンデマンド2・Spot6になります。`base`を持つproviderは常にその数だけ確保されるので、Spotが空でも基幹容量は生きています。
 
@@ -419,7 +419,7 @@ resource "aws_ecs_service" "orders" {
 
 ECSサービスのオートスケーリングは**Application Auto Scaling**が行います。スケール対象は`ecs:service:DesiredCount`で、最小・最大タスク数を登録してからターゲット追跡ポリシーを付けます。
 
-| 指標 | PredefinedMetricType | 向いている場面 | 注意点 |
+| 指標 | PredefinedMetricType | 用途 | 注意点 |
 |---|---|---|---|
 | サービスの平均CPU | `ECSServiceAverageCPUUtilization` | CPUがボトルネックの一般サービス | メモリのボトルネックは見えない |
 | サービスの平均メモリ | `ECSServiceAverageMemoryUtilization` | GCやキャッシュでメモリ使用率が高いJVM | 負荷が下がってもなかなか減らない |

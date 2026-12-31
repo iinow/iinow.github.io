@@ -11,7 +11,7 @@ permalink: /zh/posts/aws-ecs-fargate-architecture-deployment-scaling-design/
 ---
 
 <dl class="facts">
-  <div><dt>任务CPU</dt><dd class="long">0.25–32<small>vCPU</small></dd></div>
+  <div><dt>任务CPU (vCPU)</dt><dd class="long">0.25–32</dd></div>
   <div><dt>默认临时存储</dt><dd class="long">20<small>GiB</small></dd></div>
   <div><dt>stopTimeout上限</dt><dd class="long">120<small>秒</small></dd></div>
   <div><dt>Spot最大折扣</dt><dd class="long">70<small>%</small></dd></div>
@@ -154,11 +154,11 @@ Fargate按**请求的vCPU、内存、OS、架构、额外存储**五个维度计
 
 降低Fargate成本有两种手段，可以叠加。
 
-| 手段 | 折扣 | 适用范围 | 注意点 |
-|---|---|---|---|
-| Compute Savings Plans（1年） | 约17–26% | EC2、Lambda、Fargate的vCPU与内存，不限区域和实例族 | 每小时美元承诺，用不完就是损失 |
-| Compute Savings Plans（3年） | 最高约52% | 同上 | ECS定价页写52%，Fargate定价页写“最高50%” |
-| Fargate Spot | 最高70% | Linux/X86与ARM，**仅限Amazon ECS** | 提前2分钟终止警告，容量不足时任务等待、重试。Spot用量不适用Savings Plans |
+| 手段与折扣 | 适用范围 | 注意点 |
+|---|---|---|
+| Compute Savings Plans（1年）— 约17–26% | EC2、Lambda、Fargate的vCPU与内存，不限区域和实例族 | 每小时美元承诺，用不完就是损失 |
+| Compute Savings Plans（3年）— 最高约52% | 同上 | ECS定价页写52%，Fargate定价页写“最高50%” |
+| Fargate Spot — 最高70% | Linux/X86与ARM，**仅限Amazon ECS** | 提前2分钟终止警告，容量不足时任务等待、重试。Spot用量不适用Savings Plans |
 
 Savings Plans**只对Fargate的vCPU和内存费用生效**，Windows OS许可费不打折。Fargate Spot折扣适用于整个任务成本。因此常见做法是“基础容量用Savings Plans，突发增长的容量用Fargate Spot”。不过Spot容量不足时Fargate不会自动改用按需：服务会不断重试启动任务，只有一个任务的服务在此期间会完全停摆。混用Spot时，要同时保留有余量的按需`base`（见5.1节）。
 
@@ -202,7 +202,7 @@ flowchart TB
   A["PRE_SCALE_UP<br/>钩子 · 验证"] --> B["SCALE_UP<br/>启动Green任务<br/>健康检查"]
   B --> C["POST_SCALE_UP<br/>钩子"]
   C --> D["TEST_TRAFFIC_SHIFT<br/>用测试监听器验证"]
-  D --> E["PRE/PRODUCTION_TRAFFIC_SHIFT<br/>Blue切到Green"]
+  D --> E["PRODUCTION_TRAFFIC_SHIFT<br/>Blue切到Green"]
   E --> F["BAKE_TIME<br/>Blue与Green并存"]
   F -->|"告警或钩子失败"| G["回滚<br/>保留Blue"]
   F -->|"正常"| H["CLEAN_UP<br/>停止Blue"]
@@ -302,13 +302,13 @@ sequenceDiagram
 
 ### 4.2 两个计时器 — deregistration delay与stopTimeout
 
-| 参数 | 位置 | 默认 | 范围 | 说明 |
-|---|---|---|---|---|
-| `deregistration_delay.timeout_seconds` | ALB目标组 | **300秒** | 0–3600秒 | 没有处理中请求或活动连接时注销会立即完成，但状态显示仍会在超时前为`draining` |
-| `stopTimeout` | 容器定义 | **30秒** | 2–120秒（Fargate） | 从`SIGTERM`到`SIGKILL`。Linux平台1.3.0+ |
-| `healthCheckGracePeriodSeconds` | ECS服务 | 0 | — | 忽略新任务健康检查失败的启动宽限期 |
-| 健康检查间隔、超时、阈值 | ALB目标组 | 30秒、5秒、5次（healthy）、2次（unhealthy） | 目标组设置 | JVM首次响应超过5秒就会累积失败 |
-| `idle_timeout.timeout_seconds` | ALB | 60秒 | 1–4000秒 | ALB关闭空闲keep-alive连接的时间 |
+| 参数（位置） | 默认 | 范围 | 说明 |
+|---|---|---|---|
+| `deregistration_delay.timeout_seconds`（ALB目标组） | **300秒** | 0–3600秒 | 没有处理中请求或活动连接时注销会立即完成，但状态显示仍会在超时前为`draining` |
+| `stopTimeout`（容器定义） | **30秒** | 2–120秒（Fargate） | 从`SIGTERM`到`SIGKILL`。Linux平台1.3.0+ |
+| `healthCheckGracePeriodSeconds`（ECS服务） | 0 | — | 忽略新任务健康检查失败的启动宽限期 |
+| 健康检查间隔、超时、阈值（ALB目标组） | 30秒、5秒、5次（healthy）、2次（unhealthy） | 目标组设置 | JVM首次响应超过5秒就会累积失败 |
+| `idle_timeout.timeout_seconds`（ALB） | 60秒 | 1–4000秒 | ALB关闭空闲keep-alive连接的时间 |
 
 两个计时器按顺序生效。最坏情况下停一个任务需要**排空（deregistration delay）＋stopTimeout**；排空会等处理中的请求结束，所以排空完成时应用里几乎没有剩余请求。可以把`stopTimeout`看成“排空后剩下的收尾工作（处理SIGTERM、关闭连接池、刷日志）”的时间。
 
@@ -369,11 +369,11 @@ management:
 
 Fargate集群默认有`FARGATE`和`FARGATE_SPOT`两个capacity provider。服务上的**capacity provider strategy**为每个provider设置`base`和`weight`。
 
-| 字段 | 含义 | 默认 |
-|---|---|---|
-| `capacityProvider` | `FARGATE`、`FARGATE_SPOT`或Managed Instances的capacity provider ARN | — |
-| `base` | 该provider**至少**始终保留的任务数，先填满 | 0 |
-| `weight` | 填完`base`后剩余任务在provider之间按权重分配 | 0 |
+| 字段 | 含义 |
+|---|---|
+| `capacityProvider` | `FARGATE`、`FARGATE_SPOT`或Managed Instances的capacity provider ARN |
+| `base` | 该provider**至少**始终保留的任务数（默认0），先填满 |
+| `weight` | 填完`base`后剩余任务在provider之间按权重分配（默认0） |
 
 例如`desiredCount=10`，设置`FARGATE base=2 weight=1`和`FARGATE_SPOT weight=3`，2个任务一定是按需，剩下8个按1:3分成按需2个、Spot 6个。带`base`的provider始终保有这个数量，所以即使Spot为空，核心容量也在。
 
