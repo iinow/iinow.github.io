@@ -47,7 +47,7 @@ One rule trips people up: **anything in the cache key is also sent on the origin
 
 ```mermaid
 flowchart TB
-  A["Viewer request"] --> B["Compute cache key<br/>normalize headers, cookies, query"]
+  A["Viewer request"] --> B["Compute cache key<br/>normalize the values"]
   B --> C{"Same key<br/>already at the edge?"}
   C -->|"Yes, fresh"| D["Serve from edge<br/>zero origin requests"]
   C -->|"No or stale"| E["Origin Request Policy<br/>adds more values"]
@@ -60,7 +60,7 @@ flowchart TB
 
 Before writing a policy, read what the managed ones contain. Choosing by name alone leads straight into the traps below.
 
-| Managed Cache Policy | ID | Min / Default / Max TTL | Cache key |
+| Managed Cache Policy | ID | TTL (s) | Cache key |
 |---|---|---|---|
 | CachingOptimized | `658327ea-f89d-4fab-a63d-7e88639e58f6` | 1 s / 86,400 s / 31,536,000 s | No query, no cookies, normalized `Accept-Encoding` only |
 | CachingOptimizedForUncompressedObjects | `b2884449-e4de-46a7-ac36-70bc7f1ddd6d` | 1 s / 86,400 s / 31,536,000 s | Same, compression caching disabled |
@@ -76,7 +76,7 @@ Despite its name, `UseOriginCacheControlHeaders` puts **all cookies in the cache
 
 In practice you run several cache behaviors on one distribution, separated by path. Four common ones:
 
-| Path example | Cache policy | TTL (min/default/max) | Cache key | Origin-only values |
+| Path example | Cache policy | TTL (s) | Cache key | Origin-only values |
 |---|---|---|---|---|
 | `/assets/app.3f9a1c.js` | custom (hashed assets) | 0 / 31,536,000 / 31,536,000 | none | none |
 | `/`, `/posts/*` HTML | custom (HTML) | 0 / 60 / 300 | none (or a language header) | everything but `Host` |
@@ -663,7 +663,7 @@ A worked comparison: 50 million requests a month, 8 TB of transfer, 10 WAF rules
 
 ```mermaid
 flowchart TB
-  A["Do you know<br/>monthly usage?"] -->|"No"| B["Check transfer GB and requests<br/>in Cost Explorer"]
+  A["Do you know<br/>monthly usage?"] -->|"No"| B["Check usage<br/>in Cost Explorer"]
   A -->|"Yes"| C{"Under 1 TB<br/>a month?"}
   C -->|"Yes"| D["Pay-as-you-go<br/>use the free tier"]
   C -->|"No"| E{"Need custom cache policies<br/>or VPC Origins?"}
