@@ -459,17 +459,17 @@ DNS Firewall 按域名检查 VPC Resolver 发出的查询。规则组可直接�
 
 | 功能 | 默认 | 说明（级别） |
 |---|---|---|
-| NS 格式检查 | 始终开启 | STANDARD 与 ADVANCED。拒绝看着像 Route 53 名称服务器但并不是的 NS 值 |
-| 委派权限检查 | 始终开启 | STANDARD 与 ADVANCED。拒绝委派给无权限的 Route 53 名称服务器（公有区） |
-| 名称服务器遮挡检查 | 关闭 | STANDARD 与 ADVANCED。拒绝被委派遮挡的记录，或遮挡记录的委派 |
-| Alias 目标检查 | 关闭 | 仅 ADVANCED。拒绝删除被 Alias 指向的记录 |
-| 活跃记录检查 | 关闭 | 仅 ADVANCED。拒绝删除仍在接收查询的记录 |
-| 活跃委派检查 | 关闭 | 仅 ADVANCED。拒绝删除解析器仍在使用的委派 |
-| Public DNS fallback | 关闭 | 仅 ADVANCED。解析 PHZ 中不存在的名称时回退公网 DNS |
-| Change History | 始终开启 | 仅 ADVANCED。谁在何时改了什么，保留 365 天 |
-| Accelerated Recovery | 关闭 | STANDARD 与 ADVANCED。`us-east-1` 故障时 60 分钟内恢复 DNS 修改 |
+| NS 格式检查 | ON* | STANDARD 与 ADVANCED。拒绝看着像 Route 53 名称服务器但并不是的 NS 值 |
+| 委派权限检查 | ON* | STANDARD 与 ADVANCED。拒绝委派给无权限的 Route 53 名称服务器（公有区） |
+| 名称服务器遮挡检查 | OFF | STANDARD 与 ADVANCED。拒绝被委派遮挡的记录，或遮挡记录的委派 |
+| Alias 目标检查 | OFF | 仅 ADVANCED。拒绝删除被 Alias 指向的记录 |
+| 活跃记录检查 | OFF | 仅 ADVANCED。拒绝删除仍在接收查询的记录 |
+| 活跃委派检查 | OFF | 仅 ADVANCED。拒绝删除解析器仍在使用的委派 |
+| Public DNS fallback | OFF | 仅 ADVANCED。解析 PHZ 中不存在的名称时回退公网 DNS |
+| Change History | ON* | 仅 ADVANCED。谁在何时改了什么，保留 365 天 |
+| Accelerated Recovery | OFF | STANDARD 与 ADVANCED。`us-east-1` 故障时 60 分钟内恢复 DNS 修改 |
 
-护栏在 API 与 CLI 中的标识符是 `NS_FORMAT_CHECK`、`NS_DELEGATION_AUTHORITY_CHECK`、`NS_OCCLUSION_CHECK`（以上含于 STANDARD）以及 `ALIAS_TARGET_CHECK`、`ACTIVE_RECORD_CHECK`、`ACTIVE_DELEGATION_CHECK`（仅 ADVANCED）。
+护栏在 API 与 CLI 中的标识符是 `NS_FORMAT_CHECK`、`NS_DELEGATION_AUTHORITY_CHECK`、`NS_OCCLUSION_CHECK`（以上含于 STANDARD）以及 `ALIAS_TARGET_CHECK`、`ACTIVE_RECORD_CHECK`、`ACTIVE_DELEGATION_CHECK`（仅 ADVANCED）。`ON*` 表示始终开启，不能关闭。
 
 - **分级价格**：Standard 每月 `$0.50`（前 25 个，之后每个 `$0.10`），Advanced 再加**每月 `$5.00`**（按小时折算）。每个区含 10,000 条记录，超出每条每月 `$0.0015`。12 小时内删除的测试区免月费（查询费照收）。
 - **降级陷阱**：从 ADVANCED 退回 STANDARD 之前，必须先关闭 `ALIAS_TARGET_CHECK`、`ACTIVE_RECORD_CHECK`、`ACTIVE_DELEGATION_CHECK` 和 Public DNS fallback，尤其后者不关请求会失败。Change History 会关闭，再次升到 ADVANCED 也不会恢复旧历史。

@@ -459,17 +459,17 @@ DNS FirewallはVPC Resolverから外へ出るクエリをドメイン名で検�
 
 | 機能 | 既定 | 内容(ティア) |
 |---|---|---|
-| NS形式チェック | 常にON | STANDARD・ADVANCED。Route 53ネームサーバーに見えるがそうでないNS値を拒否 |
-| 委任権限チェック | 常にON | STANDARD・ADVANCED。権限のないRoute 53 NSへの委任を拒否(公開ゾーン) |
+| NS形式チェック | ON* | STANDARD・ADVANCED。Route 53ネームサーバーに見えるがそうでないNS値を拒否 |
+| 委任権限チェック | ON* | STANDARD・ADVANCED。権限のないRoute 53 NSへの委任を拒否(公開ゾーン) |
 | ネームサーバー遮蔽チェック | OFF | STANDARD・ADVANCED。委任に隠れるレコード、レコードに隠れる委任を拒否 |
 | Alias対象チェック | OFF | ADVANCED専用。Aliasが指すレコードの削除を拒否 |
 | アクティブレコードチェック | OFF | ADVANCED専用。まだクエリを受けるレコードの削除を拒否 |
 | アクティブ委任チェック | OFF | ADVANCED専用。リゾルバーがまだ使う委任の削除を拒否 |
 | Public DNS fallback | OFF | ADVANCED専用。PHZにない名前を公開DNSで解決 |
-| Change History | 常にON | ADVANCED専用。誰が何をいつ変えたかを365日保管 |
+| Change History | ON* | ADVANCED専用。誰が何をいつ変えたかを365日保管 |
 | Accelerated Recovery | OFF | STANDARD・ADVANCED。`us-east-1`障害時に60分以内でDNS変更を再開 |
 
-API・CLIでのガードレール識別子は`NS_FORMAT_CHECK`、`NS_DELEGATION_AUTHORITY_CHECK`、`NS_OCCLUSION_CHECK`(以上STANDARDに含む)、`ALIAS_TARGET_CHECK`、`ACTIVE_RECORD_CHECK`、`ACTIVE_DELEGATION_CHECK`(以上ADVANCED専用)です。
+API・CLIでのガードレール識別子は`NS_FORMAT_CHECK`、`NS_DELEGATION_AUTHORITY_CHECK`、`NS_OCCLUSION_CHECK`(以上STANDARDに含む)、`ALIAS_TARGET_CHECK`、`ACTIVE_RECORD_CHECK`、`ACTIVE_DELEGATION_CHECK`(以上ADVANCED専用)です。`ON*`は常にONでオフにできません。
 
 - **ティア料金**: Standardは月`$0.50`(最初の25個、以降1個`$0.10`)、Advancedはそれに**月`$5.00`**を加えます(時間単位の日割り)。1ゾーンにレコード10,000個まで含み、超過分は1レコードあたり月`$0.0015`です。12時間以内に削除するテストゾーンは月額が免除されます(クエリ料金は発生)。
 - **ダウングレードの落とし穴**: ADVANCEDからSTANDARDへ戻す前に`ALIAS_TARGET_CHECK`・`ACTIVE_RECORD_CHECK`・`ACTIVE_DELEGATION_CHECK`・Public DNS fallbackをOFFにする必要があり、Public DNS fallbackをOFFにしないとリクエストが失敗します。Change HistoryはOFFになり、再びADVANCEDに上げても過去の履歴は戻りません。
