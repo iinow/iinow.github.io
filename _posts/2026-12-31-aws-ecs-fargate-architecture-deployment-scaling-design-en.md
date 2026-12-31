@@ -1,7 +1,7 @@
 ---
 layout: post
 title: "AWS ECS Fargate in Production: Task Sizing, Native Blue/Green, ALB Draining & Managed Instances"
-summary: "ECS Fargate in production: compute options, task sizing and pricing, native Blue/Green and Canary, ALB draining and SIGTERM, and autoscaling, from AWS docs of December 2026."
+summary: "ECS Fargate in production: compute options, task sizing and pricing, native Blue/Green and Canary, ALB draining and autoscaling, from AWS docs of Dec 2026."
 image: /img/og/aws-ecs-fargate-architecture-deployment-scaling-design-en.png
 image_alt: "AWS ECS Fargate in Production: Task Sizing, Native Blue/Green, ALB Draining & Managed Instances"
 category: Dev
