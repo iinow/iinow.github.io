@@ -86,12 +86,12 @@ UseOriginCacheControlHeaders-QueryStrings 4cc15a8a-d715-48a4-82b8-cc0b614638fe
 
 実務では一つのディストリビューションに複数のキャッシュビヘイビアを置き、パスで分けます。よくある四つです。
 
-| パスの例 | キャッシュポリシー | TTL（秒） | キャッシュキーと転送 |
-|---|---|---|---|
-| `/assets/app.3f9a1c.js` | カスタム（ハッシュ） | `0`<br>`31,536,000`<br>`31,536,000` | キーなし · 追加転送なし |
-| `/`、`/posts/*`のHTML | カスタム（HTML） | `0`<br>`60`<br>`300` | キーなし（または言語ヘッダー） · `Host`以外すべて |
-| `/api/v1/*` | CachingDisabled | `0`<br>`0`<br>`0` | キーなし · `Authorization`、`Origin` |
-| `/api/v1/products` | カスタム（API） | `0`<br>`30`<br>`120` | 指定したクエリのみ · `Authorization` |
+| パスの例 | キャッシュポリシーとTTL（秒） | キャッシュキーと転送 |
+|---|---|---|
+| `/assets/app.3f9a1c.js` | カスタム（ハッシュ）<br>`0` / `31,536,000` / `31,536,000` | キーなし · 追加転送なし |
+| `/`、`/posts/*`のHTML | カスタム（HTML）<br>`0` / `60` / `300` | キーなし（または言語ヘッダー） · `Host`以外すべて |
+| `/api/v1/*` | CachingDisabled<br>`0` / `0` / `0` | キーなし · `Authorization`、`Origin` |
+| `/api/v1/products` | カスタム（API）<br>`0` / `30` / `120` | 指定したクエリのみ · `Authorization` |
 
 ハッシュ付きアセットは最小TTLを上げる必要がありません。オリジンが`max-age=31536000, immutable`を返すので、最小0でも一年キャッシュされます。最小TTLを上げた瞬間に、オリジンの`no-store`が無視されます。
 

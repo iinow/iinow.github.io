@@ -86,12 +86,12 @@ UseOriginCacheControlHeaders-QueryStrings 4cc15a8a-d715-48a4-82b8-cc0b614638fe
 
 实际工作中，一个分配上会按路径设置多个缓存行为。常见的是四类。
 
-| 路径示例 | 缓存策略 | TTL（秒） | 缓存键与转发 |
-|---|---|---|---|
-| `/assets/app.3f9a1c.js` | 自建（哈希） | `0`<br>`31,536,000`<br>`31,536,000` | 无键 · 无额外转发 |
-| `/`、`/posts/*`的HTML | 自建（HTML） | `0`<br>`60`<br>`300` | 无键（或语言请求头） · 除`Host`外全部 |
-| `/api/v1/*` | CachingDisabled | `0`<br>`0`<br>`0` | 无键 · `Authorization`、`Origin` |
-| `/api/v1/products` | 自建（API） | `0`<br>`30`<br>`120` | 仅指定查询 · `Authorization` |
+| 路径示例 | 缓存策略与TTL（秒） | 缓存键与转发 |
+|---|---|---|
+| `/assets/app.3f9a1c.js` | 自建（哈希）<br>`0` / `31,536,000` / `31,536,000` | 无键 · 无额外转发 |
+| `/`、`/posts/*`的HTML | 自建（HTML）<br>`0` / `60` / `300` | 无键（或语言请求头） · 除`Host`外全部 |
+| `/api/v1/*` | CachingDisabled<br>`0` / `0` / `0` | 无键 · `Authorization`、`Origin` |
+| `/api/v1/products` | 自建（API）<br>`0` / `30` / `120` | 仅指定查询 · `Authorization` |
 
 带哈希的资源不需要调高最小TTL。源站发送`max-age=31536000, immutable`，最小值为0也能缓存一年。调高最小TTL的那一刻，源站的`no-store`就被忽略了。
 

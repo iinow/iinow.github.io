@@ -86,12 +86,12 @@ Despite its name, `UseOriginCacheControlHeaders` puts **all cookies in the cache
 
 In practice you run several cache behaviors on one distribution, separated by path. Four common ones:
 
-| Path example | Cache policy | TTL (s) | Cache key and forwarding |
-|---|---|---|---|
-| `/assets/app.3f9a1c.js` | custom (hashed) | `0`<br>`31,536,000`<br>`31,536,000` | no key · nothing extra |
-| `/`, `/posts/*` HTML | custom (HTML) | `0`<br>`60`<br>`300` | no key (or a language header) · all but `Host` |
-| `/api/v1/*` | CachingDisabled | `0`<br>`0`<br>`0` | no key · `Authorization`, `Origin` |
-| `/api/v1/products` | custom (API) | `0`<br>`30`<br>`120` | selected queries only · `Authorization` |
+| Path example | Cache policy and TTL (s) | Cache key and forwarding |
+|---|---|---|
+| `/assets/app.3f9a1c.js` | custom (hashed)<br>`0` / `31,536,000` / `31,536,000` | no key · nothing extra |
+| `/`, `/posts/*` HTML | custom (HTML)<br>`0` / `60` / `300` | no key (or a language header) · all but `Host` |
+| `/api/v1/*` | CachingDisabled<br>`0` / `0` / `0` | no key · `Authorization`, `Origin` |
+| `/api/v1/products` | custom (API)<br>`0` / `30` / `120` | selected queries only · `Authorization` |
 
 Hashed assets do not need a raised minimum TTL. The origin sends `max-age=31536000, immutable`, so they cache for a year with min 0. Raising the minimum is exactly what makes an origin's `no-store` get ignored.
 
