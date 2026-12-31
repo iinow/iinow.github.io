@@ -89,7 +89,7 @@ UseOriginCacheControlHeaders-QueryStrings 4cc15a8a-d715-48a4-82b8-cc0b614638fe
 |---|---|---|
 | `/assets/app.3f9a1c.js` | 커스텀(해시 자산)<br>`0` / `31,536,000` / `31,536,000` | 키 없음 · 추가 전달 없음 |
 | `/`, `/posts/*` HTML | 커스텀(HTML)<br>`0` / `60` / `300` | 키 없음(또는 언어 헤더) · `Host` 제외 전체 |
-| `/api/v1/*` | CachingDisabled<br>`0` / `0` / `0` | 키 없음 · `Authorization`·`Origin` |
+| `/api/v1/*` | `CachingDisabled`<br>`0` / `0` / `0` | 키 없음 · `Authorization`·`Origin` |
 | `/api/v1/products` | 커스텀(API)<br>`0` / `30` / `120` | 정해진 쿼리만 · `Authorization` |
 
 해시가 붙은 자산은 최소 TTL을 0으로 두고도 오리진이 `max-age=31536000, immutable`을 보내므로 1년 캐시됩니다. 굳이 최소 TTL을 올려 잠글 필요가 없습니다. 최소 TTL을 올리는 순간 오리진이 보내는 `no-store`도 무시되기 때문입니다.
@@ -572,7 +572,7 @@ aws cloudfront create-invalidation \
 | 항목 | Free | Pro | Business | Premium |
 |---|---|---|---|---|
 | 월 가격 | $0 | $15 | $200 | $1,000 |
-| 요청 한도 | 100만 | 1,000만 | 1.25억 | 5억(최대 60억까지 조정) |
+| 요청 한도 | 100만 | 1천만 | 1.25억 | 5억(최대 60억까지 조정) |
 | 전송 한도 | 100 GB | 50 TB | 50 TB | 50 TB(최대 600 TB까지 조정) |
 | S3 크레딧 | 5 GB | 50 GB | 1 TB | 5 TB |
 | Route 53 레코드 | 50 | 100 | 1,000 | 5,000 |

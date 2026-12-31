@@ -90,7 +90,7 @@ UseOriginCacheControlHeaders-QueryStrings 4cc15a8a-d715-48a4-82b8-cc0b614638fe
 |---|---|---|
 | `/assets/app.3f9a1c.js` | カスタム（ハッシュ）<br>`0` / `31,536,000` / `31,536,000` | キーなし · 追加転送なし |
 | `/`、`/posts/*`のHTML | カスタム（HTML）<br>`0` / `60` / `300` | キーなし（または言語ヘッダー） · `Host`以外すべて |
-| `/api/v1/*` | CachingDisabled<br>`0` / `0` / `0` | キーなし · `Authorization`、`Origin` |
+| `/api/v1/*` | `CachingDisabled`<br>`0` / `0` / `0` | キーなし · `Authorization`、`Origin` |
 | `/api/v1/products` | カスタム（API）<br>`0` / `30` / `120` | 指定したクエリのみ · `Authorization` |
 
 ハッシュ付きアセットは最小TTLを上げる必要がありません。オリジンが`max-age=31536000, immutable`を返すので、最小0でも一年キャッシュされます。最小TTLを上げた瞬間に、オリジンの`no-store`が無視されます。
@@ -573,7 +573,7 @@ aws cloudfront create-invalidation \
 | 項目 | Free | Pro | Business | Premium |
 |---|---|---|---|---|
 | 月額 | 0ドル | 15ドル | 200ドル | 1,000ドル |
-| リクエスト枠 | 100万 | 1,000万 | 1.25億 | 5億（最大60億に調整可） |
+| リクエスト枠 | 100万 | 1千万 | 1.25億 | 5億（最大60億に調整可） |
 | 転送枠 | 100 GB | 50 TB | 50 TB | 50 TB（最大600 TBに調整可） |
 | S3クレジット | 5 GB | 50 GB | 1 TB | 5 TB |
 | Route 53レコード | 50 | 100 | 1,000 | 5,000 |

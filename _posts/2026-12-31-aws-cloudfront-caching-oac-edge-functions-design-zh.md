@@ -90,7 +90,7 @@ UseOriginCacheControlHeaders-QueryStrings 4cc15a8a-d715-48a4-82b8-cc0b614638fe
 |---|---|---|
 | `/assets/app.3f9a1c.js` | 自建（哈希）<br>`0` / `31,536,000` / `31,536,000` | 无键 · 无额外转发 |
 | `/`、`/posts/*`的HTML | 自建（HTML）<br>`0` / `60` / `300` | 无键（或语言请求头） · 除`Host`外全部 |
-| `/api/v1/*` | CachingDisabled<br>`0` / `0` / `0` | 无键 · `Authorization`、`Origin` |
+| `/api/v1/*` | `CachingDisabled`<br>`0` / `0` / `0` | 无键 · `Authorization`、`Origin` |
 | `/api/v1/products` | 自建（API）<br>`0` / `30` / `120` | 仅指定查询 · `Authorization` |
 
 带哈希的资源不需要调高最小TTL。源站发送`max-age=31536000, immutable`，最小值为0也能缓存一年。调高最小TTL的那一刻，源站的`no-store`就被忽略了。
@@ -573,7 +573,7 @@ aws cloudfront create-invalidation \
 | 项目 | Free | Pro | Business | Premium |
 |---|---|---|---|---|
 | 月费 | 0美元 | 15美元 | 200美元 | 1,000美元 |
-| 请求额度 | 100万 | 1,000万 | 1.25亿 | 5亿（可调至60亿） |
+| 请求额度 | 100万 | 1千万 | 1.25亿 | 5亿（可调至60亿） |
 | 传输额度 | 100 GB | 50 TB | 50 TB | 50 TB（可调至600 TB） |
 | S3额度 | 5 GB | 50 GB | 1 TB | 5 TB |
 | Route 53记录 | 50 | 100 | 1,000 | 5,000 |
