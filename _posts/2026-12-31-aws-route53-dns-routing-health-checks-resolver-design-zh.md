@@ -457,17 +457,17 @@ DNS Firewall 按域名检查 VPC Resolver 发出的查询。规则组可直接�
 
 2026 年 11 月 20 日一起到来的治理功能，是让 Route 53 自己拦住“一次误删让域名下线”的事故。一个托管区同一时间只能拥有 **STANDARD** 或 **ADVANCED** 一个级别。
 
-| 功能 | 级别 | 默认 | 说明 |
-|---|---|---|---|
-| NS 格式检查 | 两者 | 始终开启 | 拒绝看着像 Route 53 名称服务器但并不是的 NS 值 |
-| 委派权限检查 | 两者 | 始终开启 | 拒绝委派给无权限的 Route 53 名称服务器（公有区） |
-| 名称服务器遮挡检查 | 两者 | 关闭 | 拒绝被委派遮挡的记录，或遮挡记录的委派 |
-| Alias 目标检查 | ADVANCED | 关闭 | 拒绝删除被 Alias 指向的记录 |
-| 活跃记录检查 | ADVANCED | 关闭 | 拒绝删除仍在接收查询的记录 |
-| 活跃委派检查 | ADVANCED | 关闭 | 拒绝删除解析器仍在使用的委派 |
-| Public DNS fallback | ADVANCED | 关闭 | 解析 PHZ 中不存在的名称时回退公网 DNS |
-| Change History | ADVANCED | 始终开启 | 谁在何时改了什么，保留 365 天 |
-| Accelerated Recovery | 两者 | 关闭 | `us-east-1` 故障时 60 分钟内恢复 DNS 修改 |
+| 功能 | 默认 | 说明（级别） |
+|---|---|---|
+| NS 格式检查 | 始终开启 | STANDARD 与 ADVANCED。拒绝看着像 Route 53 名称服务器但并不是的 NS 值 |
+| 委派权限检查 | 始终开启 | STANDARD 与 ADVANCED。拒绝委派给无权限的 Route 53 名称服务器（公有区） |
+| 名称服务器遮挡检查 | 关闭 | STANDARD 与 ADVANCED。拒绝被委派遮挡的记录，或遮挡记录的委派 |
+| Alias 目标检查 | 关闭 | 仅 ADVANCED。拒绝删除被 Alias 指向的记录 |
+| 活跃记录检查 | 关闭 | 仅 ADVANCED。拒绝删除仍在接收查询的记录 |
+| 活跃委派检查 | 关闭 | 仅 ADVANCED。拒绝删除解析器仍在使用的委派 |
+| Public DNS fallback | 关闭 | 仅 ADVANCED。解析 PHZ 中不存在的名称时回退公网 DNS |
+| Change History | 始终开启 | 仅 ADVANCED。谁在何时改了什么，保留 365 天 |
+| Accelerated Recovery | 关闭 | STANDARD 与 ADVANCED。`us-east-1` 故障时 60 分钟内恢复 DNS 修改 |
 
 护栏在 API 与 CLI 中的标识符是 `NS_FORMAT_CHECK`、`NS_DELEGATION_AUTHORITY_CHECK`、`NS_OCCLUSION_CHECK`（以上含于 STANDARD）以及 `ALIAS_TARGET_CHECK`、`ACTIVE_RECORD_CHECK`、`ACTIVE_DELEGATION_CHECK`（仅 ADVANCED）。
 

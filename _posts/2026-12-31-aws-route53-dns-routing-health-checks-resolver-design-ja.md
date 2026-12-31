@@ -457,17 +457,17 @@ DNS FirewallはVPC Resolverから外へ出るクエリをドメイン名で検�
 
 2026年11月20日にまとめて入ったDNSガバナンス機能は、「うっかり削除してドメインが落ちる」事故をRoute 53自身が防ぐ方向です。1つのホストゾーンは同時に**STANDARD**か**ADVANCED**のどちらか1つのティアだけを持ちます。
 
-| 機能 | ティア | 既定 | 内容 |
-|---|---|---|---|
-| NS形式チェック | 両方 | 常にON | Route 53ネームサーバーに見えるがそうでないNS値を拒否 |
-| 委任権限チェック | 両方 | 常にON | 権限のないRoute 53 NSへの委任を拒否(公開ゾーン) |
-| ネームサーバー遮蔽チェック | 両方 | OFF | 委任に隠れるレコード、レコードに隠れる委任を拒否 |
-| Alias対象チェック | ADVANCED | OFF | Aliasが指すレコードの削除を拒否 |
-| アクティブレコードチェック | ADVANCED | OFF | まだクエリを受けるレコードの削除を拒否 |
-| アクティブ委任チェック | ADVANCED | OFF | リゾルバーがまだ使う委任の削除を拒否 |
-| Public DNS fallback | ADVANCED | OFF | PHZにない名前を公開DNSで解決 |
-| Change History | ADVANCED | 常にON | 誰が何をいつ変えたかを365日保管 |
-| Accelerated Recovery | 両方 | OFF | `us-east-1`障害時に60分以内でDNS変更を再開 |
+| 機能 | 既定 | 内容(ティア) |
+|---|---|---|
+| NS形式チェック | 常にON | STANDARD・ADVANCED。Route 53ネームサーバーに見えるがそうでないNS値を拒否 |
+| 委任権限チェック | 常にON | STANDARD・ADVANCED。権限のないRoute 53 NSへの委任を拒否(公開ゾーン) |
+| ネームサーバー遮蔽チェック | OFF | STANDARD・ADVANCED。委任に隠れるレコード、レコードに隠れる委任を拒否 |
+| Alias対象チェック | OFF | ADVANCED専用。Aliasが指すレコードの削除を拒否 |
+| アクティブレコードチェック | OFF | ADVANCED専用。まだクエリを受けるレコードの削除を拒否 |
+| アクティブ委任チェック | OFF | ADVANCED専用。リゾルバーがまだ使う委任の削除を拒否 |
+| Public DNS fallback | OFF | ADVANCED専用。PHZにない名前を公開DNSで解決 |
+| Change History | 常にON | ADVANCED専用。誰が何をいつ変えたかを365日保管 |
+| Accelerated Recovery | OFF | STANDARD・ADVANCED。`us-east-1`障害時に60分以内でDNS変更を再開 |
 
 API・CLIでのガードレール識別子は`NS_FORMAT_CHECK`、`NS_DELEGATION_AUTHORITY_CHECK`、`NS_OCCLUSION_CHECK`(以上STANDARDに含む)、`ALIAS_TARGET_CHECK`、`ACTIVE_RECORD_CHECK`、`ACTIVE_DELEGATION_CHECK`(以上ADVANCED専用)です。
 

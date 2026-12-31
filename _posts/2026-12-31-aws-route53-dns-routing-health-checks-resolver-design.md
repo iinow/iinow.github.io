@@ -456,17 +456,17 @@ DNS Firewall은 VPC Resolver가 밖으로 내보내는 쿼리를 도메인 이�
 
 2026년 11월 20일 한 번에 들어온 DNS 거버넌스 기능은 "실수로 삭제했을 때 도메인이 죽는" 사고를 Route 53이 직접 막아 주는 방향입니다. 한 호스팅 존은 한 번에 **STANDARD** 또는 **ADVANCED** 티어 하나만 가집니다.
 
-| 기능 | 티어 | 기본값 | 설명 |
-|---|---|---|---|
-| NS 형식 검사 | 둘 다 | 항상 켜짐 | Route 53처럼 보이지만 아닌 NS 값 거부 |
-| 위임 권한 검사 | 둘 다 | 항상 켜짐 | 권한 없는 Route 53 NS로의 위임 거부(공개 존) |
-| 이름 가림 검사 | 둘 다 | 꺼짐 | 위임이 가리는 레코드, 레코드가 가리는 위임 거부 |
-| Alias 대상 검사 | ADVANCED | 꺼짐 | Alias가 가리키는 레코드 삭제 거부 |
-| 활성 레코드 검사 | ADVANCED | 꺼짐 | 아직 쿼리를 받는 레코드 삭제 거부 |
-| 활성 위임 검사 | ADVANCED | 꺼짐 | 리졸버가 아직 쓰는 위임 삭제 거부 |
-| Public DNS fallback | ADVANCED | 꺼짐 | PHZ에 없는 이름을 공개 DNS로 해석 |
-| Change History | ADVANCED | 항상 켜짐 | 누가 무엇을 언제 바꿨는지 365일 보관 |
-| Accelerated Recovery | 둘 다 | 꺼짐 | `us-east-1` 장애 시 60분 내 DNS 변경 재개 |
+| 기능 | 기본값 | 설명(티어) |
+|---|---|---|
+| NS 형식 검사 | 항상 켜짐 | STANDARD·ADVANCED. Route 53처럼 보이지만 아닌 NS 값 거부 |
+| 위임 권한 검사 | 항상 켜짐 | STANDARD·ADVANCED. 권한 없는 Route 53 NS로의 위임 거부(공개 존) |
+| 이름 가림 검사 | 꺼짐 | STANDARD·ADVANCED. 위임이 가리는 레코드, 레코드가 가리는 위임 거부 |
+| Alias 대상 검사 | 꺼짐 | ADVANCED 전용. Alias가 가리키는 레코드 삭제 거부 |
+| 활성 레코드 검사 | 꺼짐 | ADVANCED 전용. 아직 쿼리를 받는 레코드 삭제 거부 |
+| 활성 위임 검사 | 꺼짐 | ADVANCED 전용. 리졸버가 아직 쓰는 위임 삭제 거부 |
+| Public DNS fallback | 꺼짐 | ADVANCED 전용. PHZ에 없는 이름을 공개 DNS로 해석 |
+| Change History | 항상 켜짐 | ADVANCED 전용. 누가 무엇을 언제 바꿨는지 365일 보관 |
+| Accelerated Recovery | 꺼짐 | STANDARD·ADVANCED. `us-east-1` 장애 시 60분 내 DNS 변경 재개 |
 
 API·CLI에서 쓰는 가드레일 식별자는 `NS_FORMAT_CHECK`, `NS_DELEGATION_AUTHORITY_CHECK`, `NS_OCCLUSION_CHECK`(이상 STANDARD 포함), `ALIAS_TARGET_CHECK`, `ACTIVE_RECORD_CHECK`, `ACTIVE_DELEGATION_CHECK`(이상 ADVANCED 전용)입니다.
 
