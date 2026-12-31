@@ -36,16 +36,11 @@ ECS Fargate是“不管理服务器也能运行容器”的执行环境。不需
 
 ECS的计算就是“容器实际运行在哪里”。一共有三种选择。**Fargate**是AWS托管的无服务器计算，只需指定任务级vCPU和内存。**ECS Managed Instances**于2025年9月30日发布，把EC2实例放在客户账户里，而配置、打补丁、扩缩容由AWS负责。**自管EC2**是传统方式：自己选实例类型和数量，运维Auto Scaling组和capacity provider。
 
-| 项目 | Fargate | ECS Managed Instances | EC2（自管） |
+| 选项 | 运行位置与计费 | 补丁、功能与折扣 | 适用场景 |
 |---|---|---|---|
-| 抽象单位 | 任务（vCPU与GiB） | 任务需求 → EC2实例 | EC2实例 |
-| 计费 | vCPU、内存、额外存储，按秒（最低1分钟） | EC2价格＋按实例类型的管理费 | EC2价格 |
-| 实例选择 | 无 | AWS自动选成本最优的类型，可指定类型或属性 | 自己选择 |
-| 补丁 | AWS | AWS，默认14天周期（因连接排空实际寿命可能更长），可用EC2事件窗口指定维护时间 | 自己维护AMI与补丁流水线 |
-| GPU与网络优化 | 不支持 | 支持 | 支持 |
-| Spot | Fargate Spot（最高70%折扣） | EC2 Spot（最高90%折扣，`capacityOptionType`）＋管理费 | EC2 Spot |
-| 承诺折扣 | Compute Savings Plans（vCPU与内存） | EC2部分自动应用RI与Savings Plans，管理费另计 | RI与Savings Plans |
-| 适用场景 | 简单Web服务、流量波动、小团队 | GPU、特殊实例、持续高负载，既享受EC2折扣又减轻运维负担 | 精细控制，自己动手做成本优化 |
+| Fargate | AWS托管的无服务器。任务级vCPU、内存、额外存储，按秒（最低1分钟） | AWS负责补丁。不支持GPU与网络优化。Fargate Spot最高70%。Compute Savings Plans（vCPU与内存） | 流量波动、小团队 |
+| ECS Managed Instances | 自己账户里的EC2。EC2价格＋按实例类型的管理费 | AWS按14天周期打补丁，支持EC2事件窗口。支持GPU与特殊实例。EC2 Spot最高90%（管理费另计）。EC2部分自动应用RI与Savings Plans | GPU、持续高负载、利用EC2折扣 |
+| EC2（自管） | 自己账户里的EC2。EC2价格 | 自己维护AMI与补丁。支持GPU。EC2 Spot。RI与Savings Plans | 精细控制、自己动手优化 |
 
 Managed Instances是“托管，但EC2在你自己的账户里”。实例在自己的账户中可见，可以继续使用EC2的购买选项（On-Demand、RI、Compute Savings Plans、Spot、Capacity Reservations）。代价是**按实例收取管理费**。ECS定价页的俄勒冈（us-west-2）示例中，`c6a.2xlarge` $0.306/h 对应管理费 $0.037/h，`c6a.4xlarge` $0.612/h 对应 $0.073/h，约为**按需EC2价格的12%左右**。管理费与EC2购买选项无关，所以即使RI或Savings Plans降低了EC2费用，管理费也不会减少。
 
@@ -177,12 +172,12 @@ Fargate选型的依据不是“CPU使用率”，而是**峰值内存与延迟**
 
 ECS服务的部署控制器有`ECS`（默认）和`EXTERNAL`（CodeDeploy）。2025—2026年新增的原生策略都在`ECS`控制器下通过`deploymentConfiguration.strategy`选择。
 
-| 策略 | 流量切换 | 回滚 | 部署期资源 | 适用场景 |
-|---|---|---|---|---|
-| `ROLLING`（默认） | 启动新任务，逐个替换旧任务 | 重新启动失败任务或请求`ROLLBACK` | 最多`maximumPercent`（默认200%） | 大多数普通服务，简单 |
-| `BLUE_GREEN` | Blue与Green同时运行再切换，可用测试监听器验证 | 烘焙时间内立即切回Blue | 两倍（瞬时最高200%） | 零停机与即时回滚，切换前用测试流量验证 |
-| `CANARY` | 先放一小部分（默认5%）到Green，烘焙后切100% | 告警或钩子失败自动回滚 | 两倍 | 先让少数用户看到，降低风险 |
-| `LINEAR` | 按相同比例（默认10%）分多步切到100% | 各步烘焙期间失败即回滚 | 两倍 | 负载均匀的服务逐步切换 |
+| 策略 | 流量切换与回滚 | 适用场景 |
+|---|---|---|
+| `ROLLING`（默认） | 启动新任务，逐个替换旧任务。失败时重新启动或请求`ROLLBACK`。最多`maximumPercent`（默认200%） | 大多数普通服务，简单 |
+| `BLUE_GREEN` | Blue与Green同时运行，用测试监听器验证后切换。烘焙时间内可立即切回Blue。资源翻倍 | 零停机与即时回滚、切换前验证 |
+| `CANARY` | 先放一小部分（默认5%）到Green，烘焙后切100%。告警或钩子失败自动回滚。资源翻倍 | 先让少数用户看到 |
+| `LINEAR` | 按相同比例（默认10%）分多步切到100%。各步烘焙期间失败即回滚。资源翻倍 | 负载均匀的服务逐步切换 |
 
 原生Blue/Green于2025年7月17日推出，**无需CodeDeploy**，在ECS服务内部完成，不额外收费。支持ALB、NLB、ECS Service Connect、VPC Lattice。滚动更新的节奏由`minHealthyPercent`（默认100%）和`maximumPercent`（默认200%）控制。默认`minimumHealthyPercent=100`意味着“新任务健康之前不停旧任务”，因此零停机，但短暂用到200%容量。为了省钱改成`maximumPercent=100`、`minimumHealthyPercent=50`，部署期间就会出现容量只剩一半的窗口。
 
@@ -302,13 +297,13 @@ sequenceDiagram
 
 ### 4.2 两个计时器 — deregistration delay与stopTimeout
 
-| 参数（位置） | 默认 / 范围 | 说明 |
-|---|---|---|
-| `deregistration_delay.timeout_seconds`（ALB目标组） | **300秒** / 0–3600秒 | 没有处理中请求或活动连接时注销会立即完成，但状态显示仍会在超时前为`draining` |
-| `stopTimeout`（容器定义） | **30秒** / 2–120秒（Fargate） | 从`SIGTERM`到`SIGKILL`。Linux平台1.3.0+ |
-| `healthCheckGracePeriodSeconds`（ECS服务） | 0 | 忽略新任务健康检查失败的启动宽限期 |
-| 健康检查间隔、超时、阈值（ALB目标组） | 30秒、5秒、5次（healthy）、2次（unhealthy） | JVM首次响应超过5秒就会累积失败。数值来自目标组设置 |
-| `idle_timeout.timeout_seconds`（ALB） | 60秒 / 1–4000秒 | ALB关闭空闲keep-alive连接的时间 |
+| 项目 | 默认值、范围与含义 |
+|---|---|
+| 连接排空 | `deregistration_delay.timeout_seconds` · 默认**300秒**，0–3600秒。ALB目标组。没有处理中请求或活动连接时注销会立即完成，但状态显示仍会在超时前为`draining` |
+| 容器停止 | `stopTimeout` · 默认**30秒**，2–120秒（Fargate）。从`SIGTERM`到`SIGKILL`。Linux平台1.3.0+ |
+| 健康检查宽限 | `healthCheckGracePeriodSeconds` · 默认0。ECS服务。忽略新任务健康检查失败的启动宽限期 |
+| ALB健康检查 | 间隔30秒、超时5秒、5次（healthy）、2次（unhealthy）。JVM首次响应超过5秒就会累积失败。数值来自目标组设置 |
+| ALB空闲超时 | `idle_timeout.timeout_seconds` · 默认60秒，1–4000秒。ALB关闭空闲keep-alive连接的时间 |
 
 两个计时器按顺序生效。最坏情况下停一个任务需要**排空（deregistration delay）＋stopTimeout**；排空会等处理中的请求结束，所以排空完成时应用里几乎没有剩余请求。可以把`stopTimeout`看成“排空后剩下的收尾工作（处理SIGTERM、关闭连接池、刷日志）”的时间。
 

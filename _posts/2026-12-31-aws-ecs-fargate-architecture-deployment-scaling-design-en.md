@@ -36,16 +36,11 @@ This post follows AWS documentation as of December 2026 (`docs.aws.amazon.com/Am
 
 ECS compute is "where the container actually runs". There are three choices. **Fargate** is AWS-managed serverless compute: you pick only task-level vCPU and memory. **ECS Managed Instances**, announced September 30, 2025, puts EC2 instances in your own account while AWS handles provisioning, patching, and scaling. **Self-managed EC2** is the classic path: you choose instance types and counts, and run Auto Scaling groups and capacity providers yourself.
 
-| Aspect | Fargate | ECS Managed Instances | EC2 (self-managed) |
+| Option | Where it runs and how you pay | Patching, features, discounts | A good fit for |
 |---|---|---|---|
-| Unit of abstraction | Task (vCPU and GiB) | Task requirements → EC2 instances | EC2 instance |
-| Billing | vCPU, memory, extra storage, per second (1-min minimum) | EC2 price + per-instance-type management fee | EC2 price |
-| Instance choice | None | AWS picks cost-optimized types; you can specify types or attributes | You choose |
-| Patching | AWS | AWS, 14-day patch cycle by default (instance lifetime can be longer due to draining); EC2 event windows for maintenance | Your AMI and patch pipeline |
-| GPU and network-optimized | Not supported | Supported | Supported |
-| Spot | Fargate Spot (up to 70% off) | EC2 Spot (up to 90% off, `capacityOptionType`) plus the management fee | EC2 Spot |
-| Commit discounts | Compute Savings Plans (vCPU and memory) | RI and Savings Plans apply automatically to the EC2 part; fee is separate | RI and Savings Plans |
-| A good fit for | Simple web services, variable traffic, small teams | GPU, special instances, steady high load, keeping EC2 discounts while shedding ops work | Fine control and hands-on cost optimization |
+| Fargate | AWS-managed serverless. Task-level vCPU, memory, extra storage, per second (1-min minimum) | AWS patching. No GPU or network-optimized. Fargate Spot up to 70%. Compute Savings Plans (vCPU and memory) | Variable traffic, small teams |
+| ECS Managed Instances | EC2 in your account. EC2 price + per-instance-type management fee | AWS patching on a 14-day cycle, EC2 event windows. GPU and special instances. EC2 Spot up to 90% (fee still applies). RI and Savings Plans apply to the EC2 part automatically | GPU, steady high load, using EC2 discounts |
+| EC2 (self-managed) | EC2 in your account. EC2 price | You run the AMI and patch pipeline. GPU. EC2 Spot. RI and Savings Plans | Fine control, hands-on optimization |
 
 Managed Instances is "managed, but the EC2 is in your account". The instances are visible in your account and you keep your EC2 purchase options (On-Demand, RI, Compute Savings Plans, Spot, Capacity Reservations). In exchange there is a **per-instance management fee**. In the Oregon (us-west-2) example on the ECS pricing page, a `c6a.2xlarge` at $0.306/h carries a $0.037/h fee and a `c6a.4xlarge` at $0.612/h carries $0.073/h — roughly **12% of the On-Demand EC2 price**. The fee applies regardless of your EC2 purchase option, so RI and Savings Plans savings on EC2 do not shrink it.
 
@@ -177,12 +172,12 @@ Fargate sizing is not about "CPU utilization" but about **peak memory and latenc
 
 An ECS service has a deployment controller of `ECS` (default) or `EXTERNAL` (CodeDeploy). The built-in strategies added in 2025–2026 all run under the `ECS` controller and are chosen with `deploymentConfiguration.strategy`.
 
-| Strategy | Traffic shift | Rollback | Resources during deploy | Good for |
-|---|---|---|---|---|
-| `ROLLING` (default) | Start new tasks, replace old ones one at a time | Re-launch failed tasks or request `ROLLBACK` | Up to `maximumPercent` (default 200%) | Most services; simplicity |
-| `BLUE_GREEN` | Run Blue and Green together, then switch. Can validate with a test listener | Instant return to Blue within the bake time | Double (up to 200%) | Zero downtime, instant rollback, pre-shift test traffic |
-| `CANARY` | Send a small share (default 5%) to Green, then 100% after the bake | Automatic on alarm or hook failure | Double | Exposing a few users first to reduce risk |
-| `LINEAR` | Shift in equal steps (default 10%) up to 100% | Rollback on failure during any step bake | Double | Smooth, gradual shifts for evenly loaded services |
+| Strategy | Traffic shift and rollback | Good for |
+|---|---|---|
+| `ROLLING` (default) | Start new tasks, replace old ones one at a time. On failure, re-launch or request `ROLLBACK`. Up to `maximumPercent` (default 200%) | Most services; simplicity |
+| `BLUE_GREEN` | Run Blue and Green together, validate with a test listener, then switch. Instant rollback to Blue within the bake time. Double the resources | Zero downtime, instant rollback, pre-shift validation |
+| `CANARY` | Send a small share (default 5%) to Green, then 100% after the bake. Automatic rollback on alarm or hook failure. Double the resources | Exposing a few users first |
+| `LINEAR` | Shift in equal steps (default 10%) up to 100%. Rollback on failure during any step bake. Double the resources | Smooth, gradual shifts for evenly loaded services |
 
 Built-in Blue/Green launched July 17, 2025, runs **inside the ECS service without CodeDeploy** at no extra charge. It works for services behind an ALB, NLB, ECS Service Connect, or VPC Lattice. Rolling updates are paced by `minHealthyPercent` (default 100%) and `maximumPercent` (default 200%). The default `minimumHealthyPercent=100` means "do not stop old tasks until new tasks are healthy" — zero downtime, at the cost of briefly running at 200% capacity. Setting `maximumPercent=100` and `minimumHealthyPercent=50` to save cost leaves a window where capacity is cut in half.
 
@@ -230,9 +225,9 @@ Know the clocks. Each stage can last up to **24 hours**, pause hooks up to **20,
 
 With **Canary** and **Linear** built into ECS on October 30, 2025, traffic splitting that once needed CodeDeploy can be done in ECS alone. The settings go in `canaryConfiguration` and `linearConfiguration` of `deploymentConfiguration`.
 
-| Setting | Canary | Linear |
+| Item | Canary | Linear |
 |---|---|---|
-| Percentage | `canaryPercent` (0.1–100 in 0.1 steps, default **5.0**) | `stepPercent` (3.0–100 in 0.1 steps, default **10.0**) |
+| Share | `canaryPercent` (0.1–100 in 0.1 steps, default **5.0**) | `stepPercent` (3.0–100 in 0.1 steps, default **10.0**) |
 | Wait | `canaryBakeTimeInMinutes` (0–1440 min, default **10**) | `stepBakeTimeInMinutes` (0–1440 min, default **6**), not applied after 100% |
 | Shift pattern | Send the canary share, then all 100% at once | Repeat equal steps until 100% |
 | Hook calls | `PRODUCTION_TRAFFIC_SHIFT` and `PRE_PRODUCTION_TRAFFIC_SHIFT` fire at every shift step | Same |
@@ -302,13 +297,13 @@ The important part is that **draining happens before SIGTERM**. By the time the 
 
 ### 4.2 Two timers — deregistration delay and stopTimeout
 
-| Parameter (where) | Default / range | Note |
-|---|---|---|
-| `deregistration_delay.timeout_seconds` (ALB target group) | **300 s** / 0–3600 s | With no in-flight requests or active connections deregistration completes immediately, but the status still shows `draining` until the timeout |
-| `stopTimeout` (container definition) | **30 s** / 2–120 s (Fargate) | From `SIGTERM` to `SIGKILL`. Linux platform 1.3.0+ |
-| `healthCheckGracePeriodSeconds` (ECS service) | 0 | Startup grace during which health check failures are ignored for new tasks |
-| Health check interval, timeout, thresholds (ALB target group) | 30 s, 5 s, 5 healthy, 2 unhealthy | A JVM taking over 5 s to answer accumulates failures. Values come from the target group settings |
-| `idle_timeout.timeout_seconds` (ALB) | 60 s / 1–4000 s | When the ALB closes idle keep-alive connections |
+| Item | Default, range and meaning |
+|---|---|
+| Draining | `deregistration_delay.timeout_seconds` · default **300 s**, 0–3600 s. ALB target group. With no in-flight requests or active connections deregistration completes immediately, but the status still shows `draining` until the timeout |
+| Container stop | `stopTimeout` · default **30 s**, 2–120 s (Fargate). From `SIGTERM` to `SIGKILL`. Linux platform 1.3.0+ |
+| Health check grace | `healthCheckGracePeriodSeconds` · default 0. ECS service. Startup grace during which health check failures are ignored for new tasks |
+| ALB health check | Interval 30 s, timeout 5 s, 5 healthy, 2 unhealthy. A JVM taking over 5 s to answer accumulates failures. Values come from the target group settings |
+| ALB idle timeout | `idle_timeout.timeout_seconds` · default 60 s, 1–4000 s. When the ALB closes idle keep-alive connections |
 
 The timers apply in order. Worst case, stopping a task takes **draining (deregistration delay) + stopTimeout**, and draining already waits for in-flight requests, so almost nothing is left when SIGTERM arrives. Treat `stopTimeout` as the time for what remains after draining: handling SIGTERM, closing pools, flushing logs.
 

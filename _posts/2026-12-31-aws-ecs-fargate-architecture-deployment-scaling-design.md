@@ -35,16 +35,11 @@ ECS Fargate는 "서버 없이 컨테이너를 돌리는 실행 환경"입니다.
 
 ECS의 컴퓨트는 "컨테이너가 실제로 어디서 도는가"입니다. 선택지는 세 가지입니다. **Fargate**는 AWS가 관리하는 서버리스 컴퓨트로 태스크 단위 vCPU·메모리만 정합니다. **ECS Managed Instances**는 2025년 9월 30일 발표된 옵션으로, 고객 계정 안에 EC2 인스턴스를 두되 프로비저닝·패칭·스케일링을 AWS가 맡습니다. **EC2 직접 관리**는 인스턴스 유형과 수를 직접 고르고 오토스케일링 그룹과 capacity provider를 운영하는 전통적인 방식입니다.
 
-| 항목 | Fargate | ECS Managed Instances | EC2 (자체 관리) |
+| 옵션 | 실행 위치와 과금 | 패치·기능·할인 | 적합한 경우 |
 |---|---|---|---|
-| 추상화 단위 | 태스크(vCPU·GiB) | 태스크 요구량 → EC2 인스턴스 | EC2 인스턴스 |
-| 과금 | vCPU·메모리·추가 스토리지, 초 단위(최소 1분) | EC2 요금 + 인스턴스 유형별 관리 수수료 | EC2 요금 |
-| 인스턴스 선택 | 없음 | AWS가 비용 최적 유형을 자동 선택, 유형·속성 지정 가능 | 직접 선택 |
-| 패치 | AWS | AWS, 기본 14일 주기(드레이닝으로 실제 수명은 더 길 수 있음), EC2 event window로 유지보수 시각 지정 | 직접 AMI·패치 파이프라인 운영 |
-| GPU·네트워크 최적화 | 미지원 | 지원 | 지원 |
-| Spot | Fargate Spot(최대 70% 할인) | EC2 Spot(최대 90% 할인, `capacityOptionType`) + 관리 수수료 | EC2 Spot |
-| 약정 할인 | Compute Savings Plans(vCPU·메모리) | EC2 부분에 RI·Savings Plans 자동 적용, 관리 수수료는 별도 | RI·Savings Plans |
-| 적합한 경우 | 간단한 웹 서비스, 변동 트래픽, 소규모 팀 | GPU·특수 인스턴스·상시 고부하, EC2 할인을 살리면서 운영 부담을 줄일 때 | 세밀한 제어, 비용 최적화를 직접 할 때 |
+| Fargate | AWS 관리 서버리스. 태스크 단위 vCPU·메모리·추가 스토리지, 초 단위(최소 1분) | AWS 패치. GPU·네트워크 최적화 미지원. Fargate Spot 최대 70%. Compute Savings Plans(vCPU·메모리) | 변동 트래픽, 소규모 팀 |
+| ECS Managed Instances | 내 계정의 EC2. EC2 요금 + 인스턴스 유형별 관리 수수료 | AWS 패치 14일 주기, EC2 event window. GPU·특수 인스턴스 지원. EC2 Spot 최대 90%(수수료 별도). EC2 부분 RI·Savings Plans 자동 적용 | GPU·상시 고부하, EC2 할인 활용 |
+| EC2 (자체 관리) | 내 계정의 EC2. EC2 요금 | AMI·패치를 직접 운영. GPU 지원. EC2 Spot. RI·Savings Plans | 세밀한 제어, 직접 최적화 |
 
 Managed Instances는 "관리형이지만 내 계정에 있는 EC2"입니다. 인스턴스는 내 계정에 보이고, EC2 구매 옵션(On-Demand, RI, Compute Savings Plans, Spot, Capacity Reservations)을 그대로 씁니다. 대신 **인스턴스 단위 관리 수수료**가 붙습니다. ECS 요금 페이지의 오리건(us-west-2) 예시에서는 `c6a.2xlarge` $0.306/h에 관리 수수료 $0.037/h, `c6a.4xlarge` $0.612/h에 $0.073/h처럼 대략 **온디맨드 EC2 요금의 12% 안팎**이 더해집니다. 수수료는 EC2 구매 옵션과 무관하게 발생하므로, RI·Savings Plans로 EC2 비용을 아껴도 수수료만큼은 그대로 냅니다.
 
@@ -176,12 +171,12 @@ Fargate 사이징의 기준은 "CPU 사용률"이 아니라 **피크 때의 메�
 
 ECS 서비스의 배포 컨트롤러는 `ECS`(기본)와 `EXTERNAL`(CodeDeploy)이 있습니다. 2025~2026년에 추가된 내장 전략은 모두 `ECS` 컨트롤러에서 `deploymentConfiguration.strategy`로 고릅니다.
 
-| 전략 | 트래픽 전환 | 롤백 | 배포 중 자원 | 쓰기 좋은 경우 |
-|---|---|---|---|---|
-| `ROLLING` (기본) | 새 태스크를 띄우고 구 태스크를 하나씩 교체 | 실패한 태스크를 다시 띄우거나 `ROLLBACK` 요청 | 최대 `maximumPercent`(기본 200%)까지 | 대부분의 일반 서비스, 단순함 |
-| `BLUE_GREEN` | Blue·Green을 동시에 띄우고 전환. 테스트 리스너로 검증 가능 | bake time 안이면 Blue로 즉시 되돌림 | 두 배(순간 최대 200%) | 무중단과 즉시 롤백, 배포 전 테스트 트래픽 검증 |
-| `CANARY` | 일정 비율(기본 5%)만 Green으로 보내고 bake 뒤 100% | 알람·훅 실패 시 자동 롤백 | 두 배 | 소수 사용자에게 먼저 노출해 위험을 줄일 때 |
-| `LINEAR` | 같은 비율(기본 10%)씩 여러 단계로 나눠 100%까지 | 단계별 bake 중 실패 시 롤백 | 두 배 | 부하가 고른 서비스에서 천천히 전환 |
+| 전략 | 트래픽 전환과 롤백 | 쓰기 좋은 경우 |
+|---|---|---|
+| `ROLLING` (기본) | 새 태스크를 띄우고 구 태스크를 하나씩 교체. 실패하면 재시작 또는 `ROLLBACK`. 최대 `maximumPercent`(기본 200%)까지 | 대부분의 일반 서비스, 단순함 |
+| `BLUE_GREEN` | Blue·Green을 동시에 띄우고 테스트 리스너로 검증한 뒤 전환. bake time 안이면 Blue로 즉시 롤백. 자원은 두 배 | 무중단과 즉시 롤백, 배포 전 검증 |
+| `CANARY` | 일정 비율(기본 5%)만 Green으로 보내고 bake 뒤 100%. 알람·훅 실패 시 자동 롤백. 자원은 두 배 | 소수 사용자에게 먼저 노출 |
+| `LINEAR` | 같은 비율(기본 10%)씩 여러 단계로 100%까지. 단계별 bake 중 실패 시 롤백. 자원은 두 배 | 부하가 고른 서비스에서 천천히 전환 |
 
 내장 Blue/Green은 2025년 7월 17일 출시돼 **CodeDeploy 없이** ECS 서비스 안에서 동작하고 추가 요금이 없습니다. ALB·NLB·ECS Service Connect·VPC Lattice를 쓰는 서비스에서 동작하고, 롤링은 `minHealthyPercent`(기본 100%)와 `maximumPercent`(기본 200%)로 교체 속도를 제어합니다. 롤링 기본값 `minimumHealthyPercent=100`은 "새 태스크가 건강해질 때까지 구 태스크를 멈추지 않는다"는 뜻이라 무중단이지만, 그만큼 잠시 200% 용량을 씁니다. 비용을 아끼려고 `maximumPercent=100`, `minimumHealthyPercent=50`으로 두면 배포 중 용량이 절반으로 줄어드는 시간이 생깁니다.
 
@@ -301,13 +296,13 @@ sequenceDiagram
 
 ### 4.2 두 개의 타이머 — deregistration delay와 stopTimeout
 
-| 파라미터(위치) | 기본 / 범위 | 비고 |
-|---|---|---|
-| `deregistration_delay.timeout_seconds` (ALB 타깃 그룹) | **300초** / 0~3600초 | 진행 중 요청·활성 연결이 없으면 해지는 즉시 완료되지만 상태 표시는 타임아웃까지 `draining` |
-| `stopTimeout` (컨테이너 정의) | **30초** / 2~120초(Fargate) | `SIGTERM` 후 `SIGKILL`까지. Linux 플랫폼 1.3.0+ |
-| `healthCheckGracePeriodSeconds` (ECS 서비스) | 0 | 새 태스크의 헬스 체크 실패를 무시하는 시작 유예 시간 |
-| 헬스 체크 간격·타임아웃·임계값 (ALB 타깃 그룹) | 30초·5초·5회(healthy)·2회(unhealthy) | JVM 첫 응답이 5초를 넘으면 실패가 쌓임. 값은 타깃 그룹 설정 |
-| `idle_timeout.timeout_seconds` (ALB) | 60초 / 1~4000초 | ALB가 유휴 keep-alive 연결을 닫는 시간 |
+| 항목 | 기본값·범위와 의미 |
+|---|---|
+| 드레이닝 | `deregistration_delay.timeout_seconds` · 기본 **300초**, 0~3600초. ALB 타깃 그룹. 진행 중 요청·활성 연결이 없으면 해지는 즉시 완료되지만 상태 표시는 타임아웃까지 `draining` |
+| 컨테이너 종료 | `stopTimeout` · 기본 **30초**, 2~120초(Fargate). `SIGTERM` 후 `SIGKILL`까지. Linux 플랫폼 1.3.0+ |
+| 헬스 체크 유예 | `healthCheckGracePeriodSeconds` · 기본 0. ECS 서비스. 새 태스크의 헬스 체크 실패를 무시하는 시작 유예 시간 |
+| ALB 헬스 체크 | 간격 30초·타임아웃 5초·5회(healthy)·2회(unhealthy). JVM 첫 응답이 5초를 넘으면 실패가 쌓임. 값은 타깃 그룹 설정 |
+| ALB idle timeout | `idle_timeout.timeout_seconds` · 기본 60초, 1~4000초. ALB가 유휴 keep-alive 연결을 닫는 시간 |
 
 두 타이머는 순서대로 적용됩니다. 최악의 경우 태스크 종료에 걸리는 시간은 **드레이닝(deregistration delay) + stopTimeout**이고, 드레이닝은 "진행 중 요청이 끝날 때까지"라서 드레이닝이 끝나면 앱에 남은 요청은 사실상 없습니다. 그래서 `stopTimeout`은 "드레이닝 뒤에 남은 정리 작업(SIGTERM 처리, 커넥션 풀 닫기, 로그 flush)"에 쓸 시간으로 잡으면 됩니다.
 
