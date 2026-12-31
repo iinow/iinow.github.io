@@ -60,13 +60,23 @@ flowchart TB
 
 自分で作る前に、マネージドポリシーの中身を見るのが早道です。名前だけで選ぶと、このあと説明する罠に掛かります。
 
-| マネージドCache Policy | ID | TTL（秒） | キャッシュキー |
-|---|---|---|---|
-| CachingOptimized | `658327ea-f89d-4fab-a63d-7e88639e58f6` | 1秒 / 86,400秒 / 31,536,000秒 | クエリ・Cookieなし、正規化した`Accept-Encoding`のみ |
-| CachingOptimizedForUncompressedObjects | `b2884449-e4de-46a7-ac36-70bc7f1ddd6d` | 1秒 / 86,400秒 / 31,536,000秒 | 同じで圧縮キャッシュだけ無効 |
-| CachingDisabled | `4135ea2d-6df8-44a3-9df3-4b5a84be39ad` | 0 / 0 / 0 | なし。動的レスポンス用 |
-| UseOriginCacheControlHeaders | `83da9c7e-98b4-4e11-a168-04f0df8e2c65` | 0 / 0 / 31,536,000秒 | `Host`・`Origin`・`X-HTTP-Method*`**とすべてのCookie** |
-| UseOriginCacheControlHeaders-QueryStrings | `4cc15a8a-d715-48a4-82b8-cc0b614638fe` | 0 / 0 / 31,536,000秒 | 上に加えてすべてのクエリ文字列 |
+| マネージドCache Policy | TTL（秒） | キャッシュキー |
+|---|---|---|
+| CachingOptimized | 1 / 86,400 / 31,536,000 | クエリ・Cookieなし、正規化した`Accept-Encoding`のみ |
+| CachingOptimizedForUncompressedObjects | 1 / 86,400 / 31,536,000 | 同じで圧縮キャッシュだけ無効 |
+| CachingDisabled | 0 / 0 / 0 | なし。動的レスポンス用 |
+| UseOriginCacheControlHeaders | 0 / 0 / 31,536,000 | `Host`・`Origin`・`X-HTTP-Method*`**とすべてのCookie** |
+| UseOriginCacheControlHeaders-QueryStrings | 0 / 0 / 31,536,000 | 上に加えてすべてのクエリ文字列 |
+
+CLIやCloudFormationに書くポリシーIDは次のとおりです。
+
+```
+CachingOptimized                          658327ea-f89d-4fab-a63d-7e88639e58f6
+CachingOptimizedForUncompressedObjects    b2884449-e4de-46a7-ac36-70bc7f1ddd6d
+CachingDisabled                           4135ea2d-6df8-44a3-9df3-4b5a84be39ad
+UseOriginCacheControlHeaders              83da9c7e-98b4-4e11-a168-04f0df8e2c65
+UseOriginCacheControlHeaders-QueryStrings 4cc15a8a-d715-48a4-82b8-cc0b614638fe
+```
 
 `UseOriginCacheControlHeaders`は名前と違い、**すべてのCookieをキャッシュキーに入れます**。セッションCookieが付くHTMLにこのポリシーを使うと、利用者ごとに写しが一つできてヒット率は事実上ゼロになります。オリジンの`Cache-Control`に任せたいなら、最小TTL 0・既定TTL 0の**カスタムポリシー**を作り、必要な値だけをキーに入れるほうが安全です。
 
@@ -76,12 +86,12 @@ flowchart TB
 
 実務では一つのディストリビューションに複数のキャッシュビヘイビアを置き、パスで分けます。よくある四つです。
 
-| パスの例 | キャッシュポリシー | TTL（秒） | キャッシュキー | オリジンにだけ送る値 |
-|---|---|---|---|---|
-| `/assets/app.3f9a1c.js` | カスタム（ハッシュ資産） | 0 / 31,536,000 / 31,536,000 | なし | なし |
-| `/`、`/posts/*`のHTML | カスタム（HTML） | 0 / 60 / 300 | なし（または言語ヘッダー） | `Host`以外すべて |
-| `/api/v1/*` | CachingDisabled | 0 / 0 / 0 | なし | `Authorization`、`Origin` |
-| `/api/v1/products` | カスタム（API） | 0 / 30 / 120 | 指定したクエリのみ | `Authorization` |
+| パスの例 | キャッシュポリシーとTTL（秒） | キャッシュキーと転送 |
+|---|---|---|
+| `/assets/app.3f9a1c.js` | カスタム（ハッシュ）<br>0 / 31,536,000 / 31,536,000 | キーなし · 追加転送なし |
+| `/`、`/posts/*`のHTML | カスタム（HTML）<br>0 / 60 / 300 | キーなし（または言語ヘッダー） · `Host`以外すべて |
+| `/api/v1/*` | CachingDisabled<br>0 / 0 / 0 | キーなし · `Authorization`、`Origin` |
+| `/api/v1/products` | カスタム（API）<br>0 / 30 / 120 | 指定したクエリのみ · `Authorization` |
 
 ハッシュ付きアセットは最小TTLを上げる必要がありません。オリジンが`max-age=31536000, immutable`を返すので、最小0でも一年キャッシュされます。最小TTLを上げた瞬間に、オリジンの`no-store`が無視されます。
 
@@ -209,11 +219,11 @@ CloudFrontがキャッシュするエラーコードは404・414・500・501・5
 
 | 対象 | ヘッダー | 理由 |
 |---|---|---|
-| `app.3f9a1c.js`、`style.8b2d.css` | `public, max-age=31536000, immutable` | ファイル名のハッシュで版が変わるため無効化不要 |
-| HTML文書 | `public, max-age=0, s-maxage=60, stale-while-revalidate=600` | デプロイ後1分で新しい文書、負荷はエッジが吸収 |
-| 公開GET API | `public, max-age=0, s-maxage=30, stale-if-error=0` | 短いキャッシュ、エラーは隠さない |
-| ログイン後の応答 | `private, no-store` | 最小TTL 0のパスでのみ意味がある |
-| ダウンロードファイル | `public, max-age=86400` | 差し替えが稀 |
+| `app.3f9a1c.js`、`style.8b2d.css` | `public`, `max-age=31536000`, `immutable` | ファイル名のハッシュで版が変わるため無効化不要 |
+| HTML文書 | `public`, `max-age=0`, `s-maxage=60`, `stale-while-revalidate=600` | デプロイ後1分で新しい文書、負荷はエッジが吸収 |
+| 公開GET API | `public`, `max-age=0`, `s-maxage=30`, `stale-if-error=0` | 短いキャッシュ、エラーは隠さない |
+| ログイン後の応答 | `private`, `no-store` | 最小TTL 0のパスでのみ意味がある |
+| ダウンロードファイル | `public`, `max-age=86400` | 差し替えが稀 |
 
 ```nginx
 # nginx: ハッシュ資産とHTMLを分ける
@@ -262,13 +272,13 @@ public class CacheHeaderConfig implements WebMvcConfigurer {
 
 オリジンにCloudFrontからだけ到達できるようにする方法は、オリジンの種類で変わります。三つは代替関係ではなく、それぞれ別のオリジンを覆います。
 
-| 方法 | オリジン | 遮断の仕組み | 最低プラン |
-|---|---|---|---|
-| S3 OAC | S3バケット | SigV4署名とバケットポリシーの`AWS:SourceArn`条件 | Free |
-| Lambda function URL OAC | Lambda function URL | SigV4署名と関数ポリシーの二つの権限 | Free |
-| VPC Origins | プライベートサブネットのALB・NLB・EC2 | 専用ENI経由のみ。パブリックアドレスなし | Business |
-| Origin mTLS | カスタムオリジン | クライアント証明書の検証 | Business |
-| Viewer mTLS | ビューアからCloudFront | ビューア証明書の検証 | Premium |
+| 方法 | オリジンとプラン | 遮断の仕組み |
+|---|---|---|
+| S3 OAC | S3バケット · Free | SigV4署名とバケットポリシーの`AWS:SourceArn`条件 |
+| Lambda function URL OAC | Lambda function URL · Free | SigV4署名と関数ポリシーの二つの権限 |
+| VPC Origins | プライベートサブネットのALB・NLB・EC2 · Business | 専用ENI経由のみ。パブリックアドレスなし |
+| Origin mTLS | カスタムオリジン · Business | クライアント証明書の検証 |
+| Viewer mTLS | ビューアからCloudFront · Premium | ビューア証明書の検証 |
 
 従量課金ではVPC OriginsもOACも追加費用はありません。定額プランではVPC OriginsとOrigin mTLSがBusiness以上、Viewer mTLSがPremiumで開きます。
 

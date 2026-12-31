@@ -60,13 +60,23 @@ flowchart TB
 
 Before writing a policy, read what the managed ones contain. Choosing by name alone leads straight into the traps below.
 
-| Managed Cache Policy | ID | TTL (s) | Cache key |
-|---|---|---|---|
-| CachingOptimized | `658327ea-f89d-4fab-a63d-7e88639e58f6` | 1 s / 86,400 s / 31,536,000 s | No query, no cookies, normalized `Accept-Encoding` only |
-| CachingOptimizedForUncompressedObjects | `b2884449-e4de-46a7-ac36-70bc7f1ddd6d` | 1 s / 86,400 s / 31,536,000 s | Same, compression caching disabled |
-| CachingDisabled | `4135ea2d-6df8-44a3-9df3-4b5a84be39ad` | 0 / 0 / 0 | None; for dynamic responses |
-| UseOriginCacheControlHeaders | `83da9c7e-98b4-4e11-a168-04f0df8e2c65` | 0 / 0 / 31,536,000 s | `Host`, `Origin`, `X-HTTP-Method*` **and every cookie** |
-| UseOriginCacheControlHeaders-QueryStrings | `4cc15a8a-d715-48a4-82b8-cc0b614638fe` | 0 / 0 / 31,536,000 s | As above plus all query strings |
+| Managed Cache Policy | TTL (s) | Cache key |
+|---|---|---|
+| CachingOptimized | 1 / 86,400 / 31,536,000 | No query, no cookies, normalized `Accept-Encoding` only |
+| CachingOptimizedForUncompressedObjects | 1 / 86,400 / 31,536,000 | Same, compression caching off |
+| CachingDisabled | 0 / 0 / 0 | None; for dynamic responses |
+| UseOriginCacheControlHeaders | 0 / 0 / 31,536,000 | `Host`, `Origin`, `X-HTTP-Method*` **and every cookie** |
+| UseOriginCacheControlHeaders-QueryStrings | 0 / 0 / 31,536,000 | As above plus all query strings |
+
+The policy IDs you put in the CLI or CloudFormation:
+
+```
+CachingOptimized                          658327ea-f89d-4fab-a63d-7e88639e58f6
+CachingOptimizedForUncompressedObjects    b2884449-e4de-46a7-ac36-70bc7f1ddd6d
+CachingDisabled                           4135ea2d-6df8-44a3-9df3-4b5a84be39ad
+UseOriginCacheControlHeaders              83da9c7e-98b4-4e11-a168-04f0df8e2c65
+UseOriginCacheControlHeaders-QueryStrings 4cc15a8a-d715-48a4-82b8-cc0b614638fe
+```
 
 Despite its name, `UseOriginCacheControlHeaders` puts **all cookies in the cache key**. Put it on HTML that carries a session cookie and you get one cached copy per visitor, which is a hit rate near zero. If you want the origin's `Cache-Control` to rule, a custom policy with min 0 and default 0 that keys only on what you choose is safer.
 
@@ -76,12 +86,12 @@ Despite its name, `UseOriginCacheControlHeaders` puts **all cookies in the cache
 
 In practice you run several cache behaviors on one distribution, separated by path. Four common ones:
 
-| Path example | Cache policy | TTL (s) | Cache key | Origin-only values |
-|---|---|---|---|---|
-| `/assets/app.3f9a1c.js` | custom (hashed assets) | 0 / 31,536,000 / 31,536,000 | none | none |
-| `/`, `/posts/*` HTML | custom (HTML) | 0 / 60 / 300 | none (or a language header) | everything but `Host` |
-| `/api/v1/*` | CachingDisabled | 0 / 0 / 0 | none | `Authorization`, `Origin` |
-| `/api/v1/products` | custom (API) | 0 / 30 / 120 | selected queries only | `Authorization` |
+| Path example | Cache policy and TTL (s) | Cache key and forwarding |
+|---|---|---|
+| `/assets/app.3f9a1c.js` | custom (hashed)<br>0 / 31,536,000 / 31,536,000 | no key · nothing extra |
+| `/`, `/posts/*` HTML | custom (HTML)<br>0 / 60 / 300 | no key (or a language header) · all but `Host` |
+| `/api/v1/*` | CachingDisabled<br>0 / 0 / 0 | no key · `Authorization`, `Origin` |
+| `/api/v1/products` | custom (API)<br>0 / 30 / 120 | selected queries only · `Authorization` |
 
 Hashed assets do not need a raised minimum TTL. The origin sends `max-age=31536000, immutable`, so they cache for a year with min 0. Raising the minimum is exactly what makes an origin's `no-store` get ignored.
 
@@ -209,11 +219,11 @@ A Response Headers Policy can add a `Cache-Control` header, but that header goes
 
 | Object | Header | Why |
 |---|---|---|
-| `app.3f9a1c.js`, `style.8b2d.css` | `public, max-age=31536000, immutable` | The hashed name changes with the content, so no invalidation is needed |
-| HTML documents | `public, max-age=0, s-maxage=60, stale-while-revalidate=600` | New document within a minute, the edge absorbs the traffic |
-| Public GET API | `public, max-age=0, s-maxage=30, stale-if-error=0` | Short cache, errors stay visible |
-| Post-login responses | `private, no-store` | Meaningful only where min TTL is 0 |
-| Downloadable files | `public, max-age=86400` | Rarely replaced |
+| `app.3f9a1c.js`, `style.8b2d.css` | `public`, `max-age=31536000`, `immutable` | The hashed name tracks content, so no invalidation is needed |
+| HTML documents | `public`, `max-age=0`, `s-maxage=60`, `stale-while-revalidate=600` | A new document within a minute; the edge absorbs traffic |
+| Public GET API | `public`, `max-age=0`, `s-maxage=30`, `stale-if-error=0` | Short cache, errors stay visible |
+| Post-login responses | `private`, `no-store` | Only meaningful where min TTL is 0 |
+| Downloadable files | `public`, `max-age=86400` | Rarely replaced |
 
 ```nginx
 # nginx: hashed assets and HTML handled separately
@@ -262,13 +272,13 @@ public class CacheHeaderConfig implements WebMvcConfigurer {
 
 How you make an origin reachable only through CloudFront depends on the origin. These are not alternatives to each other; they cover different things.
 
-| Method | Origin | How it blocks | Minimum plan |
-|---|---|---|---|
-| S3 OAC | S3 bucket | SigV4 signing plus an `AWS:SourceArn` condition in the bucket policy | Free |
-| Lambda function URL OAC | Lambda function URL | SigV4 plus two permissions on the function policy | Free |
-| VPC Origins | ALB, NLB, or EC2 in a private subnet | Private ENI only; no public address | Business |
-| Origin mTLS | Custom origin | Client certificate verification | Business |
-| Viewer mTLS | Viewer to CloudFront | Viewer certificate verification | Premium |
+| Method | Origin and plan | How it blocks |
+|---|---|---|
+| S3 OAC | S3 bucket · Free | SigV4 plus an `AWS:SourceArn` condition |
+| Lambda function URL OAC | Lambda function URL · Free | SigV4 plus two function permissions |
+| VPC Origins | Private-subnet ALB, NLB, EC2 · Business | Private ENI only; no public address |
+| Origin mTLS | Custom origin · Business | Client certificate verification |
+| Viewer mTLS | Viewer to CloudFront · Premium | Viewer certificate verification |
 
 On pay-as-you-go, VPC Origins and OAC cost nothing extra. On a flat-rate plan, VPC Origins and origin mTLS open at Business, viewer mTLS at Premium.
 

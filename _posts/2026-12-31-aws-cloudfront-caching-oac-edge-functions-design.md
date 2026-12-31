@@ -59,13 +59,23 @@ flowchart TB
 
 직접 만들기 전에 관리형 정책이 무엇을 하는지 보는 게 빠릅니다. 이름만 보고 고르면 뒤에서 설명할 함정에 걸립니다.
 
-| 관리형 Cache Policy | ID | TTL(초) | 캐시 키 |
-|---|---|---|---|
-| CachingOptimized | `658327ea-f89d-4fab-a63d-7e88639e58f6` | 1초 / 86,400초 / 31,536,000초 | 쿼리·쿠키 없음, 정규화된 `Accept-Encoding`만 |
-| CachingOptimizedForUncompressedObjects | `b2884449-e4de-46a7-ac36-70bc7f1ddd6d` | 1초 / 86,400초 / 31,536,000초 | 위와 같고 압축 캐시만 끔 |
-| CachingDisabled | `4135ea2d-6df8-44a3-9df3-4b5a84be39ad` | 0 / 0 / 0 | 없음. 동적 응답용 |
-| UseOriginCacheControlHeaders | `83da9c7e-98b4-4e11-a168-04f0df8e2c65` | 0 / 0 / 31,536,000초 | `Host`·`Origin`·`X-HTTP-Method*` **와 모든 쿠키** |
-| UseOriginCacheControlHeaders-QueryStrings | `4cc15a8a-d715-48a4-82b8-cc0b614638fe` | 0 / 0 / 31,536,000초 | 위와 같고 모든 쿼리스트링 추가 |
+| 관리형 Cache Policy | TTL(초) | 캐시 키 |
+|---|---|---|
+| CachingOptimized | 1 / 86,400 / 31,536,000 | 쿼리·쿠키 없음, 정규화된 `Accept-Encoding`만 |
+| CachingOptimizedForUncompressedObjects | 1 / 86,400 / 31,536,000 | 위와 같고 압축 캐시만 끔 |
+| CachingDisabled | 0 / 0 / 0 | 없음. 동적 응답용 |
+| UseOriginCacheControlHeaders | 0 / 0 / 31,536,000 | `Host`·`Origin`·`X-HTTP-Method*` **와 모든 쿠키** |
+| UseOriginCacheControlHeaders-QueryStrings | 0 / 0 / 31,536,000 | 위와 같고 모든 쿼리스트링 추가 |
+
+CLI·CloudFormation에 넣는 정책 ID는 이렇습니다.
+
+```
+CachingOptimized                          658327ea-f89d-4fab-a63d-7e88639e58f6
+CachingOptimizedForUncompressedObjects    b2884449-e4de-46a7-ac36-70bc7f1ddd6d
+CachingDisabled                           4135ea2d-6df8-44a3-9df3-4b5a84be39ad
+UseOriginCacheControlHeaders              83da9c7e-98b4-4e11-a168-04f0df8e2c65
+UseOriginCacheControlHeaders-QueryStrings 4cc15a8a-d715-48a4-82b8-cc0b614638fe
+```
 
 `UseOriginCacheControlHeaders`는 이름과 달리 **쿠키 전체를 캐시 키에 넣습니다**. 세션 쿠키가 붙은 HTML에 이 정책을 쓰면 사용자마다 캐시 사본이 하나씩 생겨 히트율이 사실상 0이 됩니다. 오리진의 `Cache-Control`을 그대로 믿고 싶다면 최소 TTL 0, 기본 TTL 0인 **커스텀 정책**을 만들어 필요한 값만 키에 넣는 편이 안전합니다.
 
@@ -75,12 +85,12 @@ flowchart TB
 
 실무에서는 배포 하나에 캐시 동작(cache behavior)을 여러 개 두고 경로로 나눕니다. 아래는 흔한 네 갈래입니다.
 
-| 경로 예 | 캐시 정책 | TTL(초) | 캐시 키 | 오리진에만 보낼 것 |
-|---|---|---|---|---|
-| `/assets/app.3f9a1c.js` | 커스텀(해시 자산) | 0 / 31,536,000 / 31,536,000 | 없음 | 없음 |
-| `/`, `/posts/*` HTML | 커스텀(HTML) | 0 / 60 / 300 | 없음(또는 언어 헤더) | `Host` 제외 전체 |
-| `/api/v1/*` | CachingDisabled | 0 / 0 / 0 | 없음 | `Authorization`, `Origin` |
-| `/api/v1/products` | 커스텀(API) | 0 / 30 / 120 | 정해진 쿼리만 | `Authorization` |
+| 경로 예 | 캐시 정책 · TTL(초) | 캐시 키 · 오리진 전달 |
+|---|---|---|
+| `/assets/app.3f9a1c.js` | 커스텀(해시 자산)<br>0 / 31,536,000 / 31,536,000 | 키 없음 · 추가 전달 없음 |
+| `/`, `/posts/*` HTML | 커스텀(HTML)<br>0 / 60 / 300 | 키 없음(또는 언어 헤더) · `Host` 제외 전체 |
+| `/api/v1/*` | CachingDisabled<br>0 / 0 / 0 | 키 없음 · `Authorization`·`Origin` |
+| `/api/v1/products` | 커스텀(API)<br>0 / 30 / 120 | 정해진 쿼리만 · `Authorization` |
 
 해시가 붙은 자산은 최소 TTL을 0으로 두고도 오리진이 `max-age=31536000, immutable`을 보내므로 1년 캐시됩니다. 굳이 최소 TTL을 올려 잠글 필요가 없습니다. 최소 TTL을 올리는 순간 오리진이 보내는 `no-store`도 무시되기 때문입니다.
 
@@ -208,11 +218,11 @@ CloudFront가 캐시하는 오류 코드는 404·414·500·501·502·503·504이
 
 | 대상 | 헤더 | 이유 |
 |---|---|---|
-| `app.3f9a1c.js`, `style.8b2d.css` | `public, max-age=31536000, immutable` | 파일명 해시로 버전이 바뀌므로 무효화 불필요 |
-| HTML 문서 | `public, max-age=0, s-maxage=60, stale-while-revalidate=600` | 배포 후 1분 안에 새 문서, 트래픽은 엣지가 흡수 |
-| 공개 API(GET) | `public, max-age=0, s-maxage=30, stale-if-error=0` | 짧은 캐시, 오류는 숨기지 않음 |
-| 로그인 후 응답 | `private, no-store` | 최소 TTL 0인 경로에서만 의미가 있다 |
-| 다운로드 파일 | `public, max-age=86400` | 파일 변경 빈도가 낮음 |
+| `app.3f9a1c.js`, `style.8b2d.css` | `public`, `max-age=31536000`, `immutable` | 파일명 해시로 버전이 바뀌므로 무효화 불필요 |
+| HTML 문서 | `public`, `max-age=0`, `s-maxage=60`, `stale-while-revalidate=600` | 배포 후 1분 안에 새 문서, 트래픽은 엣지가 흡수 |
+| 공개 API(GET) | `public`, `max-age=0`, `s-maxage=30`, `stale-if-error=0` | 짧은 캐시, 오류는 숨기지 않음 |
+| 로그인 후 응답 | `private`, `no-store` | 최소 TTL 0인 경로에서만 의미가 있다 |
+| 다운로드 파일 | `public`, `max-age=86400` | 파일 변경 빈도가 낮음 |
 
 ```nginx
 # nginx: 해시 자산과 HTML을 분리
@@ -261,13 +271,13 @@ public class CacheHeaderConfig implements WebMvcConfigurer {
 
 오리진을 "CloudFront로만 닿게" 만드는 방법은 오리진 종류에 따라 다릅니다. 셋은 대체 관계가 아니라 서로 다른 오리진을 덮습니다.
 
-| 방법 | 오리진 | 막는 방식 | 최소 플랜 |
-|---|---|---|---|
-| S3 OAC | S3 버킷 | SigV4 서명 + 버킷 정책의 `AWS:SourceArn` 조건 | Free |
-| Lambda function URL OAC | Lambda function URL | SigV4 서명 + 함수 정책 두 권한 | Free |
-| VPC Origins | 프라이빗 서브넷의 ALB·NLB·EC2 | 사설 ENI로만 연결, 공인 주소 없음 | Business |
-| Origin mTLS | 커스텀 오리진 | 클라이언트 인증서 검증 | Business |
-| Viewer mTLS | 뷰어 → CloudFront | 뷰어 인증서 검증 | Premium |
+| 방법 | 오리진과 플랜 | 막는 방식 |
+|---|---|---|
+| S3 OAC | S3 버킷 · Free | SigV4 서명 + 버킷 정책의 `AWS:SourceArn` 조건 |
+| Lambda function URL OAC | Lambda function URL · Free | SigV4 서명 + 함수 정책 두 권한 |
+| VPC Origins | 프라이빗 서브넷의 ALB·NLB·EC2 · Business | 사설 ENI로만 연결, 공인 주소 없음 |
+| Origin mTLS | 커스텀 오리진 · Business | 클라이언트 인증서 검증 |
+| Viewer mTLS | 뷰어 → CloudFront · Premium | 뷰어 인증서 검증 |
 
 정액제를 쓰지 않는 종량제에서는 VPC Origins에 추가 비용이 없고, OAC도 무료입니다. 정액제에서는 VPC Origins와 Origin mTLS가 Business 이상, Viewer mTLS가 Premium에서 열립니다.
 

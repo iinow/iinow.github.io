@@ -60,13 +60,23 @@ flowchart TB
 
 自己写策略之前，先看清托管策略里是什么。只看名字挑选，就会掉进下面要讲的陷阱。
 
-| 托管Cache Policy | ID | TTL（秒） | 缓存键 |
-|---|---|---|---|
-| CachingOptimized | `658327ea-f89d-4fab-a63d-7e88639e58f6` | 1秒 / 86,400秒 / 31,536,000秒 | 无查询、无Cookie，只有规范化`Accept-Encoding` |
-| CachingOptimizedForUncompressedObjects | `b2884449-e4de-46a7-ac36-70bc7f1ddd6d` | 1秒 / 86,400秒 / 31,536,000秒 | 同上，只关闭压缩缓存 |
-| CachingDisabled | `4135ea2d-6df8-44a3-9df3-4b5a84be39ad` | 0 / 0 / 0 | 无。用于动态响应 |
-| UseOriginCacheControlHeaders | `83da9c7e-98b4-4e11-a168-04f0df8e2c65` | 0 / 0 / 31,536,000秒 | `Host`、`Origin`、`X-HTTP-Method*`**以及全部Cookie** |
-| UseOriginCacheControlHeaders-QueryStrings | `4cc15a8a-d715-48a4-82b8-cc0b614638fe` | 0 / 0 / 31,536,000秒 | 同上再加全部查询字符串 |
+| 托管Cache Policy | TTL（秒） | 缓存键 |
+|---|---|---|
+| CachingOptimized | 1 / 86,400 / 31,536,000 | 无查询、无Cookie，只有规范化`Accept-Encoding` |
+| CachingOptimizedForUncompressedObjects | 1 / 86,400 / 31,536,000 | 同上，只关闭压缩缓存 |
+| CachingDisabled | 0 / 0 / 0 | 无。用于动态响应 |
+| UseOriginCacheControlHeaders | 0 / 0 / 31,536,000 | `Host`、`Origin`、`X-HTTP-Method*`**以及全部Cookie** |
+| UseOriginCacheControlHeaders-QueryStrings | 0 / 0 / 31,536,000 | 同上再加全部查询字符串 |
+
+在CLI或CloudFormation里写的策略ID如下。
+
+```
+CachingOptimized                          658327ea-f89d-4fab-a63d-7e88639e58f6
+CachingOptimizedForUncompressedObjects    b2884449-e4de-46a7-ac36-70bc7f1ddd6d
+CachingDisabled                           4135ea2d-6df8-44a3-9df3-4b5a84be39ad
+UseOriginCacheControlHeaders              83da9c7e-98b4-4e11-a168-04f0df8e2c65
+UseOriginCacheControlHeaders-QueryStrings 4cc15a8a-d715-48a4-82b8-cc0b614638fe
+```
 
 `UseOriginCacheControlHeaders`与名字相反，**会把所有Cookie放进缓存键**。把它用在带会话Cookie的HTML上，每个访问者都会生成一份副本，命中率实际上等于零。如果想让源站的`Cache-Control`说了算，更安全的做法是自建最小TTL 0、默认TTL 0的策略，只把需要的值放进键。
 
@@ -76,12 +86,12 @@ flowchart TB
 
 实际工作中，一个分配上会按路径设置多个缓存行为。常见的是四类。
 
-| 路径示例 | 缓存策略 | TTL（秒） | 缓存键 | 只发给源站的值 |
-|---|---|---|---|---|
-| `/assets/app.3f9a1c.js` | 自建（哈希资源） | 0 / 31,536,000 / 31,536,000 | 无 | 无 |
-| `/`、`/posts/*`的HTML | 自建（HTML） | 0 / 60 / 300 | 无（或语言请求头） | 除`Host`外全部 |
-| `/api/v1/*` | CachingDisabled | 0 / 0 / 0 | 无 | `Authorization`、`Origin` |
-| `/api/v1/products` | 自建（API） | 0 / 30 / 120 | 仅指定查询 | `Authorization` |
+| 路径示例 | 缓存策略与TTL（秒） | 缓存键与转发 |
+|---|---|---|
+| `/assets/app.3f9a1c.js` | 自建（哈希）<br>0 / 31,536,000 / 31,536,000 | 无键 · 无额外转发 |
+| `/`、`/posts/*`的HTML | 自建（HTML）<br>0 / 60 / 300 | 无键（或语言请求头） · 除`Host`外全部 |
+| `/api/v1/*` | CachingDisabled<br>0 / 0 / 0 | 无键 · `Authorization`、`Origin` |
+| `/api/v1/products` | 自建（API）<br>0 / 30 / 120 | 仅指定查询 · `Authorization` |
 
 带哈希的资源不需要调高最小TTL。源站发送`max-age=31536000, immutable`，最小值为0也能缓存一年。调高最小TTL的那一刻，源站的`no-store`就被忽略了。
 
@@ -209,11 +219,11 @@ CloudFront无条件缓存404、414、500、501、502、503、504，只有源站�
 
 | 对象 | 请求头 | 理由 |
 |---|---|---|
-| `app.3f9a1c.js`、`style.8b2d.css` | `public, max-age=31536000, immutable` | 文件名带哈希，版本随内容变化，无需刷新 |
-| HTML文档 | `public, max-age=0, s-maxage=60, stale-while-revalidate=600` | 部署后一分钟内出新文档，流量由边缘吸收 |
-| 公开GET API | `public, max-age=0, s-maxage=30, stale-if-error=0` | 短缓存，错误不隐藏 |
-| 登录后响应 | `private, no-store` | 只在最小TTL为0的路径上有意义 |
-| 下载文件 | `public, max-age=86400` | 很少替换 |
+| `app.3f9a1c.js`、`style.8b2d.css` | `public`, `max-age=31536000`, `immutable` | 文件名带哈希，版本随内容变化，无需刷新 |
+| HTML文档 | `public`, `max-age=0`, `s-maxage=60`, `stale-while-revalidate=600` | 部署后一分钟内出新文档，流量由边缘吸收 |
+| 公开GET API | `public`, `max-age=0`, `s-maxage=30`, `stale-if-error=0` | 短缓存，错误不隐藏 |
+| 登录后响应 | `private`, `no-store` | 只在最小TTL为0的路径上有意义 |
+| 下载文件 | `public`, `max-age=86400` | 很少替换 |
 
 ```nginx
 # nginx：哈希资源与HTML分开
@@ -262,13 +272,13 @@ public class CacheHeaderConfig implements WebMvcConfigurer {
 
 让源站只能通过CloudFront访问，方法随源站类型而变。三者不是互相替代，而是覆盖不同的源站。
 
-| 方法 | 源站 | 拦截方式 | 最低套餐 |
-|---|---|---|---|
-| S3 OAC | S3存储桶 | SigV4签名加桶策略里的`AWS:SourceArn`条件 | Free |
-| Lambda function URL OAC | Lambda function URL | SigV4加函数策略上的两项权限 | Free |
-| VPC Origins | 私有子网的ALB、NLB、EC2 | 只通过托管ENI连接，没有公网地址 | Business |
-| Origin mTLS | 自定义源站 | 校验客户端证书 | Business |
-| Viewer mTLS | 查看器到CloudFront | 校验查看器证书 | Premium |
+| 方法 | 源站与套餐 | 拦截方式 |
+|---|---|---|
+| S3 OAC | S3存储桶 · Free | SigV4签名加桶策略里的`AWS:SourceArn`条件 |
+| Lambda function URL OAC | Lambda function URL · Free | SigV4加函数策略上的两项权限 |
+| VPC Origins | 私有子网的ALB、NLB、EC2 · Business | 只通过托管ENI连接，没有公网地址 |
+| Origin mTLS | 自定义源站 · Business | 校验客户端证书 |
+| Viewer mTLS | 查看器到CloudFront · Premium | 校验查看器证书 |
 
 按量计费下VPC Origins和OAC都不额外收费。定额套餐里，VPC Origins与Origin mTLS在Business起可用，Viewer mTLS属于Premium。
 
