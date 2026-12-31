@@ -425,12 +425,12 @@ flowchart TB
 
 REST API는 액세스 로그(CloudWatch Logs·Firehose), 실행 로그, X-Ray 추적을 지원하고 HTTP API는 액세스 로그(CloudWatch Logs)와 지표만 지원합니다. 실행 로그를 켜면 JWT Authorizer는 요청마다 **토큰 원문 없이 클레임 요약**을 남깁니다. 데이터 트레이스 로깅은 `Authorization` 헤더를 마스킹하지만 **커스텀 헤더는 가리지 않으므로**, 토큰을 `X-Token` 같은 헤더로 받는 API에서는 데이터 트레이스를 끄는 편이 안전합니다.
 
-| 지표 | REST API | HTTP API | 의미 |
-|---|---|---|---|
-| `Count` | 지원 | 지원 | 요청 수 |
-| `4XXError`·`5XXError` | 지원 | `4xx`·`5xx` | 게이트웨이·통합 오류 |
-| `Latency`·`IntegrationLatency` | 지원 | 지원 | 전체 지연과 백엔드 지연 |
-| `CacheHitCount`·`CacheMissCount` | 지원 | 없음 | 스테이지 캐시 적중 |
+| 지표 | 지원 | 의미 |
+|---|---|---|
+| `Count` | 둘 다 | 요청 수 |
+| `4XXError`·`5XXError` | 둘 다(HTTP API는 `4xx`·`5xx`) | 게이트웨이·통합 오류 |
+| `Latency`·`IntegrationLatency` | 둘 다 | 전체 지연과 백엔드 지연 |
+| `CacheHitCount`·`CacheMissCount` | REST API만 | 스테이지 캐시 적중 |
 
 상세 지표(`DetailedMetricsEnabled`)는 비용이 추가되므로 기본은 스테이지 단위 지표로 시작하고, 필요한 스테이지만 켜는 편이 좋습니다.
 
@@ -450,13 +450,15 @@ REST API는 액세스 로그(CloudWatch Logs·Firehose), 실행 로그, X-Ray �
 
 TLS는 기본 정책부터 확인해야 합니다. 새로 만든 REST API의 기본 보안 정책은 Regional·Edge가 여전히 **`TLS_1_0`**, Private API는 `TLS_1_2`이고, 커스텀 도메인은 `TLS_1_2`입니다. 2025년 11월 19일 추가된 강화 정책은 이름이 `SecurityPolicy_`로 시작합니다.
 
-| 정책 예 | 최소 TLS | 특징 |
-|---|---|---|
-| `SecurityPolicy_TLS13_1_3_2025_09` | TLS 1.3 | TLS 1.2·1.0 거부, TLS 1.3 전용 |
-| `SecurityPolicy_TLS13_1_3_FIPS_2025_09` | TLS 1.3 | FIPS 140 검증 모듈 |
-| `SecurityPolicy_TLS13_1_2_PFS_PQ_2025_09` | TLS 1.2 | 순방향 비밀성(PFS) + 양자 내성 하이브리드 키 교환 |
-| `SecurityPolicy_TLS13_1_2_FIPS_PFS_PQ_2025_09` | TLS 1.2 | FIPS + PFS + PQ |
-| `SecurityPolicy_TLS13_1_2_2021_06` | TLS 1.2 | 기존 강화 정책 |
+정책 이름은 모두 `SecurityPolicy_` 접두사가 붙으며(예: `SecurityPolicy_TLS13_1_3_2025_09`), 아래 표에서는 접두사를 생략합니다.
+
+| 정책 이름(`SecurityPolicy_` 생략) | 최소 TLS와 특징 |
+|---|---|
+| `TLS13_1_3_2025_09` | TLS 1.3 전용(TLS 1.2·1.0 거부) |
+| `TLS13_1_3_FIPS_2025_09` | TLS 1.3, FIPS 140 검증 모듈 |
+| `TLS13_1_2_PFS_PQ_2025_09` | TLS 1.2, 순방향 비밀성(PFS) + 양자 내성 하이브리드 키 교환 |
+| `TLS13_1_2_FIPS_PFS_PQ_2025_09` | TLS 1.2, FIPS + PFS + PQ |
+| `TLS13_1_2_2021_06` | TLS 1.2, 기존 강화 정책 |
 
 `SecurityPolicy_` 정책을 쓰려면 **엔드포인트 액세스 모드**를 함께 지정해야 하고, `STRICT`는 요청이 같은 엔드포인트 유형에서 왔는지(Regional·Private은 SNI 호스트 일치, Edge는 CloudFront 도메인 프론팅 보호) 검사합니다. 정책 변경은 약 15분 걸리고, `TLS_1_0`에서 `TLS_1_2`로는 직접 바꿀 수 없습니다. HTTP·WebSocket API는 `TLS_1_2`만 지원하고, API Gateway에서 나가는(egress) 연결은 TLS 1.2만 지원합니다.
 

@@ -426,12 +426,12 @@ flowchart TB
 
 REST API支持访问日志（CloudWatch Logs与Firehose）、执行日志和X-Ray追踪；HTTP API只支持访问日志（CloudWatch Logs）和指标。开启执行日志后，JWT Authorizer会为每个请求记录**不含原始令牌的声明摘要**。数据跟踪日志会遮蔽`Authorization`请求头，但**不会遮蔽自定义请求头**，所以如果API从`X-Token`之类的请求头读取令牌，最好关闭数据跟踪。
 
-| 指标 | REST API | HTTP API | 含义 |
-|---|---|---|---|
-| `Count` | 支持 | 支持 | 请求数 |
-| `4XXError`、`5XXError` | 支持 | `4xx`、`5xx` | 网关与集成错误 |
-| `Latency`、`IntegrationLatency` | 支持 | 支持 | 端到端延迟与后端延迟 |
-| `CacheHitCount`、`CacheMissCount` | 支持 | 无 | 阶段缓存命中 |
+| 指标 | 支持 | 含义 |
+|---|---|---|
+| `Count` | 两者 | 请求数 |
+| `4XXError`、`5XXError` | 两者（HTTP API为`4xx`、`5xx`） | 网关与集成错误 |
+| `Latency`、`IntegrationLatency` | 两者 | 端到端延迟与后端延迟 |
+| `CacheHitCount`、`CacheMissCount` | 仅REST API | 阶段缓存命中 |
 
 详细指标（`DetailedMetricsEnabled`）会产生额外费用，建议先用阶段级指标，只对需要的阶段开启。
 
@@ -451,13 +451,15 @@ REST API支持访问日志（CloudWatch Logs与Firehose）、执行日志和X-Ra
 
 TLS要先看默认策略。新建REST API的默认安全策略，Regional与Edge仍是**`TLS_1_0`**，Private API为`TLS_1_2`，自定义域名为`TLS_1_2`。2025年11月19日新增的增强策略名称以`SecurityPolicy_`开头。
 
-| 策略示例 | 最低TLS | 特点 |
-|---|---|---|
-| `SecurityPolicy_TLS13_1_3_2025_09` | TLS 1.3 | 拒绝TLS 1.2与1.0，仅TLS 1.3 |
-| `SecurityPolicy_TLS13_1_3_FIPS_2025_09` | TLS 1.3 | FIPS 140验证模块 |
-| `SecurityPolicy_TLS13_1_2_PFS_PQ_2025_09` | TLS 1.2 | 完全前向保密（PFS）加抗量子混合密钥交换 |
-| `SecurityPolicy_TLS13_1_2_FIPS_PFS_PQ_2025_09` | TLS 1.2 | FIPS、PFS与PQ |
-| `SecurityPolicy_TLS13_1_2_2021_06` | TLS 1.2 | 较早的增强策略 |
+所有策略名称都以`SecurityPolicy_`为前缀（例如`SecurityPolicy_TLS13_1_3_2025_09`），下表省略该前缀。
+
+| 策略名称（省略`SecurityPolicy_`） | 最低TLS与特点 |
+|---|---|
+| `TLS13_1_3_2025_09` | 仅TLS 1.3（拒绝TLS 1.2与1.0） |
+| `TLS13_1_3_FIPS_2025_09` | TLS 1.3，FIPS 140验证模块 |
+| `TLS13_1_2_PFS_PQ_2025_09` | TLS 1.2，完全前向保密（PFS）加抗量子混合密钥交换 |
+| `TLS13_1_2_FIPS_PFS_PQ_2025_09` | TLS 1.2，FIPS、PFS与PQ |
+| `TLS13_1_2_2021_06` | TLS 1.2，较早的增强策略 |
 
 使用`SecurityPolicy_`策略时必须同时指定**终端节点访问模式**。`STRICT`会检查请求是否来自同一终端节点类型（Regional与Private校验SNI主机匹配，Edge遵循CloudFront的域名前置防护）。策略变更约需15分钟，且不能从`TLS_1_0`直接改为`TLS_1_2`。HTTP与WebSocket API只支持`TLS_1_2`，API Gateway的出站连接也只支持TLS 1.2。
 

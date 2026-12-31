@@ -1,7 +1,7 @@
 ---
 layout: post
 title: "AWS API Gateway in Practice: HTTP vs REST, JWT & Lambda Authorizers, VPC Link v2, Throttling, and Streaming"
-summary: "AWS API Gateway in practice (2026): HTTP vs REST pricing, JWT and Lambda authorizers, the cache 403 trap, VPC Link v2, throttling, 29-second timeouts, streaming."
+summary: "AWS API Gateway in practice (2026): HTTP vs REST pricing, JWT and Lambda authorizers, cache 403 trap, VPC Link v2, throttling, 29 s timeouts, streaming."
 image: /img/og/aws-api-gateway-http-rest-authorizer-throttling-design-en.png
 image_alt: "AWS API Gateway in Practice: HTTP vs REST, JWT & Lambda Authorizers, VPC Link v2, Throttling, and Streaming"
 category: Dev
@@ -426,12 +426,12 @@ flowchart TB
 
 REST APIs support access logs (CloudWatch Logs and Firehose), execution logs, and X-Ray tracing, while HTTP APIs support access logs (CloudWatch Logs) and metrics only. With execution logging on, a JWT authorizer logs a **claims summary without the raw token**. Data trace logging masks the `Authorization` header but **not custom headers**, so if your API reads the token from a header such as `X-Token`, leave data trace logging off.
 
-| Metric | REST API | HTTP API | Meaning |
-|---|---|---|---|
-| `Count` | Yes | Yes | Number of requests |
-| `4XXError`, `5XXError` | Yes | `4xx`, `5xx` | Gateway and integration errors |
-| `Latency`, `IntegrationLatency` | Yes | Yes | End-to-end and backend latency |
-| `CacheHitCount`, `CacheMissCount` | Yes | No | Stage cache hits and misses |
+| Metric | Support | Meaning |
+|---|---|---|
+| `Count` | Both | Number of requests |
+| `4XXError`, `5XXError` | Both (`4xx`, `5xx` on HTTP API) | Gateway and integration errors |
+| `Latency`, `IntegrationLatency` | Both | End-to-end and backend latency |
+| `CacheHitCount`, `CacheMissCount` | REST API only | Stage cache hits and misses |
 
 Detailed metrics (`DetailedMetricsEnabled`) cost extra, so start with stage-level metrics and enable detail only on the stages that need it.
 
@@ -451,13 +451,15 @@ Since June 3, 2025, REST API custom domains support **routing rules**: a combina
 
 Start with the default TLS policy. A newly created REST API still defaults to **`TLS_1_0`** for Regional and Edge and `TLS_1_2` for Private APIs; custom domains default to `TLS_1_2`. The enhanced policies added on November 19, 2025 all start with `SecurityPolicy_`.
 
-| Policy example | Minimum TLS | Feature |
-|---|---|---|
-| `SecurityPolicy_TLS13_1_3_2025_09` | TLS 1.3 | Rejects TLS 1.2 and 1.0; TLS 1.3 only |
-| `SecurityPolicy_TLS13_1_3_FIPS_2025_09` | TLS 1.3 | FIPS 140 validated module |
-| `SecurityPolicy_TLS13_1_2_PFS_PQ_2025_09` | TLS 1.2 | Perfect forward secrecy plus hybrid post-quantum key exchange |
-| `SecurityPolicy_TLS13_1_2_FIPS_PFS_PQ_2025_09` | TLS 1.2 | FIPS, PFS, and PQ |
-| `SecurityPolicy_TLS13_1_2_2021_06` | TLS 1.2 | Earlier enhanced policy |
+Every policy name carries the `SecurityPolicy_` prefix (for example `SecurityPolicy_TLS13_1_3_2025_09`); the table drops the prefix.
+
+| Policy name (without `SecurityPolicy_`) | Minimum TLS and feature |
+|---|---|
+| `TLS13_1_3_2025_09` | TLS 1.3 only (rejects TLS 1.2 and 1.0) |
+| `TLS13_1_3_FIPS_2025_09` | TLS 1.3, FIPS 140 validated module |
+| `TLS13_1_2_PFS_PQ_2025_09` | TLS 1.2, perfect forward secrecy plus hybrid post-quantum key exchange |
+| `TLS13_1_2_FIPS_PFS_PQ_2025_09` | TLS 1.2, FIPS, PFS, and PQ |
+| `TLS13_1_2_2021_06` | TLS 1.2, earlier enhanced policy |
 
 To use a `SecurityPolicy_` policy you must also set the **endpoint access mode**. `STRICT` checks that the request came from the same endpoint type (SNI host match for Regional and Private, CloudFront domain fronting protection for Edge). A policy change takes about 15 minutes, and you cannot move directly from `TLS_1_0` to `TLS_1_2`. HTTP and WebSocket APIs support only `TLS_1_2`, and API Gateway egress supports only TLS 1.2.
 

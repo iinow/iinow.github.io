@@ -426,12 +426,12 @@ flowchart TB
 
 REST APIはアクセスログ（CloudWatch Logs・Firehose）、実行ログ、X-Rayトレースに対応し、HTTP APIはアクセスログ（CloudWatch Logs）とメトリクスだけに対応します。実行ログを有効にすると、JWT Authorizerはリクエストごとに**トークン原文なしのクレーム要約**を残します。データトレースログは`Authorization`ヘッダーをマスクしますが**カスタムヘッダーは隠さない**ので、トークンを`X-Token`のようなヘッダーで受けるAPIではデータトレースを切るほうが安全です。
 
-| メトリクス | REST API | HTTP API | 意味 |
-|---|---|---|---|
-| `Count` | 対応 | 対応 | リクエスト数 |
-| `4XXError`・`5XXError` | 対応 | `4xx`・`5xx` | ゲートウェイ・統合のエラー |
-| `Latency`・`IntegrationLatency` | 対応 | 対応 | 全体遅延とバックエンド遅延 |
-| `CacheHitCount`・`CacheMissCount` | 対応 | なし | ステージキャッシュのヒット |
+| メトリクス | 対応 | 意味 |
+|---|---|---|
+| `Count` | 両方 | リクエスト数 |
+| `4XXError`・`5XXError` | 両方（HTTP APIは`4xx`・`5xx`） | ゲートウェイ・統合のエラー |
+| `Latency`・`IntegrationLatency` | 両方 | 全体遅延とバックエンド遅延 |
+| `CacheHitCount`・`CacheMissCount` | REST APIのみ | ステージキャッシュのヒット |
 
 詳細メトリクス（`DetailedMetricsEnabled`）は追加料金がかかるので、まずはステージ単位のメトリクスで始め、必要なステージだけ有効にするのがよいでしょう。
 
@@ -451,13 +451,15 @@ REST APIはアクセスログ（CloudWatch Logs・Firehose）、実行ログ、X
 
 TLSは既定ポリシーから確認します。新しく作ったREST APIの既定セキュリティポリシーはRegional・Edgeが今も**`TLS_1_0`**、Private APIが`TLS_1_2`、カスタムドメインが`TLS_1_2`です。2025年11月19日に追加された強化ポリシーは名前が`SecurityPolicy_`で始まります。
 
-| ポリシー例 | 最低TLS | 特徴 |
-|---|---|---|
-| `SecurityPolicy_TLS13_1_3_2025_09` | TLS 1.3 | TLS 1.2・1.0を拒否、TLS 1.3専用 |
-| `SecurityPolicy_TLS13_1_3_FIPS_2025_09` | TLS 1.3 | FIPS 140検証モジュール |
-| `SecurityPolicy_TLS13_1_2_PFS_PQ_2025_09` | TLS 1.2 | 完全前方秘匿（PFS）＋量子耐性ハイブリッド鍵交換 |
-| `SecurityPolicy_TLS13_1_2_FIPS_PFS_PQ_2025_09` | TLS 1.2 | FIPS＋PFS＋PQ |
-| `SecurityPolicy_TLS13_1_2_2021_06` | TLS 1.2 | 従来の強化ポリシー |
+ポリシー名はすべて`SecurityPolicy_`接頭辞が付きます（例：`SecurityPolicy_TLS13_1_3_2025_09`）。下の表では接頭辞を省きます。
+
+| ポリシー名（`SecurityPolicy_`省略） | 最低TLSと特徴 |
+|---|---|
+| `TLS13_1_3_2025_09` | TLS 1.3専用（TLS 1.2・1.0を拒否） |
+| `TLS13_1_3_FIPS_2025_09` | TLS 1.3、FIPS 140検証モジュール |
+| `TLS13_1_2_PFS_PQ_2025_09` | TLS 1.2、完全前方秘匿（PFS）＋量子耐性ハイブリッド鍵交換 |
+| `TLS13_1_2_FIPS_PFS_PQ_2025_09` | TLS 1.2、FIPS＋PFS＋PQ |
+| `TLS13_1_2_2021_06` | TLS 1.2、従来の強化ポリシー |
 
 `SecurityPolicy_`ポリシーを使うには**エンドポイントアクセスモード**も指定する必要があり、`STRICT`はリクエストが同じエンドポイント種別から来たか（Regional・PrivateはSNIホスト一致、EdgeはCloudFrontのドメインフロンティング保護）を検査します。ポリシー変更は約15分かかり、`TLS_1_0`から`TLS_1_2`へは直接変更できません。HTTP・WebSocket APIは`TLS_1_2`のみ対応し、API Gatewayからの外向き（egress）接続もTLS 1.2のみです。
 
