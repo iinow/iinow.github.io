@@ -13,6 +13,9 @@ markdown: kramdown
 plugins:
   - jekyll-feed
   - jekyll-sitemap
+# 피드에 최근 글을 더 담는다(기본 10개 문서 = 하루 4편이면 2~3일 분량).
+feed:
+  posts_limit: 20
 # 댓글(giscus). GitHub Discussions 와 giscus 앱을 켜고 아래 값에 repo-id·category-id 를 넣으면 켜진다.
 giscus:
   enabled: true
