@@ -580,7 +580,7 @@ A plan attaches to one distribution and covers CDN, WAF, DDoS, DNS, log ingestio
 | WAF rules | `5` | `25` | `50` | `75` |
 | Cache behaviors | `5` | `10` | `50` | `100` |
 | Custom cache policies | No | No | Yes | Yes |
-| KeyValueStore and network calls | No | Yes | Yes | Yes |
+| KVS and network calls | No | Yes | Yes | Yes |
 | Access logs | No | Yes | Yes | Yes |
 | Tag invalidation | No | Yes | Yes | Yes |
 | VPC Origins and origin mTLS | No | No | Yes | Yes |
