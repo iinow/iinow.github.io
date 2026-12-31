@@ -36,11 +36,11 @@ This post follows AWS documentation as of December 2026 (`docs.aws.amazon.com/Am
 
 ECS compute is "where the container actually runs". There are three choices. **Fargate** is AWS-managed serverless compute: you pick only task-level vCPU and memory. **ECS Managed Instances**, announced September 30, 2025, puts EC2 instances in your own account while AWS handles provisioning, patching, and scaling. **Self-managed EC2** is the classic path: you choose instance types and counts, and run Auto Scaling groups and capacity providers yourself.
 
-| Option | Where it runs and how you pay | Patching, features, discounts | A good fit for |
-|---|---|---|---|
-| Fargate | AWS-managed serverless. Task-level vCPU, memory, extra storage, per second (1-min minimum) | AWS patching. No GPU or network-optimized. Fargate Spot up to 70%. Compute Savings Plans (vCPU and memory) | Variable traffic, small teams |
-| ECS Managed Instances | EC2 in your account. EC2 price + per-instance-type management fee | AWS patching on a 14-day cycle, EC2 event windows. GPU and special instances. EC2 Spot up to 90% (fee still applies). RI and Savings Plans apply to the EC2 part automatically | GPU, steady high load, using EC2 discounts |
-| EC2 (self-managed) | EC2 in your account. EC2 price | You run the AMI and patch pipeline. GPU. EC2 Spot. RI and Savings Plans | Fine control, hands-on optimization |
+| Option | Where it runs and how you pay | Patching, features, discounts and fit |
+|---|---|---|
+| Fargate | AWS-managed serverless. Task-level vCPU, memory, extra storage, per second (1-min minimum) | AWS patching. No GPU or network-optimized. Fargate Spot up to 70%. Compute Savings Plans (vCPU and memory). Fits variable traffic and small teams |
+| ECS Managed Instances | EC2 in your account. EC2 price + per-instance-type management fee | AWS patching on a 14-day cycle, EC2 event windows. GPU and special instances. EC2 Spot up to 90% (fee still applies). RI and Savings Plans apply to the EC2 part automatically. Fits GPU and steady high load |
+| EC2 (self-managed) | EC2 in your account. EC2 price | You run the AMI and patch pipeline. GPU. EC2 Spot. RI and Savings Plans. Fits fine control and hands-on optimization |
 
 Managed Instances is "managed, but the EC2 is in your account". The instances are visible in your account and you keep your EC2 purchase options (On-Demand, RI, Compute Savings Plans, Spot, Capacity Reservations). In exchange there is a **per-instance management fee**. In the Oregon (us-west-2) example on the ECS pricing page, a `c6a.2xlarge` at $0.306/h carries a $0.037/h fee and a `c6a.4xlarge` at $0.612/h carries $0.073/h — roughly **12% of the On-Demand EC2 price**. The fee applies regardless of your EC2 purchase option, so RI and Savings Plans savings on EC2 do not shrink it.
 
@@ -172,12 +172,12 @@ Fargate sizing is not about "CPU utilization" but about **peak memory and latenc
 
 An ECS service has a deployment controller of `ECS` (default) or `EXTERNAL` (CodeDeploy). The built-in strategies added in 2025–2026 all run under the `ECS` controller and are chosen with `deploymentConfiguration.strategy`.
 
-| Strategy | Traffic shift and rollback | Good for |
-|---|---|---|
-| `ROLLING` (default) | Start new tasks, replace old ones one at a time. On failure, re-launch or request `ROLLBACK`. Up to `maximumPercent` (default 200%) | Most services; simplicity |
-| `BLUE_GREEN` | Run Blue and Green together, validate with a test listener, then switch. Instant rollback to Blue within the bake time. Double the resources | Zero downtime, instant rollback, pre-shift validation |
-| `CANARY` | Send a small share (default 5%) to Green, then 100% after the bake. Automatic rollback on alarm or hook failure. Double the resources | Exposing a few users first |
-| `LINEAR` | Shift in equal steps (default 10%) up to 100%. Rollback on failure during any step bake. Double the resources | Smooth, gradual shifts for evenly loaded services |
+| Strategy | Traffic shift, rollback and fit |
+|---|---|
+| `ROLLING` (default) | Start new tasks, replace old ones one at a time. On failure, re-launch or request `ROLLBACK`. Up to `maximumPercent` (default 200%). Fits most services |
+| `BLUE_GREEN` | Run Blue and Green together, validate with a test listener, then switch. Instant rollback to Blue within the bake time. Double the resources. Fits zero downtime, instant rollback and pre-shift validation |
+| `CANARY` | Send a small share (default 5%) to Green, then 100% after the bake. Automatic rollback on alarm or hook failure. Double the resources. Fits exposing a few users first |
+| `LINEAR` | Shift in equal steps (default 10%) up to 100%. Rollback on failure during any step bake. Double the resources. Fits smooth, gradual shifts for evenly loaded services |
 
 Built-in Blue/Green launched July 17, 2025, runs **inside the ECS service without CodeDeploy** at no extra charge. It works for services behind an ALB, NLB, ECS Service Connect, or VPC Lattice. Rolling updates are paced by `minHealthyPercent` (default 100%) and `maximumPercent` (default 200%). The default `minimumHealthyPercent=100` means "do not stop old tasks until new tasks are healthy" — zero downtime, at the cost of briefly running at 200% capacity. Setting `maximumPercent=100` and `minimumHealthyPercent=50` to save cost leaves a window where capacity is cut in half.
 
@@ -205,19 +205,19 @@ flowchart TB
 
 Every phase accepts **lifecycle hooks**. There are two kinds. A **Lambda hook** invokes a Lambda for smoke tests, metric queries, or approval calls, and fails the deployment (triggering rollback) if it fails. A **pause hook** halts the deployment until a person calls `ContinueServiceDeployment`.
 
-| Lifecycle stage | Meaning | Hook |
-|---|---|---|
-| `RECONCILE_SERVICE` | Reconcile before a new deployment when more than one revision is active | Yes |
-| `PRE_SCALE_UP` | Before Green starts; Blue serves 100% | Yes |
-| `SCALE_UP` | Green tasks are launched | No |
-| `POST_SCALE_UP` | Green started; traffic still on Blue | Yes |
-| `TEST_TRAFFIC_SHIFT` | Shift test traffic to Green | Lambda only |
-| `POST_TEST_TRAFFIC_SHIFT` | Test traffic shift complete | Yes |
-| `PRE_PRODUCTION_TRAFFIC_SHIFT` | Before each production traffic shift (every step for Canary and Linear) | Yes |
-| `PRODUCTION_TRAFFIC_SHIFT` | Production traffic shift | Lambda only |
-| `POST_PRODUCTION_TRAFFIC_SHIFT` | Production shift complete | Yes |
-| `BAKE_TIME` | Blue and Green run together | No |
-| `CLEAN_UP` | Blue cleaned up | No |
+| Lifecycle stage | Meaning and hook |
+|---|---|
+| `RECONCILE_SERVICE` | Reconcile before a new deployment when more than one revision is active (hook allowed) |
+| `PRE_SCALE_UP` | Before Green starts; Blue serves 100% (hook allowed) |
+| `SCALE_UP` | Green tasks are launched (no hook) |
+| `POST_SCALE_UP` | Green started; traffic still on Blue (hook allowed) |
+| `TEST_TRAFFIC_SHIFT` | Shift test traffic to Green (Lambda only) |
+| `POST_TEST_TRAFFIC_SHIFT` | Test traffic shift complete (hook allowed) |
+| `PRE_PRODUCTION_TRAFFIC_SHIFT` | Before each production traffic shift, every step for Canary and Linear (hook allowed) |
+| `PRODUCTION_TRAFFIC_SHIFT` | Production traffic shift (Lambda only) |
+| `POST_PRODUCTION_TRAFFIC_SHIFT` | Production shift complete (hook allowed) |
+| `BAKE_TIME` | Blue and Green run together (no hook) |
+| `CLEAN_UP` | Blue cleaned up (no hook) |
 
 Know the clocks. Each stage can last up to **24 hours**, pause hooks up to **20,160 minutes (14 days)**, and the whole deployment up to **30 days**. CloudFormation adds an overall 36-hour limit. Blue/Green with an NLB adds **10 minutes** to both `TEST_TRAFFIC_SHIFT` and `PRODUCTION_TRAFFIC_SHIFT`. Blue/Green runs both revisions at once, so Fargate cost briefly doubles, and the Blue revision is not cleaned up until `CLEAN_UP`.
 

@@ -36,11 +36,11 @@ ECS Fargateは「サーバーを持たずにコンテナを動かす実行環境
 
 ECSのコンピュートとは「コンテナが実際どこで動くか」です。選択肢は三つあります。**Fargate**はAWSが管理するサーバーレス環境で、タスク単位のvCPUとメモリだけを決めます。**ECS Managed Instances**は2025年9月30日に発表された選択肢で、顧客アカウントにEC2インスタンスを置きつつ、プロビジョニング・パッチ・スケーリングをAWSが担います。**EC2の自己管理**は、インスタンスタイプと台数を自分で選び、Auto Scalingグループとcapacity providerを運用する従来の方法です。
 
-| 選択肢 | 実行場所と課金 | パッチ・機能・割引 | 向いている用途 |
-|---|---|---|---|
-| Fargate | AWS管理のサーバーレス。タスク単位のvCPU・メモリ・追加ストレージ、秒単位（最低1分） | AWSがパッチ。GPU・ネットワーク最適化は非対応。Fargate Spot最大70%。Compute Savings Plans（vCPU・メモリ） | 変動トラフィック、小規模チーム |
-| ECS Managed Instances | 自分のアカウントのEC2。EC2料金＋インスタンスタイプ別の管理手数料 | AWSが14日周期でパッチ、EC2イベントウィンドウ。GPU・特殊インスタンス対応。EC2 Spot最大90%（手数料は別）。EC2部分にRI・Savings Plansが自動適用 | GPU・常時高負荷、EC2割引の活用 |
-| EC2（自己管理） | 自分のアカウントのEC2。EC2料金 | AMI・パッチを自前で運用。GPU対応。EC2 Spot。RI・Savings Plans | 細かな制御、自分での最適化 |
+| 選択肢 | 実行場所と課金 | パッチ・機能・割引と向いている用途 |
+|---|---|---|
+| Fargate | AWS管理のサーバーレス。タスク単位のvCPU・メモリ・追加ストレージ、秒単位（最低1分） | AWSがパッチ。GPU・ネットワーク最適化は非対応。Fargate Spot最大70%。Compute Savings Plans（vCPU・メモリ）。変動トラフィックと小規模チーム向き |
+| ECS Managed Instances | 自分のアカウントのEC2。EC2料金＋インスタンスタイプ別の管理手数料 | AWSが14日周期でパッチ、EC2イベントウィンドウ。GPU・特殊インスタンス対応。EC2 Spot最大90%（手数料は別）。EC2部分にRI・Savings Plansが自動適用。GPU・常時高負荷向き |
+| EC2（自己管理） | 自分のアカウントのEC2。EC2料金 | AMI・パッチを自前で運用。GPU対応。EC2 Spot。RI・Savings Plans。細かな制御と自分での最適化向き |
 
 Managed Instancesは「管理されるが、EC2は自分のアカウントにある」選択肢です。インスタンスは自分のアカウントに見え、EC2の購入オプション（On-Demand、RI、Compute Savings Plans、Spot、Capacity Reservations）をそのまま使えます。代わりに**インスタンス単位の管理手数料**が付きます。ECSの料金ページのオレゴン（us-west-2）の例では、`c6a.2xlarge`の$0.306/hに手数料$0.037/h、`c6a.4xlarge`の$0.612/hに$0.073/hが乗るように、おおよそ**オンデマンドEC2料金の12%前後**です。手数料はEC2の購入オプションに関係なく発生するので、RIやSavings PlansでEC2費用を下げても手数料はそのままです。
 
@@ -172,12 +172,12 @@ Fargateのサイジングの基準は「CPU使用率」ではなく**ピーク�
 
 ECSサービスのデプロイコントローラーは`ECS`（既定）と`EXTERNAL`（CodeDeploy）があります。2025〜2026年に追加されたネイティブ戦略は、すべて`ECS`コントローラーの`deploymentConfiguration.strategy`で選びます。
 
-| 戦略 | トラフィック転換とロールバック | 向いている場面 |
-|---|---|---|
-| `ROLLING`（既定） | 新タスクを起動し、旧タスクを1つずつ置き換え。失敗時は再起動または`ROLLBACK`。最大`maximumPercent`（既定200%）まで | ほとんどの一般サービス、シンプルさ |
-| `BLUE_GREEN` | BlueとGreenを同時に起動し、テストリスナーで検証してから切り替え。ベイク時間内ならBlueへ即時ロールバック。リソースは2倍 | 無停止と即時ロールバック、転換前の検証 |
-| `CANARY` | 一定割合（既定5%）だけGreenに流し、ベイク後に100%。アラーム・フック失敗で自動ロールバック。リソースは2倍 | 少数のユーザーに先に見せる |
-| `LINEAR` | 同じ割合（既定10%）ずつ複数段階で100%まで。各段階のベイク中の失敗でロールバック。リソースは2倍 | 負荷が均一なサービスでゆっくり転換 |
+| 戦略 | トラフィック転換・ロールバックと向いている場面 |
+|---|---|
+| `ROLLING`（既定） | 新タスクを起動し、旧タスクを1つずつ置き換え。失敗時は再起動または`ROLLBACK`。最大`maximumPercent`（既定200%）まで。ほとんどの一般サービス向き |
+| `BLUE_GREEN` | BlueとGreenを同時に起動し、テストリスナーで検証してから切り替え。ベイク時間内ならBlueへ即時ロールバック。リソースは2倍。無停止・即時ロールバック・転換前検証向き |
+| `CANARY` | 一定割合（既定5%）だけGreenに流し、ベイク後に100%。アラーム・フック失敗で自動ロールバック。リソースは2倍。少数のユーザーに先に見せる場面向き |
+| `LINEAR` | 同じ割合（既定10%）ずつ複数段階で100%まで。各段階のベイク中の失敗でロールバック。リソースは2倍。負荷が均一なサービスの段階転換向き |
 
 ネイティブBlue/Greenは2025年7月17日に登場し、**CodeDeployなしで**ECSサービスの中で動き、追加料金はありません。ALB・NLB・ECS Service Connect・VPC Latticeを使うサービスで動きます。ローリングは`minHealthyPercent`（既定100%）と`maximumPercent`（既定200%）で置き換えの速さを制御します。既定の`minimumHealthyPercent=100`は「新タスクが健康になるまで旧タスクを止めない」という意味で無停止ですが、そのぶん一時的に200%の容量を使います。コストを惜しんで`maximumPercent=100`、`minimumHealthyPercent=50`にすると、デプロイ中に容量が半分に落ちる時間が生まれます。
 
@@ -205,19 +205,19 @@ flowchart TB
 
 各フェーズには**ライフサイクルフック**を付けられます。フックは2種類です。**Lambdaフック**は指定したLambdaを呼び出してスモークテスト・メトリクス照会・承認呼び出しなどの検証コードを走らせ、失敗すればデプロイを失敗にしてロールバックします。**ポーズフック**はデプロイを止め、人が`ContinueServiceDeployment`を呼ぶまで待ちます。
 
-| ライフサイクル段階 | 意味 | フック |
-|---|---|---|
-| `RECONCILE_SERVICE` | アクティブなリビジョンが2つ以上あるとき、新デプロイ前に整理 | 可 |
-| `PRE_SCALE_UP` | Green起動前、Blueのみが100%トラフィック | 可 |
-| `SCALE_UP` | Greenタスクの起動 | 不可 |
-| `POST_SCALE_UP` | Green起動完了、トラフィックはまだBlue | 可 |
-| `TEST_TRAFFIC_SHIFT` | テストトラフィックをGreenへ | Lambdaのみ |
-| `POST_TEST_TRAFFIC_SHIFT` | テストトラフィック転換完了 | 可 |
-| `PRE_PRODUCTION_TRAFFIC_SHIFT` | 各本番転換の直前（Canary・Linearでは各段階ごと） | 可 |
-| `PRODUCTION_TRAFFIC_SHIFT` | 本番トラフィックの転換 | Lambdaのみ |
-| `POST_PRODUCTION_TRAFFIC_SHIFT` | 本番転換完了 | 可 |
-| `BAKE_TIME` | BlueとGreenの併走 | 不可 |
-| `CLEAN_UP` | Blueの片付け完了 | 不可 |
+| ライフサイクル段階 | 意味とフック |
+|---|---|
+| `RECONCILE_SERVICE` | アクティブなリビジョンが2つ以上あるとき、新デプロイ前に整理（フック可） |
+| `PRE_SCALE_UP` | Green起動前、Blueのみが100%トラフィック（フック可） |
+| `SCALE_UP` | Greenタスクの起動（フック不可） |
+| `POST_SCALE_UP` | Green起動完了、トラフィックはまだBlue（フック可） |
+| `TEST_TRAFFIC_SHIFT` | テストトラフィックをGreenへ（Lambdaのみ） |
+| `POST_TEST_TRAFFIC_SHIFT` | テストトラフィック転換完了（フック可） |
+| `PRE_PRODUCTION_TRAFFIC_SHIFT` | 各本番転換の直前、Canary・Linearでは各段階ごと（フック可） |
+| `PRODUCTION_TRAFFIC_SHIFT` | 本番トラフィックの転換（Lambdaのみ） |
+| `POST_PRODUCTION_TRAFFIC_SHIFT` | 本番転換完了（フック可） |
+| `BAKE_TIME` | BlueとGreenの併走（フック不可） |
+| `CLEAN_UP` | Blueの片付け完了（フック不可） |
 
 時間制限も押さえてください。各段階は最大**24時間**、ポーズフックは最大**20,160分（14日）**、デプロイ全体は**30日**です。CloudFormationでデプロイすると全体に36時間の制限がさらに付きます。NLBを使うBlue/Greenは`TEST_TRAFFIC_SHIFT`と`PRODUCTION_TRAFFIC_SHIFT`にそれぞれ**10分**が加わります。Blue/Greenはデプロイ中に2つのリビジョンが同時に動くのでFargate費用が一時的に2倍になり、Blueリビジョンは`CLEAN_UP`まで残ります。
 

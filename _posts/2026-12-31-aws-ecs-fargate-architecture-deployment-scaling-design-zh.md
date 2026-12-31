@@ -36,11 +36,11 @@ ECS Fargate是“不管理服务器也能运行容器”的执行环境。不需
 
 ECS的计算就是“容器实际运行在哪里”。一共有三种选择。**Fargate**是AWS托管的无服务器计算，只需指定任务级vCPU和内存。**ECS Managed Instances**于2025年9月30日发布，把EC2实例放在客户账户里，而配置、打补丁、扩缩容由AWS负责。**自管EC2**是传统方式：自己选实例类型和数量，运维Auto Scaling组和capacity provider。
 
-| 选项 | 运行位置与计费 | 补丁、功能与折扣 | 适用场景 |
-|---|---|---|---|
-| Fargate | AWS托管的无服务器。任务级vCPU、内存、额外存储，按秒（最低1分钟） | AWS负责补丁。不支持GPU与网络优化。Fargate Spot最高70%。Compute Savings Plans（vCPU与内存） | 流量波动、小团队 |
-| ECS Managed Instances | 自己账户里的EC2。EC2价格＋按实例类型的管理费 | AWS按14天周期打补丁，支持EC2事件窗口。支持GPU与特殊实例。EC2 Spot最高90%（管理费另计）。EC2部分自动应用RI与Savings Plans | GPU、持续高负载、利用EC2折扣 |
-| EC2（自管） | 自己账户里的EC2。EC2价格 | 自己维护AMI与补丁。支持GPU。EC2 Spot。RI与Savings Plans | 精细控制、自己动手优化 |
+| 选项 | 运行位置与计费 | 补丁、功能、折扣与适用场景 |
+|---|---|---|
+| Fargate | AWS托管的无服务器。任务级vCPU、内存、额外存储，按秒（最低1分钟） | AWS负责补丁。不支持GPU与网络优化。Fargate Spot最高70%。Compute Savings Plans（vCPU与内存）。适合流量波动与小团队 |
+| ECS Managed Instances | 自己账户里的EC2。EC2价格＋按实例类型的管理费 | AWS按14天周期打补丁，支持EC2事件窗口。支持GPU与特殊实例。EC2 Spot最高90%（管理费另计）。EC2部分自动应用RI与Savings Plans。适合GPU与持续高负载 |
+| EC2（自管） | 自己账户里的EC2。EC2价格 | 自己维护AMI与补丁。支持GPU。EC2 Spot。RI与Savings Plans。适合精细控制与自己动手优化 |
 
 Managed Instances是“托管，但EC2在你自己的账户里”。实例在自己的账户中可见，可以继续使用EC2的购买选项（On-Demand、RI、Compute Savings Plans、Spot、Capacity Reservations）。代价是**按实例收取管理费**。ECS定价页的俄勒冈（us-west-2）示例中，`c6a.2xlarge` $0.306/h 对应管理费 $0.037/h，`c6a.4xlarge` $0.612/h 对应 $0.073/h，约为**按需EC2价格的12%左右**。管理费与EC2购买选项无关，所以即使RI或Savings Plans降低了EC2费用，管理费也不会减少。
 
@@ -172,12 +172,12 @@ Fargate选型的依据不是“CPU使用率”，而是**峰值内存与延迟**
 
 ECS服务的部署控制器有`ECS`（默认）和`EXTERNAL`（CodeDeploy）。2025—2026年新增的原生策略都在`ECS`控制器下通过`deploymentConfiguration.strategy`选择。
 
-| 策略 | 流量切换与回滚 | 适用场景 |
-|---|---|---|
-| `ROLLING`（默认） | 启动新任务，逐个替换旧任务。失败时重新启动或请求`ROLLBACK`。最多`maximumPercent`（默认200%） | 大多数普通服务，简单 |
-| `BLUE_GREEN` | Blue与Green同时运行，用测试监听器验证后切换。烘焙时间内可立即切回Blue。资源翻倍 | 零停机与即时回滚、切换前验证 |
-| `CANARY` | 先放一小部分（默认5%）到Green，烘焙后切100%。告警或钩子失败自动回滚。资源翻倍 | 先让少数用户看到 |
-| `LINEAR` | 按相同比例（默认10%）分多步切到100%。各步烘焙期间失败即回滚。资源翻倍 | 负载均匀的服务逐步切换 |
+| 策略 | 流量切换、回滚与适用场景 |
+|---|---|
+| `ROLLING`（默认） | 启动新任务，逐个替换旧任务。失败时重新启动或请求`ROLLBACK`。最多`maximumPercent`（默认200%）。适合大多数普通服务 |
+| `BLUE_GREEN` | Blue与Green同时运行，用测试监听器验证后切换。烘焙时间内可立即切回Blue。资源翻倍。适合零停机、即时回滚与切换前验证 |
+| `CANARY` | 先放一小部分（默认5%）到Green，烘焙后切100%。告警或钩子失败自动回滚。资源翻倍。适合先让少数用户看到 |
+| `LINEAR` | 按相同比例（默认10%）分多步切到100%。各步烘焙期间失败即回滚。资源翻倍。适合负载均匀的服务逐步切换 |
 
 原生Blue/Green于2025年7月17日推出，**无需CodeDeploy**，在ECS服务内部完成，不额外收费。支持ALB、NLB、ECS Service Connect、VPC Lattice。滚动更新的节奏由`minHealthyPercent`（默认100%）和`maximumPercent`（默认200%）控制。默认`minimumHealthyPercent=100`意味着“新任务健康之前不停旧任务”，因此零停机，但短暂用到200%容量。为了省钱改成`maximumPercent=100`、`minimumHealthyPercent=50`，部署期间就会出现容量只剩一半的窗口。
 
@@ -205,19 +205,19 @@ flowchart TB
 
 每个阶段都可以挂**生命周期钩子**。钩子分两种：**Lambda钩子**调用指定Lambda执行冒烟测试、查指标、发审批请求等验证代码，失败则把部署判为失败并回滚；**暂停钩子**暂停部署，等人工调用`ContinueServiceDeployment`。
 
-| 生命周期阶段 | 含义 | 钩子 |
-|---|---|---|
-| `RECONCILE_SERVICE` | 有多个活跃修订时，在新部署前整理 | 可 |
-| `PRE_SCALE_UP` | Green启动前，Blue承担100%流量 | 可 |
-| `SCALE_UP` | 启动Green任务 | 不可 |
-| `POST_SCALE_UP` | Green已启动，流量仍在Blue | 可 |
-| `TEST_TRAFFIC_SHIFT` | 把测试流量切到Green | 仅Lambda |
-| `POST_TEST_TRAFFIC_SHIFT` | 测试流量切换完成 | 可 |
-| `PRE_PRODUCTION_TRAFFIC_SHIFT` | 每次生产切换之前（Canary、Linear每一步都触发） | 可 |
-| `PRODUCTION_TRAFFIC_SHIFT` | 生产流量切换 | 仅Lambda |
-| `POST_PRODUCTION_TRAFFIC_SHIFT` | 生产流量切换完成 | 可 |
-| `BAKE_TIME` | Blue与Green并存 | 不可 |
-| `CLEAN_UP` | Blue清理完成 | 不可 |
+| 生命周期阶段 | 含义与钩子 |
+|---|---|
+| `RECONCILE_SERVICE` | 有多个活跃修订时，在新部署前整理（可用钩子） |
+| `PRE_SCALE_UP` | Green启动前，Blue承担100%流量（可用钩子） |
+| `SCALE_UP` | 启动Green任务（不可用钩子） |
+| `POST_SCALE_UP` | Green已启动，流量仍在Blue（可用钩子） |
+| `TEST_TRAFFIC_SHIFT` | 把测试流量切到Green（仅Lambda） |
+| `POST_TEST_TRAFFIC_SHIFT` | 测试流量切换完成（可用钩子） |
+| `PRE_PRODUCTION_TRAFFIC_SHIFT` | 每次生产切换之前，Canary、Linear每一步（可用钩子） |
+| `PRODUCTION_TRAFFIC_SHIFT` | 生产流量切换（仅Lambda） |
+| `POST_PRODUCTION_TRAFFIC_SHIFT` | 生产流量切换完成（可用钩子） |
+| `BAKE_TIME` | Blue与Green并存（不可用钩子） |
+| `CLEAN_UP` | Blue清理完成（不可用钩子） |
 
 时限也要清楚：每个阶段最长**24小时**，暂停钩子最长**20,160分钟（14天）**，整个部署最长**30天**。用CloudFormation部署还会多出整体36小时限制。使用NLB的Blue/Green会在`TEST_TRAFFIC_SHIFT`和`PRODUCTION_TRAFFIC_SHIFT`各多出**10分钟**。Blue/Green部署期间两个修订同时运行，Fargate费用会短暂翻倍，Blue修订要到`CLEAN_UP`才清理。
 
