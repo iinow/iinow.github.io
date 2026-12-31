@@ -62,11 +62,11 @@ Before writing a policy, read what the managed ones contain. Choosing by name al
 
 | Managed Cache Policy | TTL (s)<br>min·default·max | Cache key |
 |---|---|---|
-| `CachingOptimized` | 1<br>86,400<br>31,536,000 | No query, no cookies, normalized `Accept-Encoding` only |
-| `CachingOptimizedForUncompressedObjects` | 1<br>86,400<br>31,536,000 | Same, compression caching off |
-| `CachingDisabled` | 0<br>0<br>0 | None; for dynamic responses |
-| `UseOriginCacheControlHeaders` | 0<br>0<br>31,536,000 | `Host`, `Origin`, `X-HTTP-Method*` **and every cookie** |
-| `UseOriginCacheControlHeaders-QueryStrings` | 0<br>0<br>31,536,000 | As above plus all query strings |
+| `CachingOptimized` | `1`<br>`86,400`<br>`31,536,000` | No query, no cookies, normalized `Accept-Encoding` only |
+| `CachingOptimizedForUncompressedObjects` | `1`<br>`86,400`<br>`31,536,000` | Same, compression caching off |
+| `CachingDisabled` | `0`<br>`0`<br>`0` | None; for dynamic responses |
+| `UseOriginCacheControlHeaders` | `0`<br>`0`<br>`31,536,000` | `Host`, `Origin`, `X-HTTP-Method*` **and every cookie** |
+| `UseOriginCacheControlHeaders-QueryStrings` | `0`<br>`0`<br>`31,536,000` | As above plus all query strings |
 
 The policy IDs you put in the CLI or CloudFormation:
 
@@ -88,10 +88,10 @@ In practice you run several cache behaviors on one distribution, separated by pa
 
 | Path example | Cache policy | TTL (s) | Cache key and forwarding |
 |---|---|---|---|
-| `/assets/app.3f9a1c.js` | custom (hashed) | 0<br>31,536,000<br>31,536,000 | no key · nothing extra |
-| `/`, `/posts/*` HTML | custom (HTML) | 0<br>60<br>300 | no key (or a language header) · all but `Host` |
-| `/api/v1/*` | CachingDisabled | 0<br>0<br>0 | no key · `Authorization`, `Origin` |
-| `/api/v1/products` | custom (API) | 0<br>30<br>120 | selected queries only · `Authorization` |
+| `/assets/app.3f9a1c.js` | custom (hashed) | `0`<br>`31,536,000`<br>`31,536,000` | no key · nothing extra |
+| `/`, `/posts/*` HTML | custom (HTML) | `0`<br>`60`<br>`300` | no key (or a language header) · all but `Host` |
+| `/api/v1/*` | CachingDisabled | `0`<br>`0`<br>`0` | no key · `Authorization`, `Origin` |
+| `/api/v1/products` | custom (API) | `0`<br>`30`<br>`120` | selected queries only · `Authorization` |
 
 Hashed assets do not need a raised minimum TTL. The origin sends `max-age=31536000, immutable`, so they cache for a year with min 0. Raising the minimum is exactly what makes an origin's `no-store` get ignored.
 

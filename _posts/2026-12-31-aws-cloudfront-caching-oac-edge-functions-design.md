@@ -61,11 +61,11 @@ flowchart TB
 
 | 관리형 Cache Policy | TTL(초)<br>최소·기본·최대 | 캐시 키 |
 |---|---|---|
-| `CachingOptimized` | 1<br>86,400<br>31,536,000 | 쿼리·쿠키 없음, 정규화된 `Accept-Encoding`만 |
-| `CachingOptimizedForUncompressedObjects` | 1<br>86,400<br>31,536,000 | 위와 같고 압축 캐시만 끔 |
-| `CachingDisabled` | 0<br>0<br>0 | 없음. 동적 응답용 |
-| `UseOriginCacheControlHeaders` | 0<br>0<br>31,536,000 | `Host`·`Origin`·`X-HTTP-Method*` **와 모든 쿠키** |
-| `UseOriginCacheControlHeaders-QueryStrings` | 0<br>0<br>31,536,000 | 위와 같고 모든 쿼리스트링 추가 |
+| `CachingOptimized` | `1`<br>`86,400`<br>`31,536,000` | 쿼리·쿠키 없음, 정규화된 `Accept-Encoding`만 |
+| `CachingOptimizedForUncompressedObjects` | `1`<br>`86,400`<br>`31,536,000` | 위와 같고 압축 캐시만 끔 |
+| `CachingDisabled` | `0`<br>`0`<br>`0` | 없음. 동적 응답용 |
+| `UseOriginCacheControlHeaders` | `0`<br>`0`<br>`31,536,000` | `Host`·`Origin`·`X-HTTP-Method*` **와 모든 쿠키** |
+| `UseOriginCacheControlHeaders-QueryStrings` | `0`<br>`0`<br>`31,536,000` | 위와 같고 모든 쿼리스트링 추가 |
 
 CLI·CloudFormation에 넣는 정책 ID는 이렇습니다.
 
@@ -87,10 +87,10 @@ UseOriginCacheControlHeaders-QueryStrings 4cc15a8a-d715-48a4-82b8-cc0b614638fe
 
 | 경로 예 | 캐시 정책 | TTL(초) | 캐시 키 · 오리진 전달 |
 |---|---|---|---|
-| `/assets/app.3f9a1c.js` | 커스텀(해시 자산) | 0<br>31,536,000<br>31,536,000 | 키 없음 · 추가 전달 없음 |
-| `/`, `/posts/*` HTML | 커스텀(HTML) | 0<br>60<br>300 | 키 없음(또는 언어 헤더) · `Host` 제외 전체 |
-| `/api/v1/*` | CachingDisabled | 0<br>0<br>0 | 키 없음 · `Authorization`·`Origin` |
-| `/api/v1/products` | 커스텀(API) | 0<br>30<br>120 | 정해진 쿼리만 · `Authorization` |
+| `/assets/app.3f9a1c.js` | 커스텀(해시 자산) | `0`<br>`31,536,000`<br>`31,536,000` | 키 없음 · 추가 전달 없음 |
+| `/`, `/posts/*` HTML | 커스텀(HTML) | `0`<br>`60`<br>`300` | 키 없음(또는 언어 헤더) · `Host` 제외 전체 |
+| `/api/v1/*` | CachingDisabled | `0`<br>`0`<br>`0` | 키 없음 · `Authorization`·`Origin` |
+| `/api/v1/products` | 커스텀(API) | `0`<br>`30`<br>`120` | 정해진 쿼리만 · `Authorization` |
 
 해시가 붙은 자산은 최소 TTL을 0으로 두고도 오리진이 `max-age=31536000, immutable`을 보내므로 1년 캐시됩니다. 굳이 최소 TTL을 올려 잠글 필요가 없습니다. 최소 TTL을 올리는 순간 오리진이 보내는 `no-store`도 무시되기 때문입니다.
 

@@ -62,11 +62,11 @@ flowchart TB
 
 | 托管Cache Policy | TTL（秒）<br>最小·默认·最大 | 缓存键 |
 |---|---|---|
-| `CachingOptimized` | 1<br>86,400<br>31,536,000 | 无查询、无Cookie，只有规范化`Accept-Encoding` |
-| `CachingOptimizedForUncompressedObjects` | 1<br>86,400<br>31,536,000 | 同上，只关闭压缩缓存 |
-| `CachingDisabled` | 0<br>0<br>0 | 无。用于动态响应 |
-| `UseOriginCacheControlHeaders` | 0<br>0<br>31,536,000 | `Host`、`Origin`、`X-HTTP-Method*`**以及全部Cookie** |
-| `UseOriginCacheControlHeaders-QueryStrings` | 0<br>0<br>31,536,000 | 同上再加全部查询字符串 |
+| `CachingOptimized` | `1`<br>`86,400`<br>`31,536,000` | 无查询、无Cookie，只有规范化`Accept-Encoding` |
+| `CachingOptimizedForUncompressedObjects` | `1`<br>`86,400`<br>`31,536,000` | 同上，只关闭压缩缓存 |
+| `CachingDisabled` | `0`<br>`0`<br>`0` | 无。用于动态响应 |
+| `UseOriginCacheControlHeaders` | `0`<br>`0`<br>`31,536,000` | `Host`、`Origin`、`X-HTTP-Method*`**以及全部Cookie** |
+| `UseOriginCacheControlHeaders-QueryStrings` | `0`<br>`0`<br>`31,536,000` | 同上再加全部查询字符串 |
 
 在CLI或CloudFormation里写的策略ID如下。
 
@@ -88,10 +88,10 @@ UseOriginCacheControlHeaders-QueryStrings 4cc15a8a-d715-48a4-82b8-cc0b614638fe
 
 | 路径示例 | 缓存策略 | TTL（秒） | 缓存键与转发 |
 |---|---|---|---|
-| `/assets/app.3f9a1c.js` | 自建（哈希） | 0<br>31,536,000<br>31,536,000 | 无键 · 无额外转发 |
-| `/`、`/posts/*`的HTML | 自建（HTML） | 0<br>60<br>300 | 无键（或语言请求头） · 除`Host`外全部 |
-| `/api/v1/*` | CachingDisabled | 0<br>0<br>0 | 无键 · `Authorization`、`Origin` |
-| `/api/v1/products` | 自建（API） | 0<br>30<br>120 | 仅指定查询 · `Authorization` |
+| `/assets/app.3f9a1c.js` | 自建（哈希） | `0`<br>`31,536,000`<br>`31,536,000` | 无键 · 无额外转发 |
+| `/`、`/posts/*`的HTML | 自建（HTML） | `0`<br>`60`<br>`300` | 无键（或语言请求头） · 除`Host`外全部 |
+| `/api/v1/*` | CachingDisabled | `0`<br>`0`<br>`0` | 无键 · `Authorization`、`Origin` |
+| `/api/v1/products` | 自建（API） | `0`<br>`30`<br>`120` | 仅指定查询 · `Authorization` |
 
 带哈希的资源不需要调高最小TTL。源站发送`max-age=31536000, immutable`，最小值为0也能缓存一年。调高最小TTL的那一刻，源站的`no-store`就被忽略了。
 
