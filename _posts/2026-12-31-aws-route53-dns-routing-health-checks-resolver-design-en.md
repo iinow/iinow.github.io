@@ -457,19 +457,19 @@ DNS Firewall inspects queries leaving VPC Resolver by domain name. Associate a r
 
 The governance features that arrived together on November 20, 2026 are Route 53 protecting you by itself from the "one accidental delete takes the domain offline" class of outage. A hosted zone has exactly one tier at a time, **STANDARD** or **ADVANCED**.
 
-| Feature | Def. | What it does (tier) |
-|---|---|---|
-| NS format check | ON* | STANDARD and ADVANCED. Rejects an NS value that looks like a Route 53 name server but is not |
-| Delegation authority check | ON* | STANDARD and ADVANCED. Rejects an NS delegation to Route 53 name servers not authoritative for it (public) |
-| NS occlusion check | OFF | STANDARD and ADVANCED. Rejects a record hidden by a delegation, or a delegation hiding records |
-| Alias target check | OFF | ADVANCED only. Rejects deleting a record an alias points at |
-| Active record check | OFF | ADVANCED only. Rejects deleting a record still receiving queries |
-| Active delegation check | OFF | ADVANCED only. Rejects deleting a delegation resolvers still use |
-| Public DNS fallback | OFF | ADVANCED only. Resolves names missing from a PHZ via public DNS |
-| Change History | ON* | ADVANCED only. Who changed what, when — kept 365 days |
-| Accelerated Recovery | OFF | STANDARD and ADVANCED. Resume DNS changes within 60 minutes during a `us-east-1` outage |
+| Feature | What it does (tier, default) |
+|---|---|
+| NS format check | STANDARD and ADVANCED, always on. Rejects an NS value that looks like a Route 53 name server but is not |
+| Delegation authority check | STANDARD and ADVANCED, always on. Rejects an NS delegation to Route 53 name servers not authoritative for it (public) |
+| NS occlusion check | STANDARD and ADVANCED, off by default. Rejects a record hidden by a delegation, or a delegation hiding records |
+| Alias target check | ADVANCED only, off by default. Rejects deleting a record an alias points at |
+| Active record check | ADVANCED only, off by default. Rejects deleting a record still receiving queries |
+| Active delegation check | ADVANCED only, off by default. Rejects deleting a delegation resolvers still use |
+| Public DNS fallback | ADVANCED only, off by default. Resolves names missing from a PHZ via public DNS |
+| Change History | ADVANCED only, always on. Who changed what, when — kept 365 days |
+| Accelerated Recovery | STANDARD and ADVANCED, off by default. Resume DNS changes within 60 minutes during a `us-east-1` outage |
 
-The guardrail identifiers used in the API and CLI are `NS_FORMAT_CHECK`, `NS_DELEGATION_AUTHORITY_CHECK`, `NS_OCCLUSION_CHECK` (included in STANDARD) and `ALIAS_TARGET_CHECK`, `ACTIVE_RECORD_CHECK`, `ACTIVE_DELEGATION_CHECK` (ADVANCED only). `ON*` is always on and cannot be turned off.
+The guardrail identifiers used in the API and CLI are `NS_FORMAT_CHECK`, `NS_DELEGATION_AUTHORITY_CHECK`, `NS_OCCLUSION_CHECK` (included in STANDARD) and `ALIAS_TARGET_CHECK`, `ACTIVE_RECORD_CHECK`, `ACTIVE_DELEGATION_CHECK` (ADVANCED only).
 
 - **Tier price**: Standard is `$0.50` a month (first 25, then `$0.10` each); Advanced adds **`$5.00` a month**, prorated hourly. A zone includes 10,000 records; beyond that `$0.0015` per record per month. A test zone deleted within 12 hours is not charged the monthly fee (queries still bill).
 - **Downgrade trap**: before returning from ADVANCED to STANDARD you must turn off `ALIAS_TARGET_CHECK`, `ACTIVE_RECORD_CHECK`, `ACTIVE_DELEGATION_CHECK` and Public DNS fallback; otherwise the request fails. Change History is turned off and old history is not restored if you upgrade again.
