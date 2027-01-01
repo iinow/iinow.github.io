@@ -296,14 +296,14 @@ Access EntryはIAMプリンシパルと一対一です。一つのIAMプリン�
 
 Access PolicyはIAMポリシーではなく、Kubernetes権限の束です。APIで内容は見られず、内容の変更や新規作成もできません。代表的なものは次のとおりです。
 
-| ポリシー | 権限の範囲 | 典型的な範囲 |
-|---|---|---|
-| `AmazonEKSClusterAdminPolicy` | クラスタ管理者（`*`リソース・`*`動詞） | クラスタ |
-| `AmazonEKSAdminPolicy` | 特定名前空間の管理者 | 名前空間 |
-| `AmazonEKSEditPolicy` | リソースの編集（読み書き） | 名前空間 |
-| `AmazonEKSViewPolicy` | ほとんどのリソースの閲覧 | 名前空間 |
-| `AmazonEKSAdminViewPolicy` | 全リソースの閲覧 — **Secretを含む** | 名前空間・クラスタ |
-| `AmazonEKSAutoNodePolicy` | Auto Modeノードのコンポーネント（kube-proxy・ipamd・CoreDNS・EBS CSIなど） | クラスタ |
+| ポリシー | 権限と典型的な範囲 |
+|---|---|
+| `AmazonEKSClusterAdminPolicy` | クラスタ管理者（`*`リソース・`*`動詞）。範囲: クラスタ |
+| `AmazonEKSAdminPolicy` | 特定名前空間の管理者。範囲: 名前空間 |
+| `AmazonEKSEditPolicy` | リソースの編集（読み書き）。範囲: 名前空間 |
+| `AmazonEKSViewPolicy` | ほとんどのリソースの閲覧。範囲: 名前空間 |
+| `AmazonEKSAdminViewPolicy` | 全リソースの閲覧 — **Secretを含む**。範囲: 名前空間・クラスタ |
+| `AmazonEKSAutoNodePolicy` | Auto Modeノードのコンポーネント（kube-proxy・ipamd・CoreDNS・EBS CSIなど）。範囲: クラスタ |
 
 罠が三つあります。一つ目、`kubectl auth can-i --list`はAccess Policyで得た権限を表示しません。権限がないと誤解せず、`aws eks list-associated-access-policies`で確認します。二つ目、KubernetesのRBAC権限昇格の防止チェックはRBACで得た権限しか数えないので、Access Policyだけを持つプリンシパルは、自分が持つ権限を付与する`Role`・`ClusterRole`・バインディングを作れません（`AmazonEKSClusterAdminPolicy`は`escalate`・`bind`を含むので例外）。RBACオブジェクトを管理させたいなら、Access Entryにグループ名を指定してRBACで権限を与えます。三つ目、`kubectl --as`で別ユーザーをなりすますとRBACだけが評価され、Access Policyの権限は消えます。
 

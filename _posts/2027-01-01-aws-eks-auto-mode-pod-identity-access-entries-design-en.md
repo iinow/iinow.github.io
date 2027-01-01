@@ -296,14 +296,14 @@ You do not create Access Entries for managed node groups or Fargate profiles; EK
 
 Access policies are not IAM policies; they are bundles of Kubernetes permissions. You cannot read their contents through the API, and you cannot modify or create them. The main ones:
 
-| Policy | Scope of permissions | Typical scope |
-|---|---|---|
-| `AmazonEKSClusterAdminPolicy` | Cluster administrator (`*` resources and verbs) | Cluster |
-| `AmazonEKSAdminPolicy` | Namespace administrator | Namespace |
-| `AmazonEKSEditPolicy` | Edit resources (read and write) | Namespace |
-| `AmazonEKSViewPolicy` | View most resources | Namespace |
-| `AmazonEKSAdminViewPolicy` | View all resources — **including Secrets** | Namespace or cluster |
-| `AmazonEKSAutoNodePolicy` | Auto Mode node components (kube-proxy, ipamd, CoreDNS, EBS CSI and so on) | Cluster |
+| Policy | Permissions and typical scope |
+|---|---|
+| `AmazonEKSClusterAdminPolicy` | Cluster administrator (`*` resources and verbs). Scope: cluster |
+| `AmazonEKSAdminPolicy` | Namespace administrator. Scope: namespace |
+| `AmazonEKSEditPolicy` | Edit resources (read and write). Scope: namespace |
+| `AmazonEKSViewPolicy` | View most resources. Scope: namespace |
+| `AmazonEKSAdminViewPolicy` | View all resources — **including Secrets**. Scope: namespace or cluster |
+| `AmazonEKSAutoNodePolicy` | Auto Mode node components (kube-proxy, ipamd, CoreDNS, EBS CSI and so on). Scope: cluster |
 
 Three traps. First, `kubectl auth can-i --list` does not show permissions granted by access policies — check `aws eks list-associated-access-policies` instead. Second, Kubernetes RBAC privilege-escalation prevention counts only RBAC-granted permissions, so a principal holding only an access policy cannot create a `Role`, `ClusterRole`, or binding that grants those permissions (`AmazonEKSClusterAdminPolicy` includes `escalate` and `bind` and is the exception). To let someone manage RBAC objects, give them RBAC through group names on the entry. Third, impersonating another user with `kubectl --as` evaluates RBAC only, so access policy permissions disappear.
 

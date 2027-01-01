@@ -295,14 +295,14 @@ Managed Node Group과 Fargate 프로필용 Access Entry는 만들 필요가 없�
 
 Access Policy는 IAM 정책이 아니라 쿠버네티스 권한 묶음입니다. API로 내용을 볼 수 없고 내용을 수정하거나 새로 만들 수도 없습니다. 대표적인 것들은 이렇습니다.
 
-| 정책 | 권한 범위 | 전형적 범위 |
-|---|---|---|
-| `AmazonEKSClusterAdminPolicy` | 클러스터 관리자(`*` 리소스·`*` 동작) | 클러스터 |
-| `AmazonEKSAdminPolicy` | 특정 네임스페이스 관리자 | 네임스페이스 |
-| `AmazonEKSEditPolicy` | 리소스 편집(읽기·쓰기) | 네임스페이스 |
-| `AmazonEKSViewPolicy` | 대부분의 리소스 조회 | 네임스페이스 |
-| `AmazonEKSAdminViewPolicy` | 모든 리소스 조회 — **Secret 포함** | 네임스페이스·클러스터 |
-| `AmazonEKSAutoNodePolicy` | Auto Mode 노드 컴포넌트(kube-proxy·ipamd·coredns·EBS CSI 등) | 클러스터 |
+| 정책 | 권한과 전형적 범위 |
+|---|---|
+| `AmazonEKSClusterAdminPolicy` | 클러스터 관리자(`*` 리소스·`*` 동작). 범위: 클러스터 |
+| `AmazonEKSAdminPolicy` | 특정 네임스페이스 관리자. 범위: 네임스페이스 |
+| `AmazonEKSEditPolicy` | 리소스 편집(읽기·쓰기). 범위: 네임스페이스 |
+| `AmazonEKSViewPolicy` | 대부분의 리소스 조회. 범위: 네임스페이스 |
+| `AmazonEKSAdminViewPolicy` | 모든 리소스 조회 — **Secret 포함**. 범위: 네임스페이스·클러스터 |
+| `AmazonEKSAutoNodePolicy` | Auto Mode 노드 컴포넌트(kube-proxy·ipamd·coredns·EBS CSI 등). 범위: 클러스터 |
 
 함정이 셋 있습니다. 첫째, `kubectl auth can-i --list`는 Access Policy로 받은 권한을 보여 주지 않습니다. 권한이 없다고 오해하지 말고 `aws eks list-associated-access-policies`로 확인합니다. 둘째, 쿠버네티스의 RBAC 권한 상승 방지 검사는 RBAC으로 받은 권한만 세기 때문에, Access Policy만 가진 주체는 자기가 가진 권한을 부여하는 `Role`·`ClusterRole`·바인딩을 만들지 못합니다(`AmazonEKSClusterAdminPolicy`는 `escalate`·`bind`을 포함해 예외). RBAC 객체를 관리하게 하려면 Access Entry에 그룹 이름을 지정해 RBAC으로 권한을 주어야 합니다. 셋째, `kubectl --as`로 다른 사용자를 사칭하면 RBAC만 평가되어 Access Policy 권한이 사라집니다.
 

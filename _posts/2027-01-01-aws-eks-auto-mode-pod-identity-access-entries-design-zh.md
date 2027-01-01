@@ -296,14 +296,14 @@ Access Entry与IAM主体一一对应。一个IAM主体不能出现在两个Acces
 
 Access Policy不是IAM策略，而是Kubernetes权限的打包。无法通过API查看内容，也不能修改或新建。主要的有这些。
 
-| 策略 | 权限范围 | 典型范围 |
-|---|---|---|
-| `AmazonEKSClusterAdminPolicy` | 集群管理员（`*`资源与`*`动作） | 集群 |
-| `AmazonEKSAdminPolicy` | 指定命名空间管理员 | 命名空间 |
-| `AmazonEKSEditPolicy` | 编辑资源（读写） | 命名空间 |
-| `AmazonEKSViewPolicy` | 查看大部分资源 | 命名空间 |
-| `AmazonEKSAdminViewPolicy` | 查看所有资源 — **含Secret** | 命名空间或集群 |
-| `AmazonEKSAutoNodePolicy` | Auto Mode节点组件（kube-proxy、ipamd、CoreDNS、EBS CSI等） | 集群 |
+| 策略 | 权限与典型范围 |
+|---|---|
+| `AmazonEKSClusterAdminPolicy` | 集群管理员（`*`资源与`*`动作）。范围：集群 |
+| `AmazonEKSAdminPolicy` | 指定命名空间管理员。范围：命名空间 |
+| `AmazonEKSEditPolicy` | 编辑资源（读写）。范围：命名空间 |
+| `AmazonEKSViewPolicy` | 查看大部分资源。范围：命名空间 |
+| `AmazonEKSAdminViewPolicy` | 查看所有资源 — **含Secret**。范围：命名空间或集群 |
+| `AmazonEKSAutoNodePolicy` | Auto Mode节点组件（kube-proxy、ipamd、CoreDNS、EBS CSI等）。范围：集群 |
 
 三个陷阱。第一，`kubectl auth can-i --list`不会显示通过Access Policy获得的权限，要用`aws eks list-associated-access-policies`确认。第二，Kubernetes的RBAC提权防护只统计通过RBAC获得的权限，因此仅持有Access Policy的主体无法创建授予这些权限的`Role`、`ClusterRole`或绑定（`AmazonEKSClusterAdminPolicy`包含`escalate`、`bind`，是例外）。要让人管理RBAC对象，应在Access Entry上指定组名并通过RBAC授权。第三，用`kubectl --as`模拟其他用户时只评估RBAC，Access Policy权限会消失。
 
