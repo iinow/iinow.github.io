@@ -445,14 +445,14 @@ Step Functions状态机在创建时选择`Standard`（默认）或`Express`，**
 
 Map状态有两种模式。Inline Map在父执行内迭代，最多40个并发，与父执行共享25,000条历史与256KiB输入限制。Distributed Map为每次迭代启动**独立的子执行**，最多**10,000个**并行，并可直接从S3读取输入（CSV、JSON等，输入文件最大10GB）。一个Map Run分派子执行的速度为Express 1,000 TPS、Standard 100 TPS。
 
-| 项目 | Inline Map | Distributed Map |
-|---|---|---|
-| 并发迭代 | 最多40 | 最多10,000 |
-| 输入 | JSON数组 | JSON数组或S3对象 |
-| 执行历史 | 与父执行共享 | 每个子执行独立 |
-| 子执行计费 | 无 | 每次子启动计父转换1次 |
-| 失败容忍 | 无（整体失败） | `ToleratedFailurePercentage`、`Count` |
-| 批处理 | 无 | `ItemBatcher`（最多256KiB） |
+| 项目 | Inline Map · Distributed Map |
+|---|---|
+| 并发迭代 | Inline 最多40 · Distributed 最多10,000 |
+| 输入 | Inline JSON数组 · Distributed JSON数组或S3对象 |
+| 执行历史 | Inline 与父执行共享 · Distributed 每个子执行独立 |
+| 子执行计费 | Inline 无 · Distributed 每次子启动计父转换1次 |
+| 失败容忍 | Inline 无（整体失败） · Distributed `ToleratedFailurePercentage`、`Count` |
+| 批处理 | Inline 无 · Distributed `ItemBatcher`（最多256KiB） |
 
 省略`MaxConcurrency`或设为0时，Step Functions会不加限制地跑10,000个并行子执行。下游是Lambda时会超过账户并发（默认1,000）与函数预留并发，限流会不断堆积。Lambda侧并发计算与SQS批处理可参阅[AWS Lambda实战设计](/zh/posts/aws-lambda-cold-start-concurrency-rds-proxy-design/)。失败超过容忍阈值时Map Run会以`States.ExceedToleratedFailureThreshold`失败，但阈值刚被越过时已经启动的子执行可能还会短暂继续。Express子执行至少运行一次，因此子任务必须幂等。
 

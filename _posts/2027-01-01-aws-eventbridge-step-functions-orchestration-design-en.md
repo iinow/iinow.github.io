@@ -445,14 +445,14 @@ Seoul's Standard transition refill rate of 800/s is the first wall in large orch
 
 The Map state has two modes. Inline Map iterates inside the parent execution, with up to 40 concurrent iterations sharing the parent's 25,000-event history and 256 KiB input limit. Distributed Map starts a **separate child execution per iteration**, up to **10,000** in parallel, and can read input directly from S3 (CSV, JSON, and so on; input files up to 10 GB). A Map Run dispatches children at up to 1,000 TPS for Express and 100 TPS for Standard.
 
-| Item | Inline Map | Distributed Map |
-|---|---|---|
-| Concurrent iterations | Up to 40 | Up to 10,000 |
-| Input | JSON array | JSON array or S3 objects |
-| Execution history | Shared with parent | Separate per child |
-| Child billing | None | One parent transition per start |
-| Failure tolerance | None (all fail) | `ToleratedFailurePercentage`, `Count` |
-| Batching | None | `ItemBatcher` (up to 256 KiB) |
+| Item | Inline Map · Distributed Map |
+|---|---|
+| Concurrent iterations | Inline up to 40 · Distributed up to 10,000 |
+| Input | Inline JSON array · Distributed JSON array or S3 objects |
+| Execution history | Inline shared with parent · Distributed separate per child |
+| Child billing | Inline none · Distributed one parent transition per child start |
+| Failure tolerance | Inline none (all fail) · Distributed `ToleratedFailurePercentage`, `Count` |
+| Batching | Inline none · Distributed `ItemBatcher` (up to 256 KiB) |
 
 If you omit `MaxConcurrency` or set it to 0, Step Functions runs 10,000 children with no limit. When the downstream is Lambda, that exceeds the account concurrency (default 1,000) and function reserved concurrency and piles up throttles. Concurrency math and SQS batching for Lambda are covered in [AWS Lambda in practice](/en/posts/aws-lambda-cold-start-concurrency-rds-proxy-design/). When failures exceed the tolerated threshold the Map Run fails with `States.ExceedToleratedFailureThreshold`, but children already running may continue briefly after the threshold is crossed. Express children run at least once, so child work must be idempotent.
 

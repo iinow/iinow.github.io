@@ -444,14 +444,14 @@ Step Functions 상태 머신은 생성할 때 `Type`을 `Standard`(기본) 또�
 
 Map 상태에는 두 모드가 있습니다. Inline Map은 부모 실행 안에서 반복하며 최대 40 동시 실행, 부모의 25,000 이력과 256KiB 입력 한도를 공유합니다. Distributed Map은 반복마다 **별도 자식 실행**을 만들어 최대 **10,000개**를 병렬로 돌리고, 입력을 S3에서 직접 읽을 수 있습니다(CSV·JSON 등, 입력 파일 최대 10GB). Map Run 하나에서 자식을 디스패치하는 속도는 Express 1,000 TPS, Standard 100 TPS입니다.
 
-| 항목 | Inline Map | Distributed Map |
-|---|---|---|
-| 동시 반복 | 최대 40 | 최대 10,000 |
-| 입력 | JSON 배열 | JSON 배열 또는 S3 객체 |
-| 실행 이력 | 부모와 공유 | 자식별 별도 이력 |
-| 자식 과금 | 없음 | 자식 시작마다 부모 1회 |
-| 실패 허용 | 없음(전체 실패) | `ToleratedFailurePercentage`·`Count` |
-| 배치 | 없음 | `ItemBatcher`(최대 256KiB) |
+| 항목 | Inline Map · Distributed Map |
+|---|---|
+| 동시 반복 | Inline 최대 40 · Distributed 최대 10,000 |
+| 입력 | Inline JSON 배열 · Distributed JSON 배열 또는 S3 객체 |
+| 실행 이력 | Inline 부모와 공유 · Distributed 자식별 별도 |
+| 자식 과금 | Inline 없음 · Distributed 자식 시작마다 부모 1회 |
+| 실패 허용 | Inline 없음(전체 실패) · Distributed `ToleratedFailurePercentage`·`Count` |
+| 배치 | Inline 없음 · Distributed `ItemBatcher`(최대 256KiB) |
 
 `MaxConcurrency`를 생략하거나 0으로 두면 Step Functions는 10,000 병렬을 제한 없이 돌립니다. 다운스트림이 Lambda라면 계정 동시성(기본 1,000)과 함수 예약 동시성을 넘겨 스로틀링이 쌓입니다. Lambda 쪽 동시성 계산과 SQS 배치는 [AWS Lambda 실무 설계](/posts/aws-lambda-cold-start-concurrency-rds-proxy-design/)에 정리해 두었습니다. 실패 허용 임계값을 넘으면 `States.ExceedToleratedFailureThreshold`로 Map Run이 실패하지만, 임계값을 넘긴 직후에도 이미 시작한 자식이 잠시 계속될 수 있습니다. Express 자식은 최소 한 번 실행이므로 자식 작업은 멱등하게 만들어야 합니다.
 

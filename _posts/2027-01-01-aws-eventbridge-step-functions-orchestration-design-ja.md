@@ -445,14 +445,14 @@ Step Functionsのステートマシンは作成時に`Standard`（既定）か`E
 
 Map状態には2つのモードがあります。Inline Mapは親実行の中で反復し、最大40同時実行で、親の25,000履歴と256KiB入力上限を共有します。Distributed Mapは反復ごとに**別の子実行**を起動し、最大**10,000**並列で回せます。入力はS3から直接読めます（CSV・JSONなど、入力ファイル最大10GB）。1つのMap Runが子をディスパッチする速度はExpress 1,000 TPS、Standard 100 TPSです。
 
-| 項目 | Inline Map | Distributed Map |
-|---|---|---|
-| 同時反復 | 最大40 | 最大10,000 |
-| 入力 | JSON配列 | JSON配列またはS3オブジェクト |
-| 実行履歴 | 親と共有 | 子ごとに別履歴 |
-| 子の課金 | なし | 子の起動ごとに親1回 |
-| 失敗許容 | なし（全体失敗） | `ToleratedFailurePercentage`・`Count` |
-| バッチ | なし | `ItemBatcher`（最大256KiB） |
+| 項目 | Inline Map · Distributed Map |
+|---|---|
+| 同時反復 | Inline 最大40 · Distributed 最大10,000 |
+| 入力 | Inline JSON配列 · Distributed JSON配列またはS3オブジェクト |
+| 実行履歴 | Inline 親と共有 · Distributed 子ごとに別履歴 |
+| 子の課金 | Inline なし · Distributed 子の起動ごとに親1回 |
+| 失敗許容 | Inline なし（全体失敗） · Distributed `ToleratedFailurePercentage`・`Count` |
+| バッチ | Inline なし · Distributed `ItemBatcher`（最大256KiB） |
 
 `MaxConcurrency`を省くか0にすると、Step Functionsは10,000並列を制限なく走らせます。下流がLambdaならアカウントの同時実行（既定1,000）と関数の予約同時実行を超えてスロットルが積み上がります。Lambda側の同時実行計算とSQSバッチは[AWS Lambdaの実務設計](/ja/posts/aws-lambda-cold-start-concurrency-rds-proxy-design/)にまとめました。失敗が許容しきい値を超えるとMap Runは`States.ExceedToleratedFailureThreshold`で失敗しますが、しきい値を越えた直後も開始済みの子がしばらく続くことがあります。Expressの子は最低1回実行なので、子の処理は冪等にします。
 
