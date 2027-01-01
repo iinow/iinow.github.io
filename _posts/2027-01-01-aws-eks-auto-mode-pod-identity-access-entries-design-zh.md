@@ -279,14 +279,16 @@ aws eks update-pod-identity-association \
 
 Access Entry与IAM主体一一对应。一个IAM主体不能出现在两个Access Entry里，创建后主体（ARN）和类型都不能改。类型不是权限，而是表示这个主体用来做什么。
 
-| 类型 | 用途 | 自动生成用户名 |
-|---|---|---|
-| `STANDARD` | 普通用户与角色（默认），允许其他账户ARN | 角色则为`arn:aws:sts::…:assumed-role/角色/会话名` |
-| `EC2_LINUX` | Linux、Bottlerocket自管节点角色 | `system:node:` + 私有DNS名 |
-| `EC2_WINDOWS` | Windows自管节点角色 | `system:node:` + 私有DNS名 |
-| `EC2` | Auto Mode自定义NodeClass；以实例ID作为节点名的自管节点 | `system:node:` + 会话名 |
-| `FARGATE_LINUX` | Fargate配置文件 | `system:node:` + 会话名 |
-| `HYBRID_LINUX` | 混合节点 | `system:node:` + 会话名 |
+| 类型 | 用途 |
+|---|---|
+| `STANDARD` | 普通用户与角色（默认），允许其他账户ARN |
+| `EC2_LINUX` | Linux、Bottlerocket自管节点角色 |
+| `EC2_WINDOWS` | Windows自管节点角色 |
+| `EC2` | Auto Mode自定义NodeClass；以实例ID作为节点名的自管节点 |
+| `FARGATE_LINUX` | Fargate配置文件 |
+| `HYBRID_LINUX` | 混合节点 |
+
+如果不写用户名，EKS会按类型自动填写：`STANDARD`角色为`arn:aws:sts::…:assumed-role/角色/会话名`，`EC2_LINUX`、`EC2_WINDOWS`节点为`system:node:`加私有DNS名，`EC2`、`FARGATE_LINUX`、`HYBRID_LINUX`为`system:node:`加会话名。
 
 托管节点组和Fargate配置文件不需要手动创建Access Entry，EKS会自动创建或更新。Access Entry的用户名和Kubernetes组名不能以`system:`、`eks:`、`aws:`、`amazon:`、`iam:`开头。这正是旧的`system:masters`组不能原样搬过来的原因：管理员使用`STANDARD`类型且不带组，再关联`AmazonEKSClusterAdminPolicy`；节点角色使用`EC2_LINUX`、`EC2_WINDOWS`类型（Auto Mode自定义节点用`EC2`）。在自定义用户名里放`SessionName`占位符时，前面必须有冒号。Access Entry不能以服务关联角色（ARN含`aws-service-role`）为主体；删除IAM主体后用同一ARN重建，`roleID`会变化，旧条目会失效，因此应与主体一起删除。
 
@@ -311,7 +313,7 @@ Access Policy不是IAM策略，而是Kubernetes权限的打包。无法通过API
 
 ```mermaid
 flowchart TB
-  S["正在使用aws-auth ConfigMap"] --> E["查看身份映射"]
+  S["正在使用aws-auth"] --> E["查看身份映射"]
   E --> F["用eksctl执行迁移"]
   F --> T{"目标认证模式"}
   T -->|"API_AND_CONFIG_MAP"| P["保留ConfigMap、两者并行"]
@@ -377,12 +379,11 @@ EKS Capabilities于2025年11月30日正式可用（GA），它把Argo CD（持�
 
 ### 4.2 三项能力对比
 
-| 项目 | Argo CD | ACK | kro |
-|---|---|---|---|
-| 作用 | 以Git仓库为源头同步Application并纠正漂移，支持多集群 | 把50多个AWS服务（200多个CRD）作为Kubernetes CR管理 | 用`ResourceGraphDefinition`把多个资源组合成自定义API |
-| 认证与权限 | 必须用IAM Identity Center；全局角色ADMIN、EDITOR、VIEWER加项目角色 | Capability IAM Role加Kubernetes RBAC | Capability IAM Role只用于信任；资源权限由access entry策略决定 |
-| 主要上限 | 每个capability 3,000个Application、100个远程集群、每个Application 150个资源、1,000个Identity Center身份 | 按管理的资源数量计费，按服务提供CRD | 每个RGD 64个资源 |
-| 特点 | 本地集群也需注册；提供UI、CLI与API | 跨账户、跨区域；支持只读资源与read-only adoption | CEL表达式、条件资源、自动推断DAG依赖 |
+| 能力 | 作用、权限与上限 |
+|---|---|
+| Argo CD | GitOps持续部署与多集群。必须用IAM Identity Center；全局角色ADMIN、EDITOR、VIEWER加项目角色。每个capability 3,000个Application、100个远程集群、每个Application 150个资源、1,000个Identity Center身份。本地集群也需注册；提供UI、CLI与API |
+| ACK | 把50多个AWS服务（200多个CRD）作为Kubernetes资源管理。Capability IAM Role加RBAC。跨账户、跨区域；支持只读资源与read-only adoption。按管理的资源数量计费 |
+| kro | 用`ResourceGraphDefinition`把多个资源组合成自定义API。Capability IAM Role只用于信任；资源权限由access entry策略决定。每个RGD 64个资源。CEL表达式、条件资源、自动推断DAG依赖 |
 
 Argo CD只能通过Identity Center登录，不支持本地用户。全局角色（ADMIN、EDITOR、VIEWER）管理的是Argo CD本身，EDITOR和VIEWER如果不另外映射项目角色，连Application都看不到。要从一个Argo CD实例部署到多个集群，需要为每个目标集群注册集群Secret，并在该集群为Argo CD角色创建access entry授权。远程集群的access entry需要手动创建，不会自动生成。
 
@@ -566,11 +567,11 @@ Auto Mode的VPC CNI默认使用**前缀委派（`/28`）**。每个节点预先�
 
 同名的“SecurityGroupPolicy”有三种，很容易混淆。
 
-| 方式 | API组 | 行为 |
-|---|---|---|
-| NodeClass的`podSecurityGroupSelectorTerms` | `eks.amazonaws.com/v1` | 同一NodeClass上的所有Pod使用同一组安全组 |
-| `SecurityGroupPolicy`（Auto Mode，1.36+） | `eks.amazonaws.com/v1` | 按Pod标签或服务账户分配不同安全组 |
-| `SecurityGroupPolicy`（VPC CNI，非Auto Mode） | `vpcresources.k8s.aws/v1beta1` | 非Auto Mode集群的按Pod安全组；规范不兼容 |
+| 方式 | 行为 |
+|---|---|
+| NodeClass的`podSecurityGroupSelectorTerms`（`eks.amazonaws.com/v1`） | 同一NodeClass上的所有Pod使用同一组安全组 |
+| `SecurityGroupPolicy`（Auto Mode，1.36+，`eks.amazonaws.com/v1`） | 按Pod标签或服务账户分配不同安全组 |
+| `SecurityGroupPolicy`（VPC CNI，非Auto Mode，`vpcresources.k8s.aws/v1beta1`） | 非Auto Mode集群的按Pod安全组；规范不兼容 |
 
 Auto Mode的`SecurityGroupPolicy`会为每个策略在每个节点上创建一条干线ENI下的分支ENI，Pod流量经它转发。同一节点上同一策略的Pod之间的流量也会被安全组检查，因此没有自引用入站规则时，同策略Pod之间也无法互通。到IMDS、Pod Identity Agent、kubelet探针和CoreDNS的节点本地流量是例外，不检查。Pod同时匹配两个策略会在Admission阶段被拒绝，为调度器性能考虑每节点建议不超过5个策略。无额外费用，需要K8s 1.36+。
 

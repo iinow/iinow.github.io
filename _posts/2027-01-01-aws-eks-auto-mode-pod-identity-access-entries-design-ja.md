@@ -279,14 +279,16 @@ aws eks update-pod-identity-association \
 
 Access EntryはIAMプリンシパルと一対一です。一つのIAMプリンシパルは二つのAccess Entryに入れられず、作成後にIAMプリンシパル（ARN）とタイプは変えられません。タイプは権限ではなく「何のためのプリンシパルか」を表します。
 
-| タイプ | 用途 | 自動ユーザー名 |
-|---|---|---|
-| `STANDARD` | 一般ユーザー・ロール（既定）。別アカウントのARNも可 | ロールなら`arn:aws:sts::…:assumed-role/ロール/セッション名` |
-| `EC2_LINUX` | Linux・Bottlerocketのセルフマネージドノードロール | `system:node:` + プライベートDNS名 |
-| `EC2_WINDOWS` | Windowsのセルフマネージドノードロール | `system:node:` + プライベートDNS名 |
-| `EC2` | Auto ModeのカスタムNodeClass、インスタンスIDをノード名にするセルフマネージドノード | `system:node:` + セッション名 |
-| `FARGATE_LINUX` | Fargateプロファイル | `system:node:` + セッション名 |
-| `HYBRID_LINUX` | ハイブリッドノード | `system:node:` + セッション名 |
+| タイプ | 用途 |
+|---|---|
+| `STANDARD` | 一般ユーザー・ロール（既定）。別アカウントのARNも可 |
+| `EC2_LINUX` | Linux・Bottlerocketのセルフマネージドノードロール |
+| `EC2_WINDOWS` | Windowsのセルフマネージドノードロール |
+| `EC2` | Auto ModeのカスタムNodeClass、インスタンスIDをノード名にするセルフマネージドノード |
+| `FARGATE_LINUX` | Fargateプロファイル |
+| `HYBRID_LINUX` | ハイブリッドノード |
+
+ユーザー名を自分で書かない場合、EKSがタイプに合わせて埋めます。`STANDARD`のロールなら`arn:aws:sts::…:assumed-role/ロール/セッション名`、`EC2_LINUX`・`EC2_WINDOWS`のノードは`system:node:`の後にプライベートDNS名、`EC2`・`FARGATE_LINUX`・`HYBRID_LINUX`は`system:node:`の後にセッション名です。
 
 マネージドノードグループとFargateプロファイル用のAccess Entryは作る必要がありません。EKSが作成・更新します。Access Entryのユーザー名とグループ名は`system:`、`eks:`、`aws:`、`amazon:`、`iam:`で始められません。以前の`aws-auth`の`system:masters`グループをそのまま移せない理由がこれで、管理者は`STANDARD`タイプにグループなしで`AmazonEKSClusterAdminPolicy`を関連付け、ノードロールは`EC2_LINUX`・`EC2_WINDOWS`（Auto Modeのカスタムノードは`EC2`）タイプで作ります。ユーザー名に`SessionName`のプレースホルダを入れるには前にコロンが必要です。Access Entryはサービスリンクロール（ARNに`aws-service-role`を含むロール）をプリンシパルにできず、IAMプリンシパルを消して同じARNで作り直すと`roleID`が変わりそのエントリは動かないので、一緒に消すのが原則です。
 
@@ -377,12 +379,11 @@ EKS Capabilitiesは2025年11月30日にGAした機能で、Argo CD（CD）、ACK
 
 ### 4.2 三つの機能の比較
 
-| 項目 | Argo CD | ACK | kro |
-|---|---|---|---|
-| 役割 | Gitリポジトリを起点にApplicationを同期・driftを修正、マルチクラスタ | 50以上のAWSサービス（200+ CRD）をKubernetesのCRとして管理 | `ResourceGraphDefinition`で複数リソースをまとめたカスタムAPIを作成 |
-| 認証・権限 | IAM Identity Center必須、グローバル役割ADMIN・EDITOR・VIEWERとプロジェクト役割 | Capability IAM RoleとKubernetes RBAC | Capability IAM Roleは信頼専用、リソース権限はaccess entryポリシー |
-| 主な上限 | capabilityあたりApplication 3,000個、リモートクラスタ100個、Applicationあたりリソース150個、Identity CenterのID 1,000個 | 管理リソース数に応じた課金、サービス別CRD | RGDあたりリソース64個 |
-| 特徴 | ローカルクラスタも登録が必要、UI・CLI・APIを提供 | クロスアカウント・クロスリージョン、読み取り専用リソースとread-only adoption | CEL式・条件付きリソース・DAG依存を自動推論 |
+| 機能 | 役割・権限・上限 |
+|---|---|
+| Argo CD | GitOpsによる継続デプロイとマルチクラスタ。IAM Identity Center必須、グローバル役割ADMIN・EDITOR・VIEWER＋プロジェクト役割。capabilityあたりApplication 3,000個、リモートクラスタ100個、Applicationあたりリソース150個、Identity CenterのID 1,000個。ローカルクラスタも登録が必要、UI・CLI・APIを提供 |
+| ACK | 50以上のAWSサービス（200+ CRD）をKubernetesのCRとして管理。Capability IAM Role＋RBAC。クロスアカウント・クロスリージョン、読み取り専用リソースとread-only adoption。管理リソース数に応じて課金 |
+| kro | `ResourceGraphDefinition`で複数リソースをまとめたカスタムAPIを作成。Capability IAM Roleは信頼専用、リソース権限はaccess entryポリシー。RGDあたりリソース64個。CEL式・条件付きリソース・DAG依存を自動推論 |
 
 Argo CDはIdentity Centerでしかログインできず、ローカルユーザーはないです。グローバル役割（ADMIN・EDITOR・VIEWER）はArgo CD自体への権限なので、EDITORとVIEWERはプロジェクト役割を別にマッピングしないとApplicationを見られません。一つのArgo CDインスタンスから複数クラスタへ配備するには、対象クラスタごとにクラスタシークレットを登録し、そのクラスタにArgo CDロールのaccess entryを作って権限を与えます。リモートクラスタのaccess entryは自動ではなく手動で作ります。
 
@@ -566,11 +567,11 @@ Auto ModeのVPC CNIは既定で**プレフィックス委任（`/28`）**を使�
 
 同じ「SecurityGroupPolicy」が三つあるので混同しやすいです。
 
-| 方式 | APIグループ | 動作 |
-|---|---|---|
-| NodeClassの`podSecurityGroupSelectorTerms` | `eks.amazonaws.com/v1` | 同じNodeClassの全Podに同じセキュリティグループ |
-| `SecurityGroupPolicy`（Auto Mode、1.36+） | `eks.amazonaws.com/v1` | Podラベル・サービスアカウントごとに異なるセキュリティグループ |
-| `SecurityGroupPolicy`（VPC CNI、非Auto Mode） | `vpcresources.k8s.aws/v1beta1` | 非Auto ModeクラスタのPod単位セキュリティグループ。スペック非互換 |
+| 方式 | 動作 |
+|---|---|
+| NodeClassの`podSecurityGroupSelectorTerms`（`eks.amazonaws.com/v1`） | 同じNodeClassの全Podに同じセキュリティグループ |
+| `SecurityGroupPolicy`（Auto Mode、1.36+、`eks.amazonaws.com/v1`） | Podラベル・サービスアカウントごとに異なるセキュリティグループ |
+| `SecurityGroupPolicy`（VPC CNI、非Auto Mode、`vpcresources.k8s.aws/v1beta1`） | 非Auto ModeクラスタのPod単位セキュリティグループ。スペック非互換 |
 
 Auto Modeの`SecurityGroupPolicy`はポリシーごとにノードへトランクENIのブランチENIを一つ作り、その上でPod通信を通します。同じノードの同じポリシーのPod同士の通信もセキュリティグループで検査されるので、自己参照のインバウンドルールがないと同じポリシー同士でも通信が止まります。IMDS、Pod Identity Agent、kubeletのプローブ、CoreDNSへのノードローカル通信は例外で検査されません。Podが二つのポリシーに同時に一致するとAdmissionで拒否され、ノードあたり5ポリシー以下がスケジューラ性能に良いです。追加料金はなくK8s 1.36+です。
 

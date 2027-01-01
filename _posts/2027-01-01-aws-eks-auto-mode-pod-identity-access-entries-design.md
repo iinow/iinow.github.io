@@ -278,14 +278,16 @@ aws eks update-pod-identity-association \
 
 Access Entry는 IAM 주체 하나와 일대일입니다. 한 IAM 주체는 Access Entry 두 개에 들어갈 수 없고, 만든 뒤에는 IAM 주체(ARN)와 타입을 바꿀 수 없습니다. 타입은 권한이 아니라 “무엇을 위한 주체인가”를 나타냅니다.
 
-| 타입 | 용도 | 자동 사용자 이름 |
-|---|---|---|
-| `STANDARD` | 일반 사용자·역할(기본값). 다른 계정 ARN도 가능 | 역할이면 `arn:aws:sts::…:assumed-role/역할/세션이름` |
-| `EC2_LINUX` | Linux·Bottlerocket 자체 관리 노드 역할 | `system:node:` + 프라이빗 DNS 이름 |
-| `EC2_WINDOWS` | Windows 자체 관리 노드 역할 | `system:node:` + 프라이빗 DNS 이름 |
-| `EC2` | Auto Mode 커스텀 NodeClass, 인스턴스 ID를 노드 이름으로 쓰는 자체 관리 노드 | `system:node:` + 세션 이름 |
-| `FARGATE_LINUX` | Fargate 프로필 | `system:node:` + 세션 이름 |
-| `HYBRID_LINUX` | 하이브리드 노드 | `system:node:` + 세션 이름 |
+| 타입 | 용도 |
+|---|---|
+| `STANDARD` | 일반 사용자·역할(기본값). 다른 계정 ARN도 가능 |
+| `EC2_LINUX` | Linux·Bottlerocket 자체 관리 노드 역할 |
+| `EC2_WINDOWS` | Windows 자체 관리 노드 역할 |
+| `EC2` | Auto Mode 커스텀 NodeClass, 인스턴스 ID를 노드 이름으로 쓰는 자체 관리 노드 |
+| `FARGATE_LINUX` | Fargate 프로필 |
+| `HYBRID_LINUX` | 하이브리드 노드 |
+
+사용자 이름을 따로 적지 않으면 EKS가 타입에 맞춰 채웁니다. `STANDARD` 역할이면 `arn:aws:sts::…:assumed-role/역할/세션이름`이고, `EC2_LINUX`·`EC2_WINDOWS` 노드는 `system:node:` 뒤에 프라이빗 DNS 이름, `EC2`·`FARGATE_LINUX`·`HYBRID_LINUX`는 `system:node:` 뒤에 세션 이름이 붙습니다.
 
 Managed Node Group과 Fargate 프로필용 Access Entry는 만들 필요가 없습니다. EKS가 알아서 만들거나 갱신합니다. 그리고 Access Entry의 사용자 이름과 그룹 이름은 `system:`, `eks:`, `aws:`, `amazon:`, `iam:`으로 시작할 수 없습니다. 예전 `aws-auth`의 `system:masters` 그룹을 그대로 옮길 수 없는 이유가 이것이고, 관리자는 `STANDARD` 타입에 그룹 없이 `AmazonEKSClusterAdminPolicy`를 연결하고, 노드 역할은 `EC2_LINUX`·`EC2_WINDOWS`(Auto Mode 커스텀 노드는 `EC2`) 타입으로 만듭니다. 사용자 이름에 `SessionName` 자리표시자를 넣으려면 앞에 콜론이 있어야 합니다. Access Entry는 서비스 연결 역할(ARN에 `aws-service-role`이 들어간 역할)을 주체로 받지 않으며, IAM 주체를 지웠다가 같은 ARN으로 다시 만들면 `roleID`가 달라져 그 엔트리는 동작하지 않으므로 함께 지우는 것이 원칙입니다.
 
@@ -310,8 +312,8 @@ Access Policy는 IAM 정책이 아니라 쿠버네티스 권한 묶음입니다.
 
 ```mermaid
 flowchart TB
-  S["aws-auth ConfigMap 사용 중"] --> E["eksctl get iamidentitymapping"]
-  E --> F["eksctl migrate-to-access-entry"]
+  S["aws-auth ConfigMap 사용 중"] --> E["ID 매핑 조회"]
+  E --> F["eksctl로 마이그레이션"]
   F --> T{"대상 인증 모드"}
   T -->|"API_AND_CONFIG_MAP"| P["ConfigMap 유지·양쪽 병행"]
   T -->|"API"| D["ConfigMap 삭제"]
@@ -376,12 +378,11 @@ EKS Capabilities는 2025년 11월 30일 GA된 기능으로, Argo CD(CD), ACK(AWS
 
 ### 4.2 세 가지 기능 비교
 
-| 항목 | Argo CD | ACK | kro |
-|---|---|---|---|
-| 하는 일 | Git 저장소를 소스로 Application 동기화·드리프트 교정, 멀티클러스터 | 50개 이상 AWS 서비스(200+ CRD)를 쿠버네티스 CR로 관리 | `ResourceGraphDefinition`으로 여러 리소스를 묶은 커스텀 API 생성 |
-| 인증·권한 | IAM Identity Center 필수, 전역 역할 ADMIN·EDITOR·VIEWER + 프로젝트 역할 | Capability IAM Role + Kubernetes RBAC | Capability IAM Role은 신뢰 전용, 리소스 권한은 access entry 정책 |
-| 주요 한도 | capability당 Application 3,000개, 원격 클러스터 100개, Application당 리소스 150개, Identity Center 신원 1,000개 | 관리하는 리소스 수만큼 과금, 서비스별 CRD | RGD당 리소스 64개 |
-| 특징 | 로컬 클러스터도 등록 필요, UI·CLI·API 제공 | 교차 계정·교차 리전, 읽기 전용 리소스와 read-only adoption | CEL 식·조건부 리소스·DAG 의존성 자동 추론 |
+| 기능 | 역할·권한·한도 |
+|---|---|
+| Argo CD | GitOps 지속 배포와 멀티클러스터. IAM Identity Center 필수, 전역 역할 ADMIN·EDITOR·VIEWER + 프로젝트 역할. capability당 Application 3,000개, 원격 클러스터 100개, Application당 리소스 150개, Identity Center 신원 1,000개. 로컬 클러스터도 등록 필요, UI·CLI·API 제공 |
+| ACK | 50개 이상 AWS 서비스(200+ CRD)를 Kubernetes CR로 관리. Capability IAM Role + RBAC. 교차 계정·교차 리전, 읽기 전용 리소스와 read-only adoption. 관리 리소스 수만큼 과금 |
+| kro | `ResourceGraphDefinition`으로 여러 리소스를 묶은 커스텀 API 생성. Capability IAM Role은 신뢰 전용, 리소스 권한은 access entry 정책. RGD당 리소스 64개. CEL 식·조건부 리소스·DAG 의존성 자동 추론 |
 
 Argo CD는 Identity Center로만 로그인할 수 있고 로컬 사용자는 없습니다. 전역 역할(ADMIN·EDITOR·VIEWER)은 Argo CD 자체에 대한 권한이라, EDITOR와 VIEWER는 프로젝트 역할을 따로 매핑하지 않으면 Application을 보지 못합니다. 하나의 Argo CD 인스턴스에서 여러 클러스터에 배포하려면 대상 클러스터마다 클러스터 시크릿을 등록하고, 그 클러스터에 Argo CD 역할의 access entry를 만들어 권한을 줍니다. 원격 클러스터의 access entry는 자동이 아니라 수동으로 만들어야 합니다.
 
@@ -565,11 +566,11 @@ Auto Mode의 VPC CNI는 기본으로 **프리픽스 위임(`/28`)** 을 씁니�
 
 같은 이름의 “SecurityGroupPolicy”가 세 가지라 헷갈리기 쉽습니다.
 
-| 방식 | API 그룹 | 동작 |
-|---|---|---|
-| NodeClass `podSecurityGroupSelectorTerms` | `eks.amazonaws.com/v1` | 같은 NodeClass의 모든 파드에 같은 보안 그룹 |
-| `SecurityGroupPolicy`(Auto Mode, 1.36+) | `eks.amazonaws.com/v1` | 파드 라벨·서비스 어카운트별로 다른 보안 그룹 |
-| `SecurityGroupPolicy`(VPC CNI, 비-Auto Mode) | `vpcresources.k8s.aws/v1beta1` | 비-Auto Mode 클러스터의 파드별 보안 그룹. 스펙 비호환 |
+| 방식 | 동작 |
+|---|---|
+| NodeClass `podSecurityGroupSelectorTerms` (`eks.amazonaws.com/v1`) | 같은 NodeClass의 모든 파드에 같은 보안 그룹 |
+| `SecurityGroupPolicy` (Auto Mode, 1.36+, `eks.amazonaws.com/v1`) | 파드 라벨·서비스 어카운트별로 다른 보안 그룹 |
+| `SecurityGroupPolicy` (VPC CNI, 비-Auto Mode, `vpcresources.k8s.aws/v1beta1`) | 비-Auto Mode 클러스터의 파드별 보안 그룹. 스펙 비호환 |
 
 Auto Mode의 `SecurityGroupPolicy`는 정책마다 노드에 트렁크 ENI의 브랜치 ENI를 하나 만들고 그 위로 파드 트래픽을 보냅니다. 같은 노드의 같은 정책 파드끼리 오가는 트래픽도 보안 그룹으로 검사하므로, 자기 참조 인바운드 규칙이 없으면 같은 정책끼리도 통신이 막힙니다. IMDS, Pod Identity Agent, kubelet 프로브, CoreDNS로 가는 노드 로컬 트래픽은 예외로 검사하지 않습니다. 파드가 두 정책에 동시에 매칭되면 Admission에서 거부되고, 노드당 정책은 5개 이하가 스케줄러 성능에 좋습니다. 추가 비용은 없으며 K8s 1.36+입니다.
 

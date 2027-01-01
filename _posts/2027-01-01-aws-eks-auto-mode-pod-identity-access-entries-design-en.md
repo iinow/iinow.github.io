@@ -14,7 +14,7 @@ permalink: /en/posts/aws-eks-auto-mode-pod-identity-access-entries-design/
   <div><dt>Standard support</dt><dd>14<small>months</small></dd></div>
   <div><dt>Extended per hour</dt><dd>$0.60</dd></div>
   <div><dt>Auto Mode node life</dt><dd>21<small>days</small></dd></div>
-  <div><dt>IRSA OIDC limit</dt><dd>100<small>per account</small></dd></div>
+  <div><dt>IRSA OIDC limit</dt><dd>100</dd></div>
 </dl>
 
 Designing an EKS cluster involves more decisions than it first seems. You have to decide who patches the nodes, which IAM role a Pod uses to call AWS, where people get their `kubectl` permissions, which nodes run the GitOps controller, and how long you can wait before upgrading the Kubernetes version. Between late 2025 and the end of 2026, all five areas changed significantly. Auto Mode changed the node contract itself, Capabilities moved Argo CD, ACK, and kro out of the cluster, the `aws-auth` ConfigMap became deprecated, and Extended Support quietly charges $0.60 per hour.
@@ -153,7 +153,7 @@ flowchart TB
   Q1 -->|"yes"| M["Managed Node Group"]
   Q1 -->|"no"| Q2{"GPU or EFA training"}
   Q2 -->|"yes"| A1["Auto Mode custom NodePool"]
-  Q2 -->|"no"| Q3{"SSH, custom AMI, host control"}
+  Q2 -->|"no"| Q3{"Host access needed"}
   Q3 -->|"yes"| K["MNG or own Karpenter"]
   Q3 -->|"no"| Q4{"Ops capacity and bursts"}
   Q4 -->|"spare capacity"| A2["Auto Mode default pool"]
@@ -279,14 +279,16 @@ In `API_AND_CONFIG_MAP` mode, if the same IAM principal (role) is mapped in both
 
 An Access Entry is one-to-one with an IAM principal. One principal cannot be in two Access Entries, and after creation neither the principal ARN nor the type can change. Type is not permission; it says what the principal is for.
 
-| Type | Use | Generated username |
-|---|---|---|
-| `STANDARD` | General users and roles (default); cross-account ARNs allowed | For roles, `arn:aws:sts::…:assumed-role/role/session` |
-| `EC2_LINUX` | Linux and Bottlerocket self-managed node roles | `system:node:` plus private DNS name |
-| `EC2_WINDOWS` | Windows self-managed node roles | `system:node:` plus private DNS name |
-| `EC2` | Auto Mode custom NodeClasses; self-managed nodes using the instance ID as node name | `system:node:` plus session name |
-| `FARGATE_LINUX` | Fargate profiles | `system:node:` plus session name |
-| `HYBRID_LINUX` | Hybrid nodes | `system:node:` plus session name |
+| Type | Use |
+|---|---|
+| `STANDARD` | General users and roles (default); cross-account ARNs allowed |
+| `EC2_LINUX` | Linux and Bottlerocket self-managed node roles |
+| `EC2_WINDOWS` | Windows self-managed node roles |
+| `EC2` | Auto Mode custom NodeClasses; self-managed nodes using the instance ID as node name |
+| `FARGATE_LINUX` | Fargate profiles |
+| `HYBRID_LINUX` | Hybrid nodes |
+
+When you do not supply a username, EKS fills one in by type: for a `STANDARD` role it is `arn:aws:sts::…:assumed-role/role/session`; for `EC2_LINUX` and `EC2_WINDOWS` nodes it is `system:node:` plus the private DNS name; for `EC2`, `FARGATE_LINUX`, and `HYBRID_LINUX` it is `system:node:` plus the session name.
 
 You do not create Access Entries for managed node groups or Fargate profiles; EKS creates or updates them. Usernames and Kubernetes group names on Access Entries cannot start with `system:`, `eks:`, `aws:`, `amazon:`, or `iam:`. That is why the old `system:masters` group cannot be copied: administrators use a `STANDARD` entry with no groups plus `AmazonEKSClusterAdminPolicy`, and node roles use the `EC2_LINUX` or `EC2_WINDOWS` type (`EC2` for Auto Mode custom nodes). To include the `SessionName` placeholder in a custom username, put a colon before it. Access Entries cannot use service-linked roles (ARNs with `aws-service-role`) as principals, and if you delete an IAM principal and recreate it with the same ARN, the `roleID` changes and the old entry stops working — delete the entry with the principal.
 
@@ -377,12 +379,11 @@ EKS Capabilities became generally available on November 30, 2025. It runs Argo C
 
 ### 4.2 Comparing the three capabilities
 
-| Aspect | Argo CD | ACK | kro |
-|---|---|---|---|
-| What it does | Syncs Applications from Git and corrects drift; multi-cluster | Manages 50+ AWS services (200+ CRDs) as Kubernetes resources | Creates a custom API by composing resources in a `ResourceGraphDefinition` |
-| Auth and permissions | IAM Identity Center required; global roles ADMIN, EDITOR, VIEWER plus project roles | Capability IAM Role plus Kubernetes RBAC | Capability IAM Role is trust-only; resource permissions via access entries |
-| Key limits | 3,000 Applications, 100 remote clusters, 150 resources per Application, 1,000 Identity Center identities per capability | Billed per managed resource; CRDs per service | 64 resources per RGD |
-| Notes | Local cluster must be registered too; UI, CLI, and API provided | Cross-account and cross-Region; read-only resources and read-only adoption | CEL expressions, conditional resources, automatic DAG dependency inference |
+| Capability | Role, permissions, and limits |
+|---|---|
+| Argo CD | GitOps continuous delivery and multi-cluster. Requires IAM Identity Center; global roles ADMIN, EDITOR, VIEWER plus project roles. 3,000 Applications, 100 remote clusters, 150 resources per Application, 1,000 Identity Center identities per capability. Local cluster must be registered too; UI, CLI, and API provided |
+| ACK | Manages 50+ AWS services (200+ CRDs) as Kubernetes resources. Capability IAM Role plus RBAC. Cross-account and cross-Region; read-only resources and read-only adoption. Billed per managed resource |
+| kro | Creates a custom API composing resources in a `ResourceGraphDefinition`. Capability IAM Role is trust-only; resource permissions via access entries. 64 resources per RGD. CEL expressions, conditional resources, automatic DAG dependency inference |
 
 Argo CD only authenticates through Identity Center; local users are not supported. The global roles (ADMIN, EDITOR, VIEWER) govern Argo CD itself, so EDITOR and VIEWER users cannot even see Applications unless a project role is mapped. To deploy to multiple clusters from one Argo CD instance, register a cluster secret for each target cluster and create an access entry for the Argo CD role in that cluster. Remote cluster access entries are manual, not automatic.
 
@@ -566,11 +567,11 @@ To separate Pod subnets and security groups from nodes, specify `podSubnetSelect
 
 Three different things are called "SecurityGroupPolicy," so keep them straight.
 
-| Mechanism | API group | Behavior |
-|---|---|---|
-| NodeClass `podSecurityGroupSelectorTerms` | `eks.amazonaws.com/v1` | Same security groups for every Pod on nodes of that NodeClass |
-| `SecurityGroupPolicy` (Auto Mode, 1.36+) | `eks.amazonaws.com/v1` | Different security groups per Pod label or service account |
-| `SecurityGroupPolicy` (VPC CNI, non-Auto Mode) | `vpcresources.k8s.aws/v1beta1` | Per-Pod security groups on non-Auto Mode clusters; spec incompatible |
+| Mechanism | Behavior |
+|---|---|
+| NodeClass `podSecurityGroupSelectorTerms` (`eks.amazonaws.com/v1`) | Same security groups for every Pod on nodes of that NodeClass |
+| `SecurityGroupPolicy` (Auto Mode, 1.36+, `eks.amazonaws.com/v1`) | Different security groups per Pod label or service account |
+| `SecurityGroupPolicy` (VPC CNI, non-Auto Mode, `vpcresources.k8s.aws/v1beta1`) | Per-Pod security groups on non-Auto Mode clusters; spec incompatible |
 
 The Auto Mode `SecurityGroupPolicy` attaches one branch ENI per policy on each node (behind the trunk ENI) and sends matched Pod traffic through it. Traffic between two Pods under the same policy on the same node is also evaluated, so without a self-referencing inbound rule those Pods cannot reach each other. Node-local traffic to IMDS, the Pod Identity Agent, kubelet probes, and CoreDNS is exempt. A Pod matching two policies is rejected at admission, and no more than five policies per node is recommended for scheduler performance. It costs nothing extra and needs Kubernetes 1.36+.
 
