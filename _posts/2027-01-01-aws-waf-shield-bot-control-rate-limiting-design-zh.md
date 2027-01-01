@@ -178,11 +178,11 @@ WCU（web ACL capacity units）衡量规则和规则组运行所需的资源。�
 | Amazon IP reputation list | 25 |
 | Anonymous IP list | 50 |
 | Bot Control（`AWSManagedRulesBotControlRuleSet`） | 50 |
-| Fraud Control ATP / ACFP | 各 50 |
+| Fraud Control ATP / ACFP | 各&nbsp;50 |
 | Anti-DDoS（`AWSManagedRulesAntiDDoSRuleSet`） | 50 |
 | API Security（`AWSManagedRulesAPISecurityRuleSet`） | 500 |
 | AI Security（`AWSManagedRulesAISecurityRuleSet`） | 400 |
-| Rate-Based 规则 | 2 + 30/键 |
+| Rate-Based 规则 | 2+30/键 |
 
 例如 Core 700 + Known bad inputs 200 + IP reputation 25 + Anonymous IP 50 + Bot Control 50 + Anti-DDoS 50 + 两条 rate-based（各 2 个自定义键，62 × 2）+ ATP 50 + API Security 500 + AI Security 400，合计约 2,150 WCU，在包含的 2,500 之内；再加上自定义规则和正则匹配很快会超过 2,500。新定价下超出 2,500 可以通过 Service Quotas 增额，请求单价不变，但 5,000 的硬上限仍在。
 
@@ -199,10 +199,10 @@ WAF 看不到整个请求，宿主服务转给 WAF 的数据量有上限。
 
 | 资源 | 默认 → 最大 |
 |---|---|
-| AppSync | 8 KB（固定） |
-| Application Load Balancer | 8 → 64 KB |
-| CloudFront、API Gateway REST、Cognito、App Runner、Verified Access、AgentCore Gateway、ELB for Envoy | 16 → 64 KB |
-| 请求头 / Cookie | 8 KB·200 个 |
+| AppSync | 8&nbsp;KB（固定） |
+| Application Load Balancer | 8&nbsp;→&nbsp;64&nbsp;KB |
+| CloudFront、API Gateway REST、Cognito、App Runner、Verified Access、AgentCore Gateway、ELB for Envoy | 16&nbsp;→&nbsp;64&nbsp;KB |
+| 请求头 / Cookie | 8&nbsp;KB·200&nbsp;个 |
 
 - **提升档位**：ALB 为 8·16·32·48·64 KB，CloudFront 等为 16·32·48·64 KB。请求头与 Cookie 上限 8 KB·200 个，指定单个请求头时不受此限制，检查完整值。
 - **gRPC 流量忽略请求体检查规则。** 即便在 CloudFront 或 ALB 的 web ACL 上开启了请求体规则，gRPC 请求也不会应用，其他规则照常生效。

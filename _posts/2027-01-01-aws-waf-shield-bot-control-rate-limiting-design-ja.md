@@ -178,11 +178,11 @@ WCU（web ACL capacity units）は、ルールやルールグループが実行�
 | Amazon IP reputation list | 25 |
 | Anonymous IP list | 50 |
 | Bot Control（`AWSManagedRulesBotControlRuleSet`） | 50 |
-| Fraud Control ATP / ACFP | 各50 |
+| Fraud Control ATP / ACFP | 各&nbsp;50 |
 | Anti-DDoS（`AWSManagedRulesAntiDDoSRuleSet`） | 50 |
 | API Security（`AWSManagedRulesAPISecurityRuleSet`） | 500 |
 | AI Security（`AWSManagedRulesAISecurityRuleSet`） | 400 |
-| Rate-Basedルール | 基本2 + 30/キー |
+| Rate-Basedルール | 基本2+30/キー |
 
 たとえばCore 700 + Known bad inputs 200 + IP reputation 25 + Anonymous IP 50 + Bot Control 50 + Anti-DDoS 50 + rate-based 2つ（カスタムキー2つずつ → 62 × 2）+ ATP 50 + API Security 500 + AI Security 400を一つのweb ACLに入れると約2,150 WCUです。2,500の内含容量に収まりますが、ここにカスタムルールや正規表現マッチングが加わるとすぐ2,500を超えます。新料金では2,500超もService Quotasの増枠で使え、リクエスト単価は上がりませんが、5,000の絶対上限はそのままです。
 
@@ -199,10 +199,10 @@ WAFはリクエスト全体を見ません。ホストサービスがWAFに渡�
 
 | リソース | デフォルト → 最大 |
 |---|---|
-| AppSync | 8 KB（固定） |
-| Application Load Balancer | 8 → 64 KB |
-| CloudFront、API Gateway REST、Cognito、App Runner、Verified Access、AgentCore Gateway、ELB for Envoy | 16 → 64 KB |
-| ヘッダー / Cookie | 8 KB・200個 |
+| AppSync | 8&nbsp;KB（固定） |
+| Application Load Balancer | 8&nbsp;→&nbsp;64&nbsp;KB |
+| CloudFront、API Gateway REST、Cognito、App Runner、Verified Access、AgentCore Gateway、ELB for Envoy | 16&nbsp;→&nbsp;64&nbsp;KB |
+| ヘッダー / Cookie | 8&nbsp;KB・200&nbsp;個 |
 
 - **引き上げ単位**：ALBは8・16・32・48・64 KB、CloudFrontなどは16・32・48・64 KBです。ヘッダー・Cookieは8 KB・200個までで、単一ヘッダーを指定するとこの制限なしに全体の値を検査します。
 - **gRPCトラフィックはボディ検査ルールを無視します。** CloudFrontやALBのweb ACLでボディ検査ルールを有効にしてもgRPCリクエストには適用されず、他のルールだけが適用されます。

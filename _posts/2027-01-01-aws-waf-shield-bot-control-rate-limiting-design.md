@@ -177,11 +177,11 @@ WCU(web ACL capacity units)는 규칙과 규칙 그룹이 실행에 쓰는 용�
 | Amazon IP reputation list | 25 |
 | Anonymous IP list | 50 |
 | Bot Control (`AWSManagedRulesBotControlRuleSet`) | 50 |
-| Fraud Control ATP / ACFP | 각 50 |
+| Fraud Control ATP / ACFP | 각&nbsp;50 |
 | Anti-DDoS (`AWSManagedRulesAntiDDoSRuleSet`) | 50 |
 | API Security (`AWSManagedRulesAPISecurityRuleSet`) | 500 |
 | AI Security (`AWSManagedRulesAISecurityRuleSet`) | 400 |
-| Rate-Based 규칙 | 2 + 30/키 |
+| Rate-Based 규칙 | 2+30/키 |
 
 예를 들어 Core 700 + Known bad inputs 200 + IP 평판 25 + Anonymous IP 50 + Bot Control 50 + Anti-DDoS 50 + rate-based 두 개(커스텀 키 2개씩 → 62 × 2) + ATP 50 + API Security 500 + AI Security 400을 모두 한 web ACL에 넣으면 약 2,150 WCU입니다. 2,500 포함 용량 안에 들어오지만, 여기에 커스텀 규칙과 정규식 매칭이 붙으면 금방 2,500을 넘습니다. 새 요금에서는 2,500 초과분도 Service Quotas 증설로 쓸 수 있고 요청 단가는 오르지 않지만, 5,000 절대 상한은 그대로입니다.
 
@@ -198,10 +198,10 @@ WAF는 요청 전체를 보지 않습니다. 호스트 서비스가 WAF로 넘�
 
 | 리소스 | 기본 → 최대 |
 |---|---|
-| AppSync | 8 KB(고정) |
-| Application Load Balancer | 8 → 64 KB |
-| CloudFront, API Gateway REST, Cognito, App Runner, Verified Access, AgentCore Gateway, ELB for Envoy | 16 → 64 KB |
-| 헤더 / 쿠키 | 8 KB·200개 |
+| AppSync | 8&nbsp;KB(고정) |
+| Application Load Balancer | 8&nbsp;→&nbsp;64&nbsp;KB |
+| CloudFront, API Gateway REST, Cognito, App Runner, Verified Access, AgentCore Gateway, ELB for Envoy | 16&nbsp;→&nbsp;64&nbsp;KB |
+| 헤더 / 쿠키 | 8&nbsp;KB·200&nbsp;개 |
 
 - **올리는 단위**: ALB는 8·16·32·48·64 KB, CloudFront 등은 16·32·48·64 KB입니다. 헤더·쿠키는 8 KB·200개까지이고, 단일 헤더를 지정하면 이 제한 없이 전체 값을 검사합니다.
 - **gRPC 트래픽은 바디 검사 규칙을 무시합니다.** CloudFront나 ALB의 web ACL에 바디 검사 규칙을 켜 두어도 gRPC 요청에는 적용되지 않고, 다른 규칙만 적용됩니다.
