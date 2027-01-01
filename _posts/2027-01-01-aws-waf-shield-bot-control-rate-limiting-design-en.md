@@ -172,17 +172,17 @@ WCUs (web ACL capacity units) measure the operating resources a rule or rule gro
 
 | Rule or rule group | WCUs |
 |---|---|
-| Core rule set (`AWSManagedRulesCommonRuleSet`) | 700 |
-| Known bad inputs (`AWSManagedRulesKnownBadInputsRuleSet`) | 200 |
-| Admin protection | 100 |
-| Amazon IP reputation list | 25 |
-| Anonymous IP list | 50 |
-| Bot Control (`AWSManagedRulesBotControlRuleSet`) | 50 |
-| Fraud Control ATP / ACFP | 50&nbsp;each |
-| Anti-DDoS (`AWSManagedRulesAntiDDoSRuleSet`) | 50 |
-| API Security (`AWSManagedRulesAPISecurityRuleSet`) | 500 |
-| AI Security (`AWSManagedRulesAISecurityRuleSet`) | 400 |
-| Rate-based rule | 2+30/key |
+| Core rule set (`AWSManagedRulesCommonRuleSet`) | `700` |
+| Known bad inputs (`AWSManagedRulesKnownBadInputsRuleSet`) | `200` |
+| Admin protection | `100` |
+| Amazon IP reputation list | `25` |
+| Anonymous IP list | `50` |
+| Bot Control (`AWSManagedRulesBotControlRuleSet`) | `50` |
+| Fraud Control ATP / ACFP | `50 each` |
+| Anti-DDoS (`AWSManagedRulesAntiDDoSRuleSet`) | `50` |
+| API Security (`AWSManagedRulesAPISecurityRuleSet`) | `500` |
+| AI Security (`AWSManagedRulesAISecurityRuleSet`) | `400` |
+| Rate-based rule | `2+30/key` |
 
 For example, Core 700 + Known bad inputs 200 + IP reputation 25 + Anonymous IP 50 + Bot Control 50 + Anti-DDoS 50 + two rate-based rules (two custom keys each, 62 × 2) + ATP 50 + API Security 500 + AI Security 400 comes to about 2,150 WCUs. That fits in the 2,500 included, but custom rules and regex matching push it past 2,500 quickly. Under the new pricing you can request a Service Quotas increase beyond 2,500 without paying a higher request rate, but the 5,000 hard ceiling remains.
 
@@ -199,10 +199,10 @@ AWS WAF does not see the whole request. The host service forwards only up to a l
 
 | Resource | Default → maximum |
 |---|---|
-| AppSync | 8&nbsp;KB&nbsp;(fixed) |
-| Application Load Balancer | 8&nbsp;→&nbsp;64&nbsp;KB |
-| CloudFront, API Gateway REST, Cognito, App Runner, Verified Access, AgentCore Gateway, ELB for Envoy | 16&nbsp;→&nbsp;64&nbsp;KB |
-| Headers / cookies | 8&nbsp;KB,&nbsp;200&nbsp;items |
+| AppSync | `8 KB (fixed)` |
+| Application Load Balancer | `8 → 64 KB` |
+| CloudFront, API Gateway REST, Cognito, App Runner, Verified Access, AgentCore Gateway, ELB for Envoy | `16 → 64 KB` |
+| Headers / cookies | `8 KB, 200 items` |
 
 - **Step sizes**: ALB offers 8, 16, 32, 48, and 64 KB; the other types offer 16, 32, 48, and 64 KB. Headers and cookies are capped at 8 KB and 200 items, and a single-header match inspects the full header value without those limits.
 - **gRPC traffic ignores request body inspection rules.** Even with body rules enabled on a CloudFront or ALB web ACL, gRPC requests skip them; all other rules still apply.
