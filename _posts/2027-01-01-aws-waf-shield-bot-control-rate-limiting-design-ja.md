@@ -170,7 +170,7 @@ flowchart TB
 
 WCU（web ACL capacity units）は、ルールやルールグループが実行に使うリソースを計量した値です。アカウント・リージョンごとのデフォルトのquotaは、web ACL 100個、ルールグループ100個、IP set 100個、正規表現パターンset 10個で、web ACLあたり毎秒リクエスト数は100,000（CloudFrontはCloudFront側の上限）です。**web ACLとルールグループ一つのWCU上限は5,000で固定** であり、増やせません。
 
-| ルール・ルールグループ | WCU |
+| ルール・グループ | WCU |
 |---|---|
 | Core rule set（`AWSManagedRulesCommonRuleSet`） | `700` |
 | Known bad inputs（`AWSManagedRulesKnownBadInputsRuleSet`） | `200` |
@@ -182,7 +182,7 @@ WCU（web ACL capacity units）は、ルールやルールグループが実行�
 | Anti-DDoS（`AWSManagedRulesAntiDDoSRuleSet`） | `50` |
 | API Security（`AWSManagedRulesAPISecurityRuleSet`） | `500` |
 | AI Security（`AWSManagedRulesAISecurityRuleSet`） | `400` |
-| Rate-Basedルール | `基本2+30/キー` |
+| Rate-Basedルール | `2+30/キー` |
 
 たとえばCore 700 + Known bad inputs 200 + IP reputation 25 + Anonymous IP 50 + Bot Control 50 + Anti-DDoS 50 + rate-based 2つ（カスタムキー2つずつ → 62 × 2）+ ATP 50 + API Security 500 + AI Security 400を一つのweb ACLに入れると約2,150 WCUです。2,500の内含容量に収まりますが、ここにカスタムルールや正規表現マッチングが加わるとすぐ2,500を超えます。新料金では2,500超もService Quotasの増枠で使え、リクエスト単価は上がりませんが、5,000の絶対上限はそのままです。
 
