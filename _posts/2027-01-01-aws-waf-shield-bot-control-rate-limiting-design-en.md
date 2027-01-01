@@ -182,7 +182,7 @@ WCUs (web ACL capacity units) measure the operating resources a rule or rule gro
 | Anti-DDoS (`AWSManagedRulesAntiDDoSRuleSet`) | 50 |
 | API Security (`AWSManagedRulesAPISecurityRuleSet`) | 500 |
 | AI Security (`AWSManagedRulesAISecurityRuleSet`) | 400 |
-| Rate-based rule | 2 base + 30 per custom aggregate key |
+| Rate-based rule | 2 + 30/key |
 
 For example, Core 700 + Known bad inputs 200 + IP reputation 25 + Anonymous IP 50 + Bot Control 50 + Anti-DDoS 50 + two rate-based rules (two custom keys each, 62 × 2) + ATP 50 + API Security 500 + AI Security 400 comes to about 2,150 WCUs. That fits in the 2,500 included, but custom rules and regex matching push it past 2,500 quickly. Under the new pricing you can request a Service Quotas increase beyond 2,500 without paying a higher request rate, but the 5,000 hard ceiling remains.
 
@@ -200,10 +200,11 @@ AWS WAF does not see the whole request. The host service forwards only up to a l
 | Resource | Default → maximum |
 |---|---|
 | AppSync | 8 KB (fixed) |
-| Application Load Balancer | 8 KB → 64 KB (8, 16, 32, 48, 64) |
-| CloudFront, API Gateway REST, Cognito, App Runner, Verified Access, AgentCore Gateway, ELB for Envoy | 16 KB → 64 KB (16, 32, 48, 64) |
-| Headers / cookies | 8 KB, 200 items (single header inspects the full value) |
+| Application Load Balancer | 8 → 64 KB |
+| CloudFront, API Gateway REST, Cognito, App Runner, Verified Access, AgentCore Gateway, ELB for Envoy | 16 → 64 KB |
+| Headers / cookies | 8 KB, 200 items |
 
+- **Step sizes**: ALB offers 8, 16, 32, 48, and 64 KB; the other types offer 16, 32, 48, and 64 KB. Headers and cookies are capped at 8 KB and 200 items, and a single-header match inspects the full header value without those limits.
 - **gRPC traffic ignores request body inspection rules.** Even with body rules enabled on a CloudFront or ALB web ACL, gRPC requests skip them; all other rules still apply.
 - **Oversize handling** is chosen per rule statement: `Continue` (inspect what fits and continue), `Match` (treat as matching), or `No match` (treat as not matching). The console requires a choice; the API and CLI default to `Continue`. Using `Match` on a Block rule blocks oversize requests.
 - ALB HTTP/2 target groups have a **WAF HTTP/2 traffic inspection behavior** setting. `Inspect immediately` is the default; for standard request-response apps, `Inspect after sufficient data` is recommended. Keep `Inspect immediately` for bidirectional streaming where clients expect a response before finishing the request.
@@ -567,15 +568,15 @@ The docs repeat one procedure: test and tune before production.
 
 ### 5.1 Shield Standard vs Shield Advanced
 
-| Item | Shield Standard | Shield Advanced |
-|---|---|---|
-| Price | Free, automatic | `$3,000` per month per payer account, plus data transfer out usage |
-| Commitment and support | None | One-year commitment; Business or Enterprise Support required |
-| Scope | L3/L4 network and transport DDoS | L3/L4/L7, automatic mitigation, detailed event visibility |
-| Protected resources | All AWS resources | EC2, ELB, CloudFront, Global Accelerator, Route 53 hosted zones |
-| Response team | None | Shield Response Team (SRT), 24/7 |
-| Cost protection | None | DDoS cost protection |
-| Included WAF | None | 1,500 WCUs per protected web ACL, the Anti-DDoS MRG, and up to 50 billion WAF requests per month |
+| Item | Shield Standard · Shield Advanced |
+|---|---|
+| Price | Standard free, automatic · Advanced `$3,000` per month per payer account plus data transfer out |
+| Commitment and support | Standard none · Advanced one-year commitment; Business or Enterprise Support required |
+| Scope | Standard L3/L4 network and transport DDoS · Advanced L3/L4/L7, automatic mitigation, detailed event visibility |
+| Protected resources | Standard all AWS resources · Advanced EC2, ELB, CloudFront, Global Accelerator, Route 53 hosted zones |
+| Response team | Standard none · Advanced Shield Response Team (SRT), 24/7 |
+| Cost protection | Standard none · Advanced DDoS cost protection |
+| Included WAF | Standard none · Advanced 1,500 WCUs per protected web ACL, the Anti-DDoS MRG, and up to 50 billion WAF requests per month |
 
 Shield Advanced bills `$3,000` once per payer account per month, plus data transfer out usage (`$0.050` per GB regional, `$0.025` per GB for CloudFront). The subscription renews annually; you can cancel between 30 days and 5 days before the renewal date. Shield Advanced does not include AWS Shield network security director.
 

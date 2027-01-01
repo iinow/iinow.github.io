@@ -182,7 +182,7 @@ WCU（web ACL capacity units）衡量规则和规则组运行所需的资源。�
 | Anti-DDoS（`AWSManagedRulesAntiDDoSRuleSet`） | 50 |
 | API Security（`AWSManagedRulesAPISecurityRuleSet`） | 500 |
 | AI Security（`AWSManagedRulesAISecurityRuleSet`） | 400 |
-| Rate-Based 规则 | 基础 2 + 每个自定义聚合键 30 |
+| Rate-Based 规则 | 2 + 30/键 |
 
 例如 Core 700 + Known bad inputs 200 + IP reputation 25 + Anonymous IP 50 + Bot Control 50 + Anti-DDoS 50 + 两条 rate-based（各 2 个自定义键，62 × 2）+ ATP 50 + API Security 500 + AI Security 400，合计约 2,150 WCU，在包含的 2,500 之内；再加上自定义规则和正则匹配很快会超过 2,500。新定价下超出 2,500 可以通过 Service Quotas 增额，请求单价不变，但 5,000 的硬上限仍在。
 
@@ -200,10 +200,11 @@ WAF 看不到整个请求，宿主服务转给 WAF 的数据量有上限。
 | 资源 | 默认 → 最大 |
 |---|---|
 | AppSync | 8 KB（固定） |
-| Application Load Balancer | 8 KB → 64 KB（8·16·32·48·64） |
-| CloudFront、API Gateway REST、Cognito、App Runner、Verified Access、AgentCore Gateway、ELB for Envoy | 16 KB → 64 KB（16·32·48·64） |
-| 请求头 / Cookie | 8 KB·200 个（单个请求头检查完整值） |
+| Application Load Balancer | 8 → 64 KB |
+| CloudFront、API Gateway REST、Cognito、App Runner、Verified Access、AgentCore Gateway、ELB for Envoy | 16 → 64 KB |
+| 请求头 / Cookie | 8 KB·200 个 |
 
+- **提升档位**：ALB 为 8·16·32·48·64 KB，CloudFront 等为 16·32·48·64 KB。请求头与 Cookie 上限 8 KB·200 个，指定单个请求头时不受此限制，检查完整值。
 - **gRPC 流量忽略请求体检查规则。** 即便在 CloudFront 或 ALB 的 web ACL 上开启了请求体规则，gRPC 请求也不会应用，其他规则照常生效。
 - **超限处理** 按规则语句选择 `Continue`（只检查上限内内容并继续）、`Match`（视为匹配）、`No match`（视为不匹配）。控制台必须选择，API 与 CLI 默认为 `Continue`。在 Block 规则上使用 `Match` 会拦截超限请求。
 - ALB 的 HTTP/2 目标组新增了 **WAF HTTP/2 流量检查时机** 设置，默认 `Inspect immediately`；对标准请求-响应应用，推荐 `Inspect after sufficient data`；对双向流式应用（客户端在发完请求前就等响应）应保持 `Inspect immediately`。
@@ -567,15 +568,15 @@ sequenceDiagram
 
 ### 5.1 Shield Standard 与 Shield Advanced
 
-| 项目 | Shield Standard | Shield Advanced |
-|---|---|---|
-| 费用 | 免费（自动启用） | 每个付款人账号每月 `$3,000` + 数据传输出站费 |
-| 承诺与支持 | 无 | 一年承诺，需要 Business·Enterprise Support |
-| 防护层 | L3/L4 网络与传输层 DDoS | L3/L4/L7、自动缓解、详细事件可见性 |
-| 保护资源 | 所有 AWS 资源 | EC2、ELB、CloudFront、Global Accelerator、Route 53 托管区 |
-| 响应团队 | 无 | Shield Response Team（SRT）7×24 |
-| 成本保护 | 无 | DDoS 成本保护 |
-| 包含 WAF | 无 | 每个受保护 web ACL 1,500 WCU、Anti-DDoS MRG、每月最多 500 亿 WAF 请求 |
+| 项目 | Shield Standard · Shield Advanced |
+|---|---|
+| 费用 | Standard 免费（自动启用） · Advanced 每个付款人账号每月 `$3,000` + 数据传输出站费 |
+| 承诺与支持 | Standard 无 · Advanced 一年承诺，需要 Business·Enterprise Support |
+| 防护层 | Standard L3/L4 网络与传输层 DDoS · Advanced L3/L4/L7、自动缓解、详细事件可见性 |
+| 保护资源 | Standard 所有 AWS 资源 · Advanced EC2、ELB、CloudFront、Global Accelerator、Route 53 托管区 |
+| 响应团队 | Standard 无 · Advanced Shield Response Team（SRT）7×24 |
+| 成本保护 | Standard 无 · Advanced DDoS 成本保护 |
+| 包含 WAF | Standard 无 · Advanced 每个受保护 web ACL 1,500 WCU、Anti-DDoS MRG、每月最多 500 亿 WAF 请求 |
 
 Shield Advanced 按付款人账号每月收一次 `$3,000`，另收数据传输出站费（区域内 `$0.050`/GB，CloudFront `$0.025`/GB）。订阅每年自动续费，可在续费日前 30 天到 5 天之间提出取消。Shield Advanced 不包含 AWS Shield network security director。
 

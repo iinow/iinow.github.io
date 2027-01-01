@@ -181,7 +181,7 @@ WCU(web ACL capacity units)는 규칙과 규칙 그룹이 실행에 쓰는 용�
 | Anti-DDoS (`AWSManagedRulesAntiDDoSRuleSet`) | 50 |
 | API Security (`AWSManagedRulesAPISecurityRuleSet`) | 500 |
 | AI Security (`AWSManagedRulesAISecurityRuleSet`) | 400 |
-| Rate-Based 규칙 | 기본 2 + 사용자 집계 키마다 30 |
+| Rate-Based 규칙 | 2 + 30/키 |
 
 예를 들어 Core 700 + Known bad inputs 200 + IP 평판 25 + Anonymous IP 50 + Bot Control 50 + Anti-DDoS 50 + rate-based 두 개(커스텀 키 2개씩 → 62 × 2) + ATP 50 + API Security 500 + AI Security 400을 모두 한 web ACL에 넣으면 약 2,150 WCU입니다. 2,500 포함 용량 안에 들어오지만, 여기에 커스텀 규칙과 정규식 매칭이 붙으면 금방 2,500을 넘습니다. 새 요금에서는 2,500 초과분도 Service Quotas 증설로 쓸 수 있고 요청 단가는 오르지 않지만, 5,000 절대 상한은 그대로입니다.
 
@@ -199,10 +199,11 @@ WAF는 요청 전체를 보지 않습니다. 호스트 서비스가 WAF로 넘�
 | 리소스 | 기본 → 최대 |
 |---|---|
 | AppSync | 8 KB(고정) |
-| Application Load Balancer | 8 KB → 64 KB(8·16·32·48·64) |
-| CloudFront, API Gateway REST, Cognito, App Runner, Verified Access, AgentCore Gateway, ELB for Envoy | 16 KB → 64 KB(16·32·48·64) |
-| 헤더 / 쿠키 | 8 KB·200개(단일 헤더는 전체 값 검사) |
+| Application Load Balancer | 8 → 64 KB |
+| CloudFront, API Gateway REST, Cognito, App Runner, Verified Access, AgentCore Gateway, ELB for Envoy | 16 → 64 KB |
+| 헤더 / 쿠키 | 8 KB·200개 |
 
+- **올리는 단위**: ALB는 8·16·32·48·64 KB, CloudFront 등은 16·32·48·64 KB입니다. 헤더·쿠키는 8 KB·200개까지이고, 단일 헤더를 지정하면 이 제한 없이 전체 값을 검사합니다.
 - **gRPC 트래픽은 바디 검사 규칙을 무시합니다.** CloudFront나 ALB의 web ACL에 바디 검사 규칙을 켜 두어도 gRPC 요청에는 적용되지 않고, 다른 규칙만 적용됩니다.
 - **오버사이즈 처리**는 규칙 문마다 `Continue`(한도 안의 내용만 보고 계속), `Match`(매칭으로 간주), `No match`(매칭 아님으로 간주) 중 고릅니다. 콘솔에서는 반드시 고르게 되어 있고, API·CLI 기본값은 `Continue`입니다. Block 규칙에 `Match`를 쓰면 한도를 넘은 요청이 차단됩니다.
 - ALB의 HTTP/2 타깃 그룹에는 **WAF HTTP/2 검사 시점** 설정이 있습니다. 기본은 `Inspect immediately`이고, 응답을 먼저 기다리는 양방향 스트리밍이 아니라면 `Inspect after sufficient data`가 표준 요청-응답 앱에 권장됩니다.
@@ -566,15 +567,15 @@ sequenceDiagram
 
 ### 5.1 Shield Standard와 Shield Advanced
 
-| 항목 | Shield Standard | Shield Advanced |
-|---|---|---|
-| 요금 | 무료(자동 적용) | 월 `$3,000`(지불자 계정당) + 데이터 전송 아웃 사용료 |
-| 약정·지원 | 없음 | 1년 약정, Business·Enterprise Support 필요 |
-| 보호 계층 | L3/L4 네트워크·전송 DDoS | L3/L4/L7, 자동 대응, 상세 이벤트 가시성 |
-| 보호 리소스 | 모든 AWS 리소스 | EC2, ELB, CloudFront, Global Accelerator, Route 53 호스팅 존 |
-| 대응 팀 | 없음 | Shield Response Team(SRT) 24/7 |
-| 비용 보호 | 없음 | DDoS 비용 보호(DDoS cost protection) |
-| 포함 WAF | 없음 | 보호 리소스 web ACL당 1,500 WCU, Anti-DDoS MRG, 월 500억 건까지 WAF 요청 |
+| 항목 | Shield Standard · Shield Advanced |
+|---|---|
+| 요금 | Standard 무료(자동 적용) · Advanced 월 `$3,000`(지불자 계정당) + 데이터 전송 아웃 사용료 |
+| 약정·지원 | Standard 없음 · Advanced 1년 약정, Business·Enterprise Support 필요 |
+| 보호 계층 | Standard L3/L4 네트워크·전송 DDoS · Advanced L3/L4/L7, 자동 대응, 상세 이벤트 가시성 |
+| 보호 리소스 | Standard 모든 AWS 리소스 · Advanced EC2, ELB, CloudFront, Global Accelerator, Route 53 호스팅 존 |
+| 대응 팀 | Standard 없음 · Advanced Shield Response Team(SRT) 24/7 |
+| 비용 보호 | Standard 없음 · Advanced DDoS 비용 보호 |
+| 포함 WAF | Standard 없음 · Advanced 보호 리소스 web ACL당 1,500 WCU, Anti-DDoS MRG, 월 500억 건까지 WAF 요청 |
 
 Shield Advanced는 지불자 계정 단위로 월 `$3,000`이 한 번 청구되고, 별도로 데이터 전송 아웃 사용료가 붙습니다(리전 전송 `$0.050`/GB, CloudFront `$0.025`/GB). 구독은 매년 자동 갱신이며 갱신일 30일 전부터 5일 전 사이에 해지 의사를 밝힐 수 있습니다. Shield Advanced에는 AWS Shield network security director가 포함되지 않습니다.
 
