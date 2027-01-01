@@ -197,12 +197,12 @@ aws wafv2 check-capacity --scope REGIONAL --region ap-northeast-2 \
 
 WAF 看不到整个请求，宿主服务转给 WAF 的数据量有上限。
 
-| 资源 | 默认 | 最大 |
-|---|---|---|
-| AppSync | 8 KB | 8 KB（固定） |
-| Application Load Balancer | 8 KB | 64 KB（8·16·32·48·64） |
-| CloudFront、API Gateway REST、Cognito、App Runner、Verified Access、AgentCore Gateway、ELB for Envoy | 16 KB | 64 KB（16·32·48·64） |
-| 请求头 / Cookie | 8 KB·200 个 | 8 KB·200 个（单个请求头检查完整值） |
+| 资源 | 默认 → 最大 |
+|---|---|
+| AppSync | 8 KB（固定） |
+| Application Load Balancer | 8 KB → 64 KB（8·16·32·48·64） |
+| CloudFront、API Gateway REST、Cognito、App Runner、Verified Access、AgentCore Gateway、ELB for Envoy | 16 KB → 64 KB（16·32·48·64） |
+| 请求头 / Cookie | 8 KB·200 个（单个请求头检查完整值） |
 
 - **gRPC 流量忽略请求体检查规则。** 即便在 CloudFront 或 ALB 的 web ACL 上开启了请求体规则，gRPC 请求也不会应用，其他规则照常生效。
 - **超限处理** 按规则语句选择 `Continue`（只检查上限内内容并继续）、`Match`（视为匹配）、`No match`（视为不匹配）。控制台必须选择，API 与 CLI 默认为 `Continue`。在 Block 规则上使用 `Match` 会拦截超限请求。

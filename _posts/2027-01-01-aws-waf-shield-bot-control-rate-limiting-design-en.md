@@ -197,12 +197,12 @@ aws wafv2 check-capacity --scope REGIONAL --region us-east-1 \
 
 AWS WAF does not see the whole request. The host service forwards only up to a limit.
 
-| Resource | Default | Maximum |
-|---|---|---|
-| AppSync | 8 KB | 8 KB (fixed) |
-| Application Load Balancer | 8 KB | 64 KB (8, 16, 32, 48, 64) |
-| CloudFront, API Gateway REST, Cognito, App Runner, Verified Access, AgentCore Gateway, ELB for Envoy | 16 KB | 64 KB (16, 32, 48, 64) |
-| Headers / cookies | 8 KB, 200 items | 8 KB, 200 items (single header inspects the full value) |
+| Resource | Default → maximum |
+|---|---|
+| AppSync | 8 KB (fixed) |
+| Application Load Balancer | 8 KB → 64 KB (8, 16, 32, 48, 64) |
+| CloudFront, API Gateway REST, Cognito, App Runner, Verified Access, AgentCore Gateway, ELB for Envoy | 16 KB → 64 KB (16, 32, 48, 64) |
+| Headers / cookies | 8 KB, 200 items (single header inspects the full value) |
 
 - **gRPC traffic ignores request body inspection rules.** Even with body rules enabled on a CloudFront or ALB web ACL, gRPC requests skip them; all other rules still apply.
 - **Oversize handling** is chosen per rule statement: `Continue` (inspect what fits and continue), `Match` (treat as matching), or `No match` (treat as not matching). The console requires a choice; the API and CLI default to `Continue`. Using `Match` on a Block rule blocks oversize requests.

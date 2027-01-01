@@ -196,12 +196,12 @@ aws wafv2 check-capacity --scope REGIONAL --region ap-northeast-2 \
 
 WAF는 요청 전체를 보지 않습니다. 호스트 서비스가 WAF로 넘겨주는 양에 한도가 있습니다.
 
-| 리소스 | 기본 | 최대 |
-|---|---|---|
-| AppSync | 8 KB | 8 KB(고정) |
-| Application Load Balancer | 8 KB | 64 KB(8·16·32·48·64) |
-| CloudFront, API Gateway REST, Cognito, App Runner, Verified Access, AgentCore Gateway, ELB for Envoy | 16 KB | 64 KB(16·32·48·64) |
-| 헤더 / 쿠키 | 8 KB·200개 | 8 KB·200개(단일 헤더는 전체 값 검사) |
+| 리소스 | 기본 → 최대 |
+|---|---|
+| AppSync | 8 KB(고정) |
+| Application Load Balancer | 8 KB → 64 KB(8·16·32·48·64) |
+| CloudFront, API Gateway REST, Cognito, App Runner, Verified Access, AgentCore Gateway, ELB for Envoy | 16 KB → 64 KB(16·32·48·64) |
+| 헤더 / 쿠키 | 8 KB·200개(단일 헤더는 전체 값 검사) |
 
 - **gRPC 트래픽은 바디 검사 규칙을 무시합니다.** CloudFront나 ALB의 web ACL에 바디 검사 규칙을 켜 두어도 gRPC 요청에는 적용되지 않고, 다른 규칙만 적용됩니다.
 - **오버사이즈 처리**는 규칙 문마다 `Continue`(한도 안의 내용만 보고 계속), `Match`(매칭으로 간주), `No match`(매칭 아님으로 간주) 중 고릅니다. 콘솔에서는 반드시 고르게 되어 있고, API·CLI 기본값은 `Continue`입니다. Block 규칙에 `Match`를 쓰면 한도를 넘은 요청이 차단됩니다.
