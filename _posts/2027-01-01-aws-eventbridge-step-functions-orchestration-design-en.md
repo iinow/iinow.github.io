@@ -13,7 +13,7 @@ permalink: /en/posts/aws-eventbridge-step-functions-orchestration-design/
 <dl class="facts">
   <div><dt>Bus retention</dt><dd>365<small>days</small></dd></div>
   <div><dt>Classic retries</dt><dd>185</dd></div>
-  <div><dt>Per 1k transitions</dt><dd>$0.025</dd></div>
+  <div><dt>Per 1M transitions</dt><dd>$25</dd></div>
   <div><dt>Pipes per 1M</dt><dd>$0.40</dd></div>
 </dl>
 
@@ -36,12 +36,12 @@ This guide cross-checks the official documentation as of late December 2026 and 
 
 EventBridge now has four kinds of event buses. "Custom event bus" and "Custom event bus - classic" are the most common source of confusion, so start with the console name, the CLI, and the routing unit.
 
-| Bus | Routing unit | Purpose and traits |
-|---|---|---|
-| New Custom Event Bus | Subscriber: one per target | Organization-wide event backbone. AWS RAM sharing, 1–365 day retention, FIFO, deduplication. CLI `aws eventsv2`, console name `Custom Event Bus` |
-| Custom Event Bus - Classic | Rule: up to 5 targets | The custom bus since 2019. Archive and replay, direct cross-account targets. CLI `aws events` |
-| Default bus | Rule | Exists in every account. Receives AWS service change (management) events. Ingestion is free |
-| Partner bus | Rule | Receives SaaS partner events |
+| Bus | Routing unit and purpose |
+|---|---|
+| New Custom Event Bus | Subscriber → 1 target. Organization event backbone. AWS RAM sharing, 1–365 day retention, FIFO, deduplication. CLI `aws eventsv2`, console name `Custom Event Bus` |
+| Custom Event Bus - Classic | Rule → up to 5 targets. The custom bus since 2019. Archive and replay, direct cross-account targets. CLI `aws events` |
+| Default bus | Rule. Exists in every account. Receives AWS service change (management) events. Ingestion is free |
+| Partner bus | Rule. Receives SaaS partner events |
 
 The new bus was announced on September 24, 2026, and the existing API (`aws events`) stays as it is. Both can run side by side in one account and Region. The new bus keeps the `events:` IAM namespace and the `events.amazonaws.com` service principal, but its resource ARN takes the form `event-busv2/...`, and both bus and subscriber ARNs end in an identifier EventBridge generates. **Store the full ARN, not the name.**
 
@@ -63,7 +63,7 @@ The new bus also has an **event source** resource. It pulls events onto the bus 
 
 ```mermaid
 flowchart TD
-  Q1{"Receiving AWS service events?"} -->|"Yes"| DEF["Default bus + rules"]
+  Q1{"AWS service events?"} -->|"Yes"| DEF["Default bus + rules"]
   Q1 -->|"No, SaaS partner"| PART["Partner bus + rules"]
   Q1 -->|"No, my application"| Q2{"Share, order, retention?"}
   Q2 -->|"Yes, supported Region"| NEW["New Custom Event Bus<br/>aws eventsv2"]
@@ -384,12 +384,12 @@ Scheduler is at-least-once too, so the same schedule can fire a target twice. Ma
 flowchart TD
   Q0["Requirement"] --> Q1{"Call an API at a set time?"}
   Q1 -->|"Yes"| SCH["EventBridge Scheduler"]
-  Q1 -->|"No"| Q2{"One source to one target glue?"}
+  Q1 -->|"No"| Q2{"One-to-one glue?"}
   Q2 -->|"Yes"| PIPES["EventBridge Pipes"]
-  Q2 -->|"No"| Q3{"Steps, branch, compensation?"}
-  Q3 -->|"Yes, over 5 min or exactly once"| SFN["Step Functions Standard"]
+  Q2 -->|"No"| Q3{"Steps with compensation?"}
+  Q3 -->|"Yes, over 5 min, exactly once"| SFN["Step Functions Standard"]
   Q3 -->|"Yes, high volume under 5 min"| SFNE["Step Functions Express"]
-  Q3 -->|"No, fan out to many consumers"| BUS["EventBridge bus"]
+  Q3 -->|"No, fan-out to many"| BUS["EventBridge bus"]
 ```
 
 ## 5. Step Functions — Workflow Type through JSONata and TestState
@@ -448,11 +448,11 @@ The Map state has two modes. Inline Map iterates inside the parent execution, wi
 | Item | Inline Map | Distributed Map |
 |---|---|---|
 | Concurrent iterations | Up to 40 | Up to 10,000 |
-| Input | JSON array (within 256 KiB) | JSON array or S3 objects (CSV, JSON) |
-| Execution history | Shared with the parent (25,000 limit) | Separate history per child |
-| Child transition billing | None | One parent transition per child start plus child workflow charges |
-| Failure tolerance | Whole Map fails by default | `ToleratedFailurePercentage`, `ToleratedFailureCount` |
-| Batching | None | `ItemBatcher` (up to 256 KiB per batch) |
+| Input | JSON array | JSON array or S3 objects |
+| Execution history | Shared with parent | Separate per child |
+| Child billing | None | One parent transition per start |
+| Failure tolerance | None (all fail) | `ToleratedFailurePercentage`, `Count` |
+| Batching | None | `ItemBatcher` (up to 256 KiB) |
 
 If you omit `MaxConcurrency` or set it to 0, Step Functions runs 10,000 children with no limit. When the downstream is Lambda, that exceeds the account concurrency (default 1,000) and function reserved concurrency and piles up throttles. Concurrency math and SQS batching for Lambda are covered in [AWS Lambda in practice](/en/posts/aws-lambda-cold-start-concurrency-rds-proxy-design/). When failures exceed the tolerated threshold the Map Run fails with `States.ExceedToleratedFailureThreshold`, but children already running may continue briefly after the threshold is crossed. Express children run at least once, so child work must be idempotent.
 

@@ -12,7 +12,7 @@ ref: aws-eventbridge-step-functions-orchestration-design
 <dl class="facts">
   <div><dt>신규 버스 보관</dt><dd>365<small>일</small></dd></div>
   <div><dt>Classic 재시도</dt><dd>185<small>회</small></dd></div>
-  <div><dt>전환 1,000회</dt><dd>$0.025</dd></div>
+  <div><dt>100만 전환</dt><dd>$25</dd></div>
   <div><dt>Pipes 100만 요청</dt><dd>$0.40</dd></div>
 </dl>
 
@@ -35,12 +35,12 @@ ref: aws-eventbridge-step-functions-orchestration-design
 
 EventBridge에는 이제 이벤트 버스가 네 종류입니다. 이름이 비슷한 "Custom event bus"와 "Custom event bus - classic"이 가장 큰 함정이므로, 콘솔 표시 이름·CLI·라우팅 단위부터 정리합니다.
 
-| 버스 | 라우팅 단위 | 주 용도와 특징 |
-|---|---|---|
-| 신규 Custom Event Bus | Subscriber(구독자) 1개 → 타깃 1개 | 조직 공용 이벤트 백본. AWS RAM 공유, 1~365일 보관, FIFO, 중복 제거. CLI `aws eventsv2`, 콘솔 이름 `Custom Event Bus` |
-| Custom Event Bus - Classic | Rule(규칙) → 타깃 최대 5개 | 2019년부터 쓰던 커스텀 버스. 아카이브·리플레이, 교차 계정 직접 타깃. CLI `aws events` |
-| Default 버스 | Rule | 모든 계정에 존재. AWS 서비스의 상태 변경(관리) 이벤트를 수신. 적재는 무료 |
-| Partner 버스 | Rule | SaaS 파트너 이벤트 수신 |
+| 버스 | 라우팅 단위와 특징 |
+|---|---|
+| 신규 Custom Event Bus | Subscriber 1개 → 타깃 1개. 조직 공용 이벤트 백본. AWS RAM 공유, 1~365일 보관, FIFO, 중복 제거. CLI `aws eventsv2`, 콘솔 이름 `Custom Event Bus` |
+| Custom Event Bus - Classic | Rule → 타깃 최대 5개. 2019년부터 쓰던 커스텀 버스. 아카이브·리플레이, 교차 계정 직접 타깃. CLI `aws events` |
+| Default 버스 | Rule. 모든 계정에 존재. AWS 서비스 상태 변경(관리) 이벤트 수신. 적재 무료 |
+| Partner 버스 | Rule. SaaS 파트너 이벤트 수신 |
 
 신규 버스는 2026년 9월 24일 발표되었고, 기존 API(`aws events`)는 그대로 남아 있습니다. 두 버스는 한 계정·리전에서 나란히 운영할 수 있습니다. 신규 버스는 IAM 이름 공간(`events:`)과 서비스 주체(`events.amazonaws.com`)를 그대로 쓰지만, 리소스 ARN은 `event-busv2/...` 형태이고 버스·구독자 ARN 끝에 EventBridge가 만든 식별자가 붙으므로 **이름이 아니라 ARN 전체를 저장**해야 합니다.
 
@@ -447,11 +447,11 @@ Map 상태에는 두 모드가 있습니다. Inline Map은 부모 실행 안에�
 | 항목 | Inline Map | Distributed Map |
 |---|---|---|
 | 동시 반복 | 최대 40 | 최대 10,000 |
-| 입력 | JSON 배열(256KiB 이내) | JSON 배열 또는 S3 객체(CSV·JSON) |
-| 실행 이력 | 부모 이력 공유(25,000 한도) | 자식별 별도 이력 |
-| 자식 상태 전환 과금 | 없음 | 자식 시작마다 부모 전환 1회 + 자식 워크플로 과금 |
-| 실패 허용 | 기본 실패 시 전체 실패 | `ToleratedFailurePercentage`·`Count` |
-| 배치 | 없음 | `ItemBatcher`(배치당 최대 256KiB) |
+| 입력 | JSON 배열 | JSON 배열 또는 S3 객체 |
+| 실행 이력 | 부모와 공유 | 자식별 별도 이력 |
+| 자식 과금 | 없음 | 자식 시작마다 부모 1회 |
+| 실패 허용 | 없음(전체 실패) | `ToleratedFailurePercentage`·`Count` |
+| 배치 | 없음 | `ItemBatcher`(최대 256KiB) |
 
 `MaxConcurrency`를 생략하거나 0으로 두면 Step Functions는 10,000 병렬을 제한 없이 돌립니다. 다운스트림이 Lambda라면 계정 동시성(기본 1,000)과 함수 예약 동시성을 넘겨 스로틀링이 쌓입니다. Lambda 쪽 동시성 계산과 SQS 배치는 [AWS Lambda 실무 설계](/posts/aws-lambda-cold-start-concurrency-rds-proxy-design/)에 정리해 두었습니다. 실패 허용 임계값을 넘으면 `States.ExceedToleratedFailureThreshold`로 Map Run이 실패하지만, 임계값을 넘긴 직후에도 이미 시작한 자식이 잠시 계속될 수 있습니다. Express 자식은 최소 한 번 실행이므로 자식 작업은 멱등하게 만들어야 합니다.
 

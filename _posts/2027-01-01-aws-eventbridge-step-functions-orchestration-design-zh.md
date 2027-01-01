@@ -13,7 +13,7 @@ permalink: /zh/posts/aws-eventbridge-step-functions-orchestration-design/
 <dl class="facts">
   <div><dt>新总线保留</dt><dd>365<small>天</small></dd></div>
   <div><dt>Classic重试</dt><dd>185<small>次</small></dd></div>
-  <div><dt>1,000次转换</dt><dd>$0.025</dd></div>
+  <div><dt>百万次转换</dt><dd>$25</dd></div>
   <div><dt>Pipes每百万</dt><dd>$0.40</dd></div>
 </dl>
 
@@ -36,12 +36,12 @@ permalink: /zh/posts/aws-eventbridge-step-functions-orchestration-design/
 
 EventBridge现在有四类事件总线。最容易混淆的是“Custom event bus”与“Custom event bus - classic”，先从控制台名称、CLI与路由单位看起。
 
-| 总线 | 路由单位 | 用途与特点 |
-|---|---|---|
-| 新Custom Event Bus | Subscriber：1个订阅者对应1个目标 | 组织共用的事件骨干。AWS RAM共享、保留1~365天、FIFO、去重。CLI `aws eventsv2`，控制台名称`Custom Event Bus` |
-| Custom Event Bus - Classic | Rule：最多5个目标 | 2019年以来的自定义总线。Archive与Replay、跨账户直接目标。CLI `aws events` |
-| Default总线 | Rule | 每个账户都有。接收AWS服务状态变更（管理）事件。摄入免费 |
-| Partner总线 | Rule | 接收SaaS合作伙伴事件 |
+| 总线 | 路由单位与特点 |
+|---|---|
+| 新Custom Event Bus | Subscriber → 1个目标。组织共用的事件骨干。AWS RAM共享、保留1~365天、FIFO、去重。CLI `aws eventsv2`，控制台名称`Custom Event Bus` |
+| Custom Event Bus - Classic | Rule → 最多5个目标。2019年以来的自定义总线。Archive与Replay、跨账户直接目标。CLI `aws events` |
+| Default总线 | Rule。每个账户都有。接收AWS服务状态变更（管理）事件。摄入免费 |
+| Partner总线 | Rule。接收SaaS合作伙伴事件 |
 
 新总线于2026年9月24日发布，原有API（`aws events`）保持不变。两种总线可在同一账户、同一区域并行运行。新总线沿用`events:` IAM命名空间和`events.amazonaws.com`服务主体，但资源ARN形如`event-busv2/...`，总线与订阅者ARN末尾都有EventBridge生成的标识符，所以**要保存完整ARN，而不是名称**。
 
@@ -448,11 +448,11 @@ Map状态有两种模式。Inline Map在父执行内迭代，最多40个并发�
 | 项目 | Inline Map | Distributed Map |
 |---|---|---|
 | 并发迭代 | 最多40 | 最多10,000 |
-| 输入 | JSON数组（256KiB以内） | JSON数组或S3对象（CSV、JSON） |
-| 执行历史 | 与父执行共享（25,000上限） | 每个子执行独立历史 |
-| 子状态转换计费 | 无 | 每次子启动计父转换1次，另计子工作流费用 |
-| 失败容忍 | 默认一次失败即整体失败 | `ToleratedFailurePercentage`、`Count` |
-| 批处理 | 无 | `ItemBatcher`（每批最多256KiB） |
+| 输入 | JSON数组 | JSON数组或S3对象 |
+| 执行历史 | 与父执行共享 | 每个子执行独立 |
+| 子执行计费 | 无 | 每次子启动计父转换1次 |
+| 失败容忍 | 无（整体失败） | `ToleratedFailurePercentage`、`Count` |
+| 批处理 | 无 | `ItemBatcher`（最多256KiB） |
 
 省略`MaxConcurrency`或设为0时，Step Functions会不加限制地跑10,000个并行子执行。下游是Lambda时会超过账户并发（默认1,000）与函数预留并发，限流会不断堆积。Lambda侧并发计算与SQS批处理可参阅[AWS Lambda实战设计](/zh/posts/aws-lambda-cold-start-concurrency-rds-proxy-design/)。失败超过容忍阈值时Map Run会以`States.ExceedToleratedFailureThreshold`失败，但阈值刚被越过时已经启动的子执行可能还会短暂继续。Express子执行至少运行一次，因此子任务必须幂等。
 

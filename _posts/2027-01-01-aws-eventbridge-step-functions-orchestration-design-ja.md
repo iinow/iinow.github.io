@@ -13,7 +13,7 @@ permalink: /ja/posts/aws-eventbridge-step-functions-orchestration-design/
 <dl class="facts">
   <div><dt>新バス保持</dt><dd>365<small>日</small></dd></div>
   <div><dt>Classic再試行</dt><dd>185<small>回</small></dd></div>
-  <div><dt>1,000遷移</dt><dd>$0.025</dd></div>
+  <div><dt>100万遷移</dt><dd>$25</dd></div>
   <div><dt>Pipes 100万</dt><dd>$0.40</dd></div>
 </dl>
 
@@ -36,12 +36,12 @@ permalink: /ja/posts/aws-eventbridge-step-functions-orchestration-design/
 
 EventBridgeのイベントバスは今四種類あります。名前が似ている「Custom event bus」と「Custom event bus - classic」が最大の落とし穴なので、コンソール名・CLI・ルーティング単位から整理します。
 
-| バス | ルーティング単位 | 用途と特徴 |
-|---|---|---|
-| 新Custom Event Bus | Subscriber（購読者）1つ → ターゲット1つ | 組織共用のイベント基盤。AWS RAM共有、1〜365日保持、FIFO、重複排除。CLI `aws eventsv2`、コンソール名`Custom Event Bus` |
-| Custom Event Bus - Classic | Rule（ルール）→ 最大5ターゲット | 2019年からのカスタムバス。ArchiveとReplay、クロスアカウント直接ターゲット。CLI `aws events` |
-| Defaultバス | Rule | 全アカウントに存在。AWSサービスの状態変更（管理）イベントを受信。取り込みは無料 |
-| Partnerバス | Rule | SaaSパートナーのイベントを受信 |
+| バス | ルーティング単位と特徴 |
+|---|---|
+| 新Custom Event Bus | Subscriber 1つ → ターゲット1つ。組織共用のイベント基盤。AWS RAM共有、1〜365日保持、FIFO、重複排除。CLI `aws eventsv2`、コンソール名`Custom Event Bus` |
+| Custom Event Bus - Classic | Rule → 最大5ターゲット。2019年からのカスタムバス。ArchiveとReplay、クロスアカウント直接ターゲット。CLI `aws events` |
+| Defaultバス | Rule。全アカウントに存在。AWSサービスの状態変更（管理）イベントを受信。取り込みは無料 |
+| Partnerバス | Rule。SaaSパートナーのイベントを受信 |
 
 新バスは2026年9月24日に発表され、既存API（`aws events`）はそのまま残っています。二つのバスは同じアカウント・リージョンで並行運用できます。新バスはIAM名前空間（`events:`）とサービスプリンシパル（`events.amazonaws.com`）をそのまま使いますが、リソースARNは`event-busv2/...`の形で、バスと購読者のARNの末尾にEventBridgeが生成した識別子が付きます。**名前ではなくARN全体を保存**してください。
 
@@ -448,11 +448,11 @@ Map状態には2つのモードがあります。Inline Mapは親実行の中で
 | 項目 | Inline Map | Distributed Map |
 |---|---|---|
 | 同時反復 | 最大40 | 最大10,000 |
-| 入力 | JSON配列（256KiB以内） | JSON配列またはS3オブジェクト（CSV・JSON） |
-| 実行履歴 | 親と共有（25,000上限） | 子ごとに別履歴 |
-| 子の状態遷移課金 | なし | 子の起動ごとに親の遷移1回＋子ワークフローの課金 |
-| 失敗許容 | 既定で1件失敗すると全体失敗 | `ToleratedFailurePercentage`・`Count` |
-| バッチ | なし | `ItemBatcher`（1バッチ最大256KiB） |
+| 入力 | JSON配列 | JSON配列またはS3オブジェクト |
+| 実行履歴 | 親と共有 | 子ごとに別履歴 |
+| 子の課金 | なし | 子の起動ごとに親1回 |
+| 失敗許容 | なし（全体失敗） | `ToleratedFailurePercentage`・`Count` |
+| バッチ | なし | `ItemBatcher`（最大256KiB） |
 
 `MaxConcurrency`を省くか0にすると、Step Functionsは10,000並列を制限なく走らせます。下流がLambdaならアカウントの同時実行（既定1,000）と関数の予約同時実行を超えてスロットルが積み上がります。Lambda側の同時実行計算とSQSバッチは[AWS Lambdaの実務設計](/ja/posts/aws-lambda-cold-start-concurrency-rds-proxy-design/)にまとめました。失敗が許容しきい値を超えるとMap Runは`States.ExceedToleratedFailureThreshold`で失敗しますが、しきい値を越えた直後も開始済みの子がしばらく続くことがあります。Expressの子は最低1回実行なので、子の処理は冪等にします。
 
