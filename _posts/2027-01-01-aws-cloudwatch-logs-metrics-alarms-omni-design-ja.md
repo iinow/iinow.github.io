@@ -389,12 +389,12 @@ M-of-Nは瞬間的なスパイクと一時的な欠損を最も安く濾す方�
 
 監視が止まったり指標がもともと間欠的だったりすると、アラームは4通りのうちどれかで欠損を解釈します。既定は`missing`です。
 
-| 設定 | 欠損の扱い | 向く指標 |
-|---|---|---|
-| `missing`(既定) | 評価範囲がすべて欠損なら`INSUFFICIENT_DATA` | 状態を見るアラーム。EC2指標アラームに推奨 |
-| `notBreaching` | 正常(しきい値内)とみなす | エラー時だけ出る指標(例: DynamoDB `ThrottledRequests`) |
-| `breaching` | しきい値超えとみなす | 報告が続くべき指標。ロールバックアラームのように沈黙が障害のとき |
-| `ignore` | 現在のアラーム状態を維持 | `AWS/DynamoDB`名前空間アラームの既定値 |
+| 設定 | 欠損の扱いと向く指標 |
+|---|---|
+| `missing`(既定) | 評価範囲がすべて欠損なら`INSUFFICIENT_DATA`。状態を見るアラーム、EC2指標アラームに推奨 |
+| `notBreaching` | 正常(しきい値内)とみなす。エラー時だけ出る指標(例: DynamoDB `ThrottledRequests`) |
+| `breaching` | しきい値超えとみなす。報告が続くべき指標、ロールバックアラームのように沈黙が障害のとき |
+| `ignore` | 現在のアラーム状態を維持。`AWS/DynamoDB`名前空間アラームの既定値 |
 
 仕組みを知ると罠が見えます。既定のスライディングウィンドウはN個より**広い評価範囲**からデータを取得して欠損を後ろの実データで埋めます。範囲内の実データがN個以上なら欠損設定は使われず、足りない分だけ最小限に埋めます。また最も古い超過データポイントがM個分古く、その後がすべて超過または欠損なら、実データがM個未満でも`ALARM`へ進みます。指標が止まった直後は最後の区間を繰り返し評価して再発報しうるので、Periodを短くする方が安全です。EC2のように稀に欠損する指標は、AWSも`missing`で`ALARM`時にだけ動くよう勧めています。
 
@@ -613,21 +613,21 @@ aws logs list-log-groups-for-query --query-id "$QUERY_ID"
 
 ### 6.3 症状別トラブルシューティング
 
-| 症状 | 原因 | 対処 |
-|---|---|---|
-| Essentialsグループで`GetLogEvents`が失敗 | クラス非対応のAPI | Logs Insights QL・PPL・SQLで検索 |
-| Essentialsでメトリクスフィルターを作れない | 非対応機能 | Standardの新グループへ移すか、アプリからOTel・EMFで直接発行 |
-| 索引を作ったのに`filterIndex`が空 | ポリシー前のデータ、大文字小文字不一致、Essentials | ポリシー後の取り込み分のみ索引。フィールド名を正確に、クラス確認 |
-| `filterIndex`が一部のロググループを取りこぼす | 1クエリ15,000個の上限 | 接頭辞5個に絞るかクエリ分割、`ListLogGroupsForQuery`で確認 |
-| 保持がアカウントポリシーと違う | アカウントポリシーがグループ設定を上書き、反映24時間 | `dryRun`で事前確認、`retentionPolicyName`を確認 |
-| 保存費が想定より高い | Intelligent Tiering未設定、検索でStandardへ昇格を繰り返す | `put-storage-tier-policy`、`StoredBytes`の`StorageType`確認 |
-| アラームが`INSUFFICIENT_DATA`のまま | 欠損+既定`missing`、ウォームアップ中 | `TreatMissingData`調整、評価状態`IN_WARM_UP`確認 |
-| アラームが遅れて鳴る | `WallClockWindow`は期間終了後に反映 | リアルタイム検知と自動スケーリングはスライディング |
-| 複合アラームが鳴らない | 別リージョン・別アカウント、子アラーム状態、`AT_LEAST`書式 | 同一アカウント・リージョン、`AT_LEAST(M, ALARM, (...))`確認 |
-| 異常検出アラームが急増後も鳴り続ける | モデル適応に数時間、新バンド最大3時間 | 除外期間を設定、バンド幅を調整 |
-| カスタムメトリクス料金が高い | 次元の組み合わせ爆発 | 次元を削るかOTelへ移行、Cost Explorerの`MetricMonitorUsage`確認 |
-| EMF指標が見えない | Essentials、1イベント100個超、時刻範囲外 | Standard確認、ペイロード確認、`AWS/Logs`の失敗指標確認 |
-| Transaction Searchにスパンが出ない | 有効化直後10分待ち、索引率0 | 10分後に再確認、`aws/spans`と索引ルール確認 |
+| 症状 | 原因 → 対処 |
+|---|---|
+| Essentialsグループで`GetLogEvents`が失敗 | クラス非対応のAPI → Logs Insights QL・PPL・SQLで検索 |
+| Essentialsでメトリクスフィルターを作れない | 非対応機能 → Standardの新グループへ移すか、アプリからOTel・EMFで直接発行 |
+| 索引を作ったのに`filterIndex`が空 | ポリシー前のデータ・大文字小文字不一致・Essentials → ポリシー後の取り込み分のみ索引。フィールド名とクラス確認 |
+| `filterIndex`が一部のロググループを取りこぼす | 1クエリ15,000個の上限 → 接頭辞5個に絞るかクエリ分割、`ListLogGroupsForQuery`で確認 |
+| 保持がアカウントポリシーと違う | アカウントポリシーがグループ設定を上書きし24時間遅延 → `dryRun`で事前確認、`retentionPolicyName`を確認 |
+| 保存費が想定より高い | Intelligent Tiering未設定、検索でStandardへ昇格を繰り返す → `put-storage-tier-policy`、`StoredBytes`の`StorageType`確認 |
+| アラームが`INSUFFICIENT_DATA`のまま | 欠損+既定`missing`、ウォームアップ中 → `TreatMissingData`調整、評価状態`IN_WARM_UP`確認 |
+| アラームが遅れて鳴る | `WallClockWindow`は期間終了後に反映 → リアルタイム検知と自動スケーリングはスライディング |
+| 複合アラームが鳴らない | 別リージョン・別アカウント、子アラーム状態、`AT_LEAST`書式 → 同一アカウント・リージョン、`AT_LEAST(M, ALARM, (...))`確認 |
+| 異常検出アラームが急増後も鳴り続ける | モデル適応に数時間、新バンド最大3時間 → 除外期間を設定、バンド幅を調整 |
+| カスタムメトリクス料金が高い | 次元の組み合わせ爆発 → 次元を削るかOTelへ移行、Cost Explorerの`MetricMonitorUsage`確認 |
+| EMF指標が見えない | Essentials、1イベント100個超、時刻範囲外 → Standard確認、ペイロード確認、`AWS/Logs`の失敗指標確認 |
+| Transaction Searchにスパンが出ない | 有効化直後10分待ち、索引率0 → 10分後に再確認、`aws/spans`と索引ルール確認 |
 
 ### 6.4 実務チェックリスト12項目
 

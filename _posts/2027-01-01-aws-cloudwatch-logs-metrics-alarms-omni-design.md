@@ -388,12 +388,12 @@ M-of-N은 순간 스파이크와 일시 결측을 걸러 주는 가장 값싼 �
 
 모니터링이 멈추거나 지표가 원래 간헐적으로만 올 때, 알람은 네 가지 방식 중 하나로 결측을 해석합니다. 기본값은 `missing`입니다.
 
-| 설정 | 결측을 어떻게 보나 | 어울리는 지표 |
-|---|---|---|
-| `missing`(기본) | 평가 범위가 전부 결측이면 `INSUFFICIENT_DATA` | 상태만 보는 알람. EC2 지표 알람에 권장 |
-| `notBreaching` | 정상(임계값 안)으로 봄 | 오류가 날 때만 데이터가 생기는 지표(예: DynamoDB `ThrottledRequests`) |
-| `breaching` | 기준 초과로 봄 | 계속 보고해야 하는 지표. 롤백 알람처럼 침묵이 곧 장애일 때 |
-| `ignore` | 현재 알람 상태를 유지 | `AWS/DynamoDB` 네임스페이스 알람의 기본값 |
+| 설정 | 결측 처리와 어울리는 지표 |
+|---|---|
+| `missing`(기본) | 평가 범위가 전부 결측이면 `INSUFFICIENT_DATA`. 상태만 보는 알람, EC2 지표 알람에 권장 |
+| `notBreaching` | 정상(임계값 안)으로 봄. 오류가 날 때만 데이터가 생기는 지표(예: DynamoDB `ThrottledRequests`) |
+| `breaching` | 기준 초과로 봄. 계속 보고해야 하는 지표, 롤백 알람처럼 침묵이 곧 장애일 때 |
+| `ignore` | 현재 알람 상태 유지. `AWS/DynamoDB` 네임스페이스 알람의 기본값 |
 
 동작을 정확히 알면 함정이 보입니다. 기본 슬라이딩 창 알람은 N개보다 **더 넓은 평가 범위**에서 데이터를 가져와 결측을 뒤쪽 데이터로 메웁니다. 범위 안의 실제 데이터가 N개 이상이면 결측 처리 설정은 쓰이지 않고, 부족할 때만 최소한으로 채웁니다. 또 가장 오래된 넘침 데이터포인트가 M만큼 오래됐고 그 뒤가 모두 넘침 또는 결측이면, 실제 데이터가 M개보다 적어도 `ALARM`으로 갑니다. 지표가 멈춘 직후에는 마지막 구간을 반복 평가해 알람이 다시 울릴 수 있으므로 Period를 짧게 두는 편이 낫습니다. EC2처럼 드물게 결측이 생기는 지표는 AWS도 `missing`으로 두고 `ALARM` 상태에서만 동작하도록 권합니다.
 
@@ -612,21 +612,21 @@ aws logs list-log-groups-for-query --query-id "$QUERY_ID"
 
 ### 6.3 증상별 트러블슈팅
 
-| 증상 | 원인 | 조치 |
-|---|---|---|
-| Essentials 그룹에서 `GetLogEvents`가 실패 | 클래스가 지원하지 않는 API | Logs Insights QL·PPL·SQL로 조회 |
-| Essentials에서 메트릭 필터를 못 만듦 | 미지원 기능 | Standard 새 그룹으로 이전하거나 앱에서 OTel·EMF로 직접 게시 |
-| 인덱스를 만들었는데 `filterIndex` 결과가 없음 | 정책 이전 데이터, 대소문자 불일치, Essentials | 정책 이후 수집분만 인덱싱됨. 필드명 정확히, 클래스 확인 |
-| `filterIndex`가 일부 로그 그룹을 놓침 | 한 쿼리 15,000개 상한 | 접두사 5개로 좁히거나 쿼리 분할, `ListLogGroupsForQuery` 확인 |
-| 보존이 계정 정책과 다름 | 계정 정책이 그룹 설정을 덮음, 적용 24시간 지연 | `dryRun`으로 미리 확인, `retentionPolicyName` 조회 |
-| 저장비가 예상보다 큼 | Intelligent Tiering 미설정, 조회로 Standard 승격 반복 | `put-storage-tier-policy`, `StoredBytes`의 `StorageType` 확인 |
-| 알람이 계속 `INSUFFICIENT_DATA` | 결측 + 기본 `missing`, 워밍업 중 | `TreatMissingData` 조정, 평가 상태 `IN_WARM_UP` 확인 |
-| 알람이 늦게 울림 | `WallClockWindow`는 기간이 끝나야 반영 | 실시간 탐지는 슬라이딩 창, 자동 확장에도 슬라이딩 |
-| 복합 알람이 안 울림 | 다른 리전·계정, 하위 알람 상태, `AT_LEAST` 문법 | 같은 계정·리전 확인, `AT_LEAST(M, ALARM, (...))` 형식 점검 |
-| 이상 탐지 알람이 급증 후 계속 울림 | 모델 적응에 수 시간, 새 밴드 최대 3시간 | 제외 기간 설정, 밴드 폭(표준편차 배수) 조정 |
-| 커스텀 메트릭 요금이 큼 | 차원 조합 폭발 | 차원 축소 또는 OTel로 전환, Cost Explorer `MetricMonitorUsage` 확인 |
-| EMF 지표가 안 보임 | Essentials, 이벤트당 100개 초과, 타임스탬프 범위 밖 | Standard 확인, 페이로드 크기·차원 점검, `AWS/Logs` 실패 지표 확인 |
-| Transaction Search에 스팬이 안 보임 | 활성화 직후 10분 대기, 인덱싱 비율 0 | 10분 뒤 재조회, `aws/spans`와 인덱싱 규칙 확인 |
+| 증상 | 원인 → 조치 |
+|---|---|
+| Essentials 그룹에서 `GetLogEvents`가 실패 | 클래스가 지원하지 않는 API → Logs Insights QL·PPL·SQL로 조회 |
+| Essentials에서 메트릭 필터를 못 만듦 | 미지원 기능 → Standard 새 그룹으로 이전하거나 앱에서 OTel·EMF로 직접 게시 |
+| 인덱스를 만들었는데 `filterIndex` 결과가 없음 | 정책 이전 데이터·대소문자 불일치·Essentials → 정책 이후 수집분만 인덱싱됨. 필드명과 클래스 확인 |
+| `filterIndex`가 일부 로그 그룹을 놓침 | 한 쿼리 15,000개 상한 → 접두사 5개로 좁히거나 쿼리 분할, `ListLogGroupsForQuery` 확인 |
+| 보존이 계정 정책과 다름 | 계정 정책이 그룹 설정을 덮고 24시간 지연 → `dryRun`으로 미리 확인, `retentionPolicyName` 조회 |
+| 저장비가 예상보다 큼 | Intelligent Tiering 미설정, 조회로 Standard 승격 반복 → `put-storage-tier-policy`, `StoredBytes`의 `StorageType` 확인 |
+| 알람이 계속 `INSUFFICIENT_DATA` | 결측 + 기본 `missing`, 워밍업 중 → `TreatMissingData` 조정, 평가 상태 `IN_WARM_UP` 확인 |
+| 알람이 늦게 울림 | `WallClockWindow`는 기간이 끝나야 반영 → 실시간 탐지와 자동 확장은 슬라이딩 창 |
+| 복합 알람이 안 울림 | 다른 리전·계정, 하위 알람 상태, `AT_LEAST` 문법 → 같은 계정·리전 확인, `AT_LEAST(M, ALARM, (...))` 점검 |
+| 이상 탐지 알람이 급증 후 계속 울림 | 모델 적응에 수 시간, 새 밴드 최대 3시간 → 제외 기간 설정, 밴드 폭 조정 |
+| 커스텀 메트릭 요금이 큼 | 차원 조합 폭발 → 차원 축소 또는 OTel로 전환, Cost Explorer `MetricMonitorUsage` 확인 |
+| EMF 지표가 안 보임 | Essentials, 이벤트당 100개 초과, 타임스탬프 범위 밖 → Standard 확인, 페이로드 점검, `AWS/Logs` 실패 지표 확인 |
+| Transaction Search에 스팬이 안 보임 | 활성화 직후 10분 대기, 인덱싱 비율 0 → 10분 뒤 재조회, `aws/spans`와 인덱싱 규칙 확인 |
 
 ### 6.4 실무 체크리스트 12항목
 

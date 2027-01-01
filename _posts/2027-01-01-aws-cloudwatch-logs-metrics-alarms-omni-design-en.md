@@ -361,7 +361,7 @@ aws cloudwatch put-metric-stream \
 
 ```mermaid
 flowchart TB
-  Q{"New workload using PromQL?"} -->|"Yes"| O["OTel metrics (OTLP)"]
+  Q{"New workload on PromQL?"} -->|"Yes"| O["OTel metrics (OTLP)"]
   Q -->|"No"| Q2{"Send AWS metrics outside?"}
   Q2 -->|"Yes"| MS["Metric Streams + Firehose"]
   Q2 -->|"No"| Q3{"Metrics from logs?"}
@@ -389,12 +389,12 @@ M-of-N is the cheapest way to filter single spikes and one-off gaps. Lowering th
 
 When metrics stop or arrive intermittently, the alarm interprets gaps in one of four ways. The default is `missing`.
 
-| Setting | How gaps are treated | Good for |
-|---|---|---|
-| `missing` (default) | If every point in the evaluation range is missing, `INSUFFICIENT_DATA` | State-like alarms. AWS recommends it for EC2 metric alarms |
-| `notBreaching` | Treated as within threshold | Metrics emitted only on error (for example DynamoDB `ThrottledRequests`) |
-| `breaching` | Treated as violating the threshold | Metrics that must keep reporting; silence means trouble, like rollback alarms |
-| `ignore` | Keep the current alarm state | Default for alarms on the `AWS/DynamoDB` namespace |
+| Setting | Missing data and best fit |
+|---|---|
+| `missing` (default) | `INSUFFICIENT_DATA` if every point is missing. State-like alarms; AWS recommends it for EC2 |
+| `notBreaching` | Treated as within threshold. Metrics emitted only on error (for example DynamoDB `ThrottledRequests`) |
+| `breaching` | Treated as violating the threshold. Metrics that must keep reporting; silence means trouble, like rollback alarms |
+| `ignore` | Keep the current alarm state. Default for `AWS/DynamoDB` namespace alarms |
 
 Knowing the mechanics reveals the traps. A default sliding-window alarm retrieves a **wider evaluation range** than N points and backfills gaps with real older data; if at least N real points exist, the missing-data setting is not used and gaps are filled only as little as possible. Also, if the oldest breaching point is as old as M and everything newer is breaching or missing, the alarm goes to `ALARM` even with fewer than M real data points. Right after a metric stream stops, the last window can be re-evaluated and re-fire; shorter periods reduce this. For EC2, which occasionally misses points while healthy, AWS recommends `missing` and acting only on `ALARM`.
 
@@ -613,21 +613,21 @@ aws logs list-log-groups-for-query --query-id "$QUERY_ID"
 
 ### 6.3 Troubleshooting by symptom
 
-| Symptom | Cause | Fix |
-|---|---|---|
-| `GetLogEvents` fails on an Essentials group | API not supported in the class | Query with Logs Insights QL, PPL, or SQL |
-| Cannot create a metric filter in Essentials | Feature unsupported | Move to a new Standard group or publish via OTel or EMF from the app |
-| `filterIndex` returns nothing after indexing | Data predates policy, case mismatch, or Essentials | Only data after the policy is indexed. Match field case, check class |
-| `filterIndex` misses some log groups | 15,000 log groups per query cap | Narrow to five prefixes or split queries; check `ListLogGroupsForQuery` |
-| Retention differs from the account policy | Account policy overrides group setting; 24-hour lag | Preview with `dryRun`, check `retentionPolicyName` |
-| Storage cost higher than expected | Intelligent Tiering off, or queries keep promoting data to Standard | `put-storage-tier-policy`, inspect `StoredBytes` `StorageType` |
-| Alarm stuck in `INSUFFICIENT_DATA` | Gaps with default `missing`, or warm-up | Adjust `TreatMissingData`, check evaluation state `IN_WARM_UP` |
-| Alarm fires late | `WallClockWindow` reflects only after the period ends | Use sliding windows for detection and Auto Scaling |
-| Composite alarm does not fire | Different Region or account, child state, `AT_LEAST` syntax | Same account and Region; check `AT_LEAST(M, ALARM, (...))` |
-| Anomaly alarm keeps firing after a spike | Model adapts over hours, new band up to 3 hours | Exclude a period, adjust band width |
-| Custom metric bill is large | Dimension explosion | Cut dimensions or move to OTel; check `MetricMonitorUsage` in Cost Explorer |
-| EMF metrics missing | Essentials, over 100 metrics per event, timestamp out of range | Check class, payload, and `AWS/Logs` failure metrics |
-| Spans missing after enabling Transaction Search | 10-minute wait, or index rate 0 | Recheck after 10 minutes; inspect `aws/spans` and indexing rules |
+| Symptom | Cause and fix |
+|---|---|
+| `GetLogEvents` fails on an Essentials group | API not supported in the class → query with Logs Insights QL, PPL, or SQL |
+| Cannot create a metric filter in Essentials | Feature unsupported → move to a new Standard group or publish via OTel or EMF from the app |
+| `filterIndex` returns nothing after indexing | Data predates policy, case mismatch, or Essentials → only data after the policy is indexed. Match field case, check class |
+| `filterIndex` misses some log groups | 15,000 log groups per query cap → narrow to five prefixes or split queries; check `ListLogGroupsForQuery` |
+| Retention differs from the account policy | Account policy overrides the group setting with a 24-hour lag → preview with `dryRun`, check `retentionPolicyName` |
+| Storage cost higher than expected | Intelligent Tiering off, or queries keep promoting data to Standard → `put-storage-tier-policy`, inspect `StoredBytes` `StorageType` |
+| Alarm stuck in `INSUFFICIENT_DATA` | Gaps with default `missing`, or warm-up → adjust `TreatMissingData`, check evaluation state `IN_WARM_UP` |
+| Alarm fires late | `WallClockWindow` reflects only after the period ends → use sliding windows for detection and Auto Scaling |
+| Composite alarm does not fire | Different Region or account, child state, `AT_LEAST` syntax → same account and Region; check `AT_LEAST(M, ALARM, (...))` |
+| Anomaly alarm keeps firing after a spike | Model adapts over hours, new band up to 3 hours → exclude a period, adjust band width |
+| Custom metric bill is large | Dimension explosion → cut dimensions or move to OTel; check `MetricMonitorUsage` in Cost Explorer |
+| EMF metrics missing | Essentials, over 100 metrics per event, or timestamp out of range → check class, payload, and `AWS/Logs` failure metrics |
+| Spans missing after enabling Transaction Search | 10-minute wait, or index rate 0 → recheck after 10 minutes; inspect `aws/spans` and indexing rules |
 
 ### 6.4 A 12-item production checklist
 

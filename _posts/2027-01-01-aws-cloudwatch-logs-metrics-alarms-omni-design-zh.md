@@ -389,12 +389,12 @@ M-of-N是滤掉瞬时尖峰和单次缺失最便宜的方法。5分钟内3次有
 
 监控中断或指标本身间歇上报时，告警用四种方式之一解释缺失。默认是`missing`。
 
-| 设置 | 如何处理缺失 | 适用指标 |
-|---|---|---|
-| `missing`（默认） | 评估区间全部缺失时进入`INSUFFICIENT_DATA` | 看状态的告警。AWS推荐用于EC2指标告警 |
-| `notBreaching` | 视为正常（阈值内） | 仅在出错时上报的指标（如DynamoDB `ThrottledRequests`） |
-| `breaching` | 视为超阈 | 必须持续上报的指标；沉默即故障，如回滚告警 |
-| `ignore` | 保持当前告警状态 | `AWS/DynamoDB`命名空间告警的默认值 |
+| 设置 | 缺失处理与适用指标 |
+|---|---|
+| `missing`（默认） | 评估区间全部缺失时进入`INSUFFICIENT_DATA`。看状态的告警，AWS推荐用于EC2 |
+| `notBreaching` | 视为正常（阈值内）。仅在出错时上报的指标（如DynamoDB `ThrottledRequests`） |
+| `breaching` | 视为超阈。必须持续上报的指标；沉默即故障，如回滚告警 |
+| `ignore` | 保持当前告警状态。`AWS/DynamoDB`命名空间告警的默认值 |
 
 理解机制就看得出陷阱。默认的滑动窗口告警会从比N个**更宽的评估区间**取数据，用后面的真实数据填补缺失；区间内真实数据不少于N个时，缺失设置不生效，只做最小填补。另外，最旧的超阈点已够M个周期老、其后全是超阈或缺失时，即使真实数据不足M个也会进入`ALARM`。指标刚停止后最后窗口会被重复评估并再次触发，缩短Period可缓解。像EC2这种健康时偶尔缺点的指标，AWS也建议用`missing`且只在`ALARM`时动作。
 
@@ -613,21 +613,21 @@ aws logs list-log-groups-for-query --query-id "$QUERY_ID"
 
 ### 6.3 按症状排障
 
-| 症状 | 原因 | 处理 |
-|---|---|---|
-| Essentials组里`GetLogEvents`失败 | 该类不支持此API | 用Logs Insights QL、PPL、SQL查询 |
-| Essentials里建不了指标筛选 | 功能不支持 | 迁到新的Standard组，或在应用里直接用OTel、EMF发布 |
-| 建了索引却查不到`filterIndex`结果 | 数据早于策略、大小写不符、Essentials | 只有策略后采集的数据才索引。核对字段名与类 |
-| `filterIndex`漏掉部分日志组 | 单次查询15,000组上限 | 缩到5个前缀或拆分查询，用`ListLogGroupsForQuery`确认 |
-| 保留期与账户策略不一致 | 账户策略覆盖组设置，生效延迟24小时 | 先用`dryRun`预览，查`retentionPolicyName` |
-| 存储费高于预期 | 未开Intelligent Tiering，查询反复把数据提回Standard | `put-storage-tier-policy`，看`StoredBytes`的`StorageType` |
-| 告警一直`INSUFFICIENT_DATA` | 缺失加默认`missing`，或正在预热 | 调整`TreatMissingData`，确认评估状态`IN_WARM_UP` |
-| 告警触发太晚 | `WallClockWindow`周期结束才反映 | 实时检测与自动扩缩容用滑动窗口 |
-| 复合告警不触发 | 不在同一区域或账户、子告警状态、`AT_LEAST`语法 | 确认同账户同区域，检查`AT_LEAST(M, ALARM, (...))` |
-| 异常检测告警在突增后持续触发 | 模型适配需数小时，新带最多3小时 | 设置排除时段，调整带宽 |
-| 自定义指标费用很高 | 维度组合爆炸 | 削减维度或迁移到OTel，在Cost Explorer查`MetricMonitorUsage` |
-| EMF指标看不到 | Essentials、单事件超100个指标、时间戳越界 | 确认Standard、检查负载与`AWS/Logs`失败指标 |
-| 启用Transaction Search后没有跨度 | 启用后需等10分钟、索引比例为0 | 10分钟后重查，检查`aws/spans`与索引规则 |
+| 症状 | 原因 → 处理 |
+|---|---|
+| Essentials组里`GetLogEvents`失败 | 该类不支持此API → 用Logs Insights QL、PPL、SQL查询 |
+| Essentials里建不了指标筛选 | 功能不支持 → 迁到新的Standard组，或在应用里直接用OTel、EMF发布 |
+| 建了索引却查不到`filterIndex`结果 | 数据早于策略、大小写不符、Essentials → 只有策略后采集的数据才索引。核对字段名与类 |
+| `filterIndex`漏掉部分日志组 | 单次查询15,000组上限 → 缩到5个前缀或拆分查询，用`ListLogGroupsForQuery`确认 |
+| 保留期与账户策略不一致 | 账户策略覆盖组设置并延迟24小时 → 先用`dryRun`预览，查`retentionPolicyName` |
+| 存储费高于预期 | 未开Intelligent Tiering，查询反复把数据提回Standard → `put-storage-tier-policy`，看`StoredBytes`的`StorageType` |
+| 告警一直`INSUFFICIENT_DATA` | 缺失加默认`missing`，或正在预热 → 调整`TreatMissingData`，确认评估状态`IN_WARM_UP` |
+| 告警触发太晚 | `WallClockWindow`周期结束才反映 → 实时检测与自动扩缩容用滑动窗口 |
+| 复合告警不触发 | 不在同一区域或账户、子告警状态、`AT_LEAST`语法 → 确认同账户同区域，检查`AT_LEAST(M, ALARM, (...))` |
+| 异常检测告警在突增后持续触发 | 模型适配需数小时，新带最多3小时 → 设置排除时段，调整带宽 |
+| 自定义指标费用很高 | 维度组合爆炸 → 削减维度或迁移到OTel，在Cost Explorer查`MetricMonitorUsage` |
+| EMF指标看不到 | Essentials、单事件超100个指标、时间戳越界 → 确认Standard、检查负载与`AWS/Logs`失败指标 |
+| 启用Transaction Search后没有跨度 | 启用后需等10分钟、索引比例为0 → 10分钟后重查，检查`aws/spans`与索引规则 |
 
 ### 6.4 12项生产检查清单
 
