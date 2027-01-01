@@ -13,7 +13,7 @@ permalink: /ja/posts/aws-eks-auto-mode-pod-identity-access-entries-design/
 <dl class="facts">
   <div><dt>標準サポート期間</dt><dd>14<small>か月</small></dd></div>
   <div><dt>延長サポート時間単価</dt><dd>$0.60</dd></div>
-  <div><dt>Auto Modeノード寿命</dt><dd>21<small>日</small></dd></div>
+  <div><dt>ノード最大寿命</dt><dd>21<small>日</small></dd></div>
   <div><dt>IRSA OIDC上限</dt><dd>100<small>個</small></dd></div>
 </dl>
 

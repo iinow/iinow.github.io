@@ -13,7 +13,7 @@ permalink: /en/posts/aws-eks-auto-mode-pod-identity-access-entries-design/
 <dl class="facts">
   <div><dt>Standard support</dt><dd>14<small>months</small></dd></div>
   <div><dt>Extended per hour</dt><dd>$0.60</dd></div>
-  <div><dt>Auto Mode node life</dt><dd>21<small>days</small></dd></div>
+  <div><dt>Node max life</dt><dd>21<small>days</small></dd></div>
   <div><dt>IRSA OIDC limit</dt><dd>100</dd></div>
 </dl>
 
