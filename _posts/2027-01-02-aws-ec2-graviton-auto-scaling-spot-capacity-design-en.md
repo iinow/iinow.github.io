@@ -109,21 +109,23 @@ flowchart TB
 
 On-Demand Linux/Shared hourly rates in Seoul and N. Virginia (2026-12-29 price list).
 
-| Instance | vCPU | Seoul | N. Virginia | Seoul per vCPU |
-|---|---|---|---|---|
-| `m8g.large` | 2 | $0.11034 | $0.08976 | $0.05517 |
-| `m9g.large` | 2 | $0.12028 | $0.09784 | $0.06014 |
-| `c8g.xlarge` | 4 | $0.17952 | $0.15952 | $0.04488 |
-| `c9g.xlarge` | 4 | $0.19568 | $0.17388 | $0.04892 |
-| `r8g.xlarge` | 4 | $0.28424 | $0.23564 | $0.07106 |
-| `r9g.xlarge` | 4 | — | $0.25684 | — |
-| `m8g.48xlarge` | 192 | $10.59264 | $8.61696 | $0.05517 |
-| `m9g.48xlarge` | 192 | $11.54688 | $9.39264 | $0.06014 |
-| `m7g.xlarge` | 4 | $0.20060 | $0.16320 | $0.05015 |
-| `m7i.xlarge` | 4 | $0.24780 | $0.20160 | $0.06195 |
-| `m8i.xlarge` | 4 | $0.26018 | $0.21168 | $0.06505 |
-| `i8g.2xlarge` | 8 | $0.80520 | $0.68640 | $0.10065 |
-| `c8gn.4xlarge` | 16 | $1.07090 | $0.94800 | $0.06693 |
+| Instance | vCPU | Seoul | N. Virginia |
+| --- | --- | --- | --- |
+| `m8g.large` | 2 | $0.11034 | $0.08976 |
+| `m9g.large` | 2 | $0.12028 | $0.09784 |
+| `c8g.xlarge` | 4 | $0.17952 | $0.15952 |
+| `c9g.xlarge` | 4 | $0.19568 | $0.17388 |
+| `r8g.xlarge` | 4 | $0.28424 | $0.23564 |
+| `r9g.xlarge` | 4 | — | $0.25684 |
+| `m8g.48xlarge` | 192 | $10.59264 | $8.61696 |
+| `m9g.48xlarge` | 192 | $11.54688 | $9.39264 |
+| `m7g.xlarge` | 4 | $0.20060 | $0.16320 |
+| `m7i.xlarge` | 4 | $0.24780 | $0.20160 |
+| `m8i.xlarge` | 4 | $0.26018 | $0.21168 |
+| `i8g.2xlarge` | 8 | $0.80520 | $0.68640 |
+| `c8gn.4xlarge` | 16 | $1.07090 | $0.94800 |
+
+In Seoul, the hourly cost per vCPU is $0.05517 for `m8g.large`, $0.06014 for `m9g.large`, $0.04488 for `c8g.xlarge`, $0.04892 for `c9g.xlarge`, and $0.07106 for `r8g.xlarge`.
 
 - **The generation premium is exactly 9%.** `m9g.large ÷ m8g.large` = 0.12028 ÷ 0.11034 ≈ 1.090, and in N. Virginia 0.09784 ÷ 0.08976 ≈ 1.090. `c9g.xlarge ÷ c8g.xlarge` = 0.19568 ÷ 0.17952 ≈ 1.090, and `r9g.xlarge ÷ r8g.xlarge` (N. Virginia) = 0.12842 ÷ 0.11782 ≈ 1.090 — the same ratio everywhere. Graviton5's "up to 25%" only pays off if you clear the **9% price increase**.
 - **Break-even math.** A 25% throughput gain gives 1.25 ÷ 1.09 ≈ 1.147, about 15% lower cost per unit of work. A 15% gain gives 1.15 ÷ 1.09 ≈ 1.055 (5.5% better); at 10% it is 1.10 ÷ 1.09 ≈ 1.009, essentially a wash. Because "up to 25%" carries benchmark conditions, measure a representative workload for at least a 9% gain before switching.
