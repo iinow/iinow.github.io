@@ -418,7 +418,7 @@ flowchart TB
   Q2 -- "はい" --> CB["Capacity Block"]
   Q2 -- "いいえ" --> Q3{"貸せるODCRがある?"}
   Q3 -- "はい" --> ICR["Interruptible CR"]
-  Q3 -- "いいえ" --> SPOT["Spot + price-capacity-optimized"]
+  Q3 -- "いいえ" --> SPOT["Spot<br/>price-capacity-optimized"]
   Q1 -- "いいえ" --> Q4{"容量保証が必要?"}
   Q4 -- "はい" --> ODCR["ODCR Targeted"]
   Q4 -- "いいえ" --> OD["On-Demand + Savings Plans"]
