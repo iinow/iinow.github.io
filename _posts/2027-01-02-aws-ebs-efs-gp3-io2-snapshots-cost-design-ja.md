@@ -12,9 +12,9 @@ permalink: /ja/posts/aws-ebs-efs-gp3-io2-snapshots-cost-design/
 
 <dl class="facts">
   <div><dt>gp3最大容量</dt><dd>64<small>TiB</small></dd></div>
-  <div><dt>gp3最大IOPS</dt><dd>80,000</dd></div>
+  <div><dt>gp3最大IOPS</dt><dd class="long">80,000</dd></div>
   <div><dt>TRIMブロック</dt><dd>512<small>KiB</small></dd></div>
-  <div><dt>ソウル gp3 単価</dt><dd>$0.0912</dd></div>
+  <div><dt>ソウル gp3 単価</dt><dd class="long">$0.0912</dd></div>
 </dl>
 
 EBSのコストが漏れる場所は、たいてい性能ではなく **プロビジョニングしたサイズとスナップショット** です。1 TiBで確保して300 GiBしか使っていないボリューム、削除したデータまでそのまま含むスナップショット、30日後にIAへ降りないEFSのファイル——どれも毎月そのまま請求されます。逆に性能を誤ると障害になり、最適化のためにボリュームを移しているうちに未明の復旧時間を失うこともあります。

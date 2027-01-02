@@ -12,9 +12,9 @@ permalink: /zh/posts/aws-ebs-efs-gp3-io2-snapshots-cost-design/
 
 <dl class="facts">
   <div><dt>gp3最大容量</dt><dd>64<small>TiB</small></dd></div>
-  <div><dt>gp3最大IOPS</dt><dd>80,000</dd></div>
+  <div><dt>gp3最大IOPS</dt><dd class="long">80,000</dd></div>
   <div><dt>TRIM处理单位</dt><dd>512<small>KiB</small></dd></div>
-  <div><dt>首尔 gp3 单价</dt><dd>$0.0912</dd></div>
+  <div><dt>首尔 gp3 单价</dt><dd class="long">$0.0912</dd></div>
 </dl>
 
 EBS成本漏掉的地方，大多不是性能，而是 **你预配的容量和保留的快照**。预配1 TiB却只用了300 GiB的卷、连已删除数据也原样带进去的快照、30天后仍未降级到IA的EFS文件——每个月都照常计费。反过来，性能配错会出故障，而为了优化搬移卷，又可能在凌晨丢掉恢复窗口。

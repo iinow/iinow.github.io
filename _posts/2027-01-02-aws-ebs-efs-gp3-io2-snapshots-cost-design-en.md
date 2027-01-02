@@ -12,9 +12,9 @@ permalink: /en/posts/aws-ebs-efs-gp3-io2-snapshots-cost-design/
 
 <dl class="facts">
   <div><dt>gp3 max size</dt><dd>64<small>TiB</small></dd></div>
-  <div><dt>gp3 max IOPS</dt><dd>80,000</dd></div>
+  <div><dt>gp3 max IOPS</dt><dd class="long">80,000</dd></div>
   <div><dt>TRIM block</dt><dd>512<small>KiB</small></dd></div>
-  <div><dt>Seoul gp3 rate</dt><dd>$0.0912</dd></div>
+  <div><dt>Seoul gp3 rate</dt><dd class="long">$0.0912</dd></div>
 </dl>
 
 Most EBS waste is not about performance. It is the **size you provisioned and the snapshots you keep**. A 1 TiB volume that holds 300 GiB, snapshots that still carry deleted blocks, an EFS file that never tiers down to IA after 30 days — all of that is billed every month. On the other side, under-provisioning performance causes incidents, and moving volumes to optimize can eat your recovery window at 3 a.m.

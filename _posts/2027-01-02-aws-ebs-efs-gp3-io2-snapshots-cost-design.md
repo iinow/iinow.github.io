@@ -11,9 +11,9 @@ ref: aws-ebs-efs-gp3-io2-snapshots-cost-design
 
 <dl class="facts">
   <div><dt>gp3 최대 용량</dt><dd>64<small>TiB</small></dd></div>
-  <div><dt>gp3 최대 IOPS</dt><dd>80,000</dd></div>
+  <div><dt>gp3 최대 IOPS</dt><dd class="long">80,000</dd></div>
   <div><dt>TRIM 처리 단위</dt><dd>512<small>KiB</small></dd></div>
-  <div><dt>서울 gp3 단가</dt><dd>$0.0912</dd></div>
+  <div><dt>서울 gp3 단가</dt><dd class="long">$0.0912</dd></div>
 </dl>
 
 EBS 비용이 새는 곳은 대개 성능이 아니라 **프로비저닝한 크기와 스냅샷**입니다. 1 TiB로 잡아 두고 300 GiB만 쓰는 볼륨, 지워진 데이터까지 그대로 담기는 스냅샷, 30일 뒤 IA로 내려가지 않는 EFS 파일이 매달 그대로 청구됩니다. 반대로 성능을 잘못 잡으면 장애가 나고, 최적화하려고 볼륨을 옮기다가 새벽에 복구 시간을 잃기도 합니다.
