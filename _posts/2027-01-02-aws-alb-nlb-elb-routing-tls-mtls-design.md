@@ -12,8 +12,8 @@ ref: aws-alb-nlb-elb-routing-tls-mtls-design
 <dl class="facts">
   <div><dt>ALB Idle 기본</dt><dd>60<small>초</small></dd></div>
   <div><dt>NLB TCP Idle</dt><dd>350<small>초</small></dd></div>
-  <div><dt>ALB LCU 단가</dt><dd>$0.008</dd></div>
-  <div><dt>NLB 예약 최소</dt><dd>2,750<small>LCU/AZ</small></dd></div>
+  <div><dt>ALB LCU 단가</dt><dd class="long">$0.008</dd></div>
+  <div><dt>NLB 예약 최소</dt><dd class="long">2,750<small>LCU/AZ</small></dd></div>
 </dl>
 
 로드 밸런서 장애의 대부분은 "로드 밸런서가 죽었다"가 아니라 **기본값이 서로 어긋난 상태**에서 시작됩니다. 애플리케이션의 keep-alive는 20초인데 ALB의 idle timeout은 60초이고, TCP 타깃은 클라이언트 IP가 보존되지 않는 기본값으로 만들었고, Target Optimizer를 켜 놓고 weighted random으로 바꿨다가 오류를 냈습니다. 이런 문제는 설정 이름 몇 개를 외우는 것으로 막을 수 있지만, 그 기본값이 **왜 그렇게 정해졌는지**를 함께 알아야 설계할 때 뒤집을 수 있습니다.
@@ -252,11 +252,11 @@ aws elbv2 modify-target-group-attributes \
 
 NLB에서 타깃이 보는 출발지 IP가 클라이언트 IP인지 NLB 노드의 사설 IP인지는 `preserve_client_ip.enabled`로 정하고, **기본값이 타깃 타입과 프로토콜에 따라 다릅니다**. 이 표를 잘못 알고 있으면 "NLB 뒤에서 클라이언트 IP가 안 보인다"는 문제가 생깁니다.
 
-| 타깃 그룹 유형 | Client IP 보존 기본값 | 변경 가능? |
-|---|---|---|
-| `instance`(모든 프로토콜) | 켜짐 | 끌 수만 있음 |
-| `ip` + UDP·TCP_UDP·QUIC·TCP_QUIC | 켜짐 | 끌 수 없음 |
-| `ip` + TCP·TLS | **꺼짐** | 켤 수 있음 |
+| 타깃 그룹 유형 | Client IP 보존 기본값과 변경 |
+|---|---|
+| `instance`(모든 프로토콜) | 켜짐 · 끌 수만 있음 |
+| `ip` + UDP·TCP_UDP·QUIC·TCP_QUIC | 켜짐 · 끌 수 없음 |
+| `ip` + TCP·TLS | **꺼짐** · 켤 수 있음 |
 
 보존이 켜져 있을 때 타깃이 받는 주소는 대상 타입에 따라 다릅니다. IPv4 인스턴스·IPv4 IP 타깃은 IPv4 클라이언트 요청에 클라이언트 IPv4를 받지만, IPv6 클라이언트 요청에는 로드 밸런서 IPv4가 들어갑니다. IPv6 IP 타깃은 IPv6 클라이언트의 IPv6를 받고 IPv4는 로드 밸런서 IPv6로 바뀝니다.
 
@@ -313,12 +313,12 @@ NLB에는 여기에 **가용 영역 DNS 선호(`dns_record.client_routing_policy
 
 NLB도 연결 유휴 타이머가 있고 ALB와 값이 다릅니다.
 
-| 구분 | 기본값 | 조정 범위 |
-|---|---|---|
-| TCP 리스너 | **350초** | 60~6,000초(`tcp.idle_timeout.seconds`) |
-| TLS 리스너 | 350초 | **변경 불가** |
-| UDP 흐름 | 120초 | **변경 불가** |
-| QUIC | — | 별도 공개 값 없음 |
+| 구분 | 기본값 · 조정 범위 |
+|---|---|
+| TCP 리스너 | **350초** · 60~6,000초(`tcp.idle_timeout.seconds`) |
+| TLS 리스너 | 350초 · **변경 불가** |
+| UDP 흐름 | 120초 · **변경 불가** |
+| QUIC | — · 별도 공개 값 없음 |
 
 - TCP idle timeout이 지나면 다음 데이터에 대해 클라이언트가 **TCP RST**를 받습니다. 클라이언트나 타깃의 TCP keepalive 패킷은 타이머를 다시 시작합니다.
 - **350초보다 크게** 잡으면 타깃 EC2 인터페이스의 연결 추적 타임아웃(`TcpEstablishedTimeout`)을 NLB idle timeout 이상으로 맞춰야 합니다. 6세대 이상 Nitro(Nitro V6+) 인스턴스의 기본 ENI 연결 추적 타임아웃은 350초라서, NLB만 늘리면 타깃 네트워크 인터페이스가 먼저 상태를 버려 패킷이 조용히 사라집니다. `ModifyNetworkInterfaceAttribute`로 조정합니다.
@@ -333,24 +333,24 @@ NLB도 연결 유휴 타이머가 있고 ALB와 값이 다릅니다.
 
 공식 문서 이력과 What's New로 확인한 최근 2년의 주요 변경입니다. 날짜는 문서 이력 기준이며, What's New 게시일이 며칠 다를 수 있는 항목은 괄호에 적었습니다.
 
-| 날짜 | 서비스 | 기능과 실무 의미 |
-|---|---|---|
-| 2025-02-28 | ALB | HTTP 헤더 수정이 **모든 응답 코드**로 확대(이전엔 2xx·3xx만) |
-| 2025-02-13 | NLB | 기존 NLB에서 가용 영역 비활성화 지원 |
-| 2025-07-29 | NLB | 보조 IPv4 주소를 ENI에 추가해 포트 할당 오류 완화 |
-| 2025-10-15 | ALB | **Transforms** — `host-header-rewrite`, `url-rewrite` 정규식 치환 |
-| 2025-11-13 | NLB | **QUIC·TCP_QUIC 패스스루**(RFC 9000, QUIC v1만, UDP LCU로 계량) |
-| 2025-11-19 | NLB | **가중 타깃 그룹** — 기본 액션에 최대 5개, 가중치 0~999 |
-| 2025-11-20 | ALB | **Target Optimizer** — 에이전트 pull 모델로 동시성 상한 강제 |
-| 2025-11-21 | ALB | **JWT 액세스 토큰 검증** 액션(What's New 11-12, RS256만) |
-| 2026-07-10 | NLB | **리스너 규칙** — 듀얼스택 NLB에서 Source IP 버전(IPv4·IPv6)으로 분기 |
-| 2026-08-04 | ALB·NLB | RFC 9151(CNSA 1.0) 준수 TLS 정책 추가 |
-| 2026-09-24 | NLB | Zonal shift를 cross-zone + unhealthy 연결 종료·UDP·ALB 타깃으로 확대 |
-| 2026-11-17 | ALB | **CNSA 2.0 정책**(ML-KEM-1024, What's New 11-20) |
-| 2026-11-19 | NLB | **mTLS** — TLS 리스너 verify 모드와 client certificate identity filters |
-| 2026-11-19 | ALB | `x-amzn-tls-kx` 헤더로 클라이언트 키 교환 그룹 노출 |
-| 2026-12-08 | NLB | Service-managed EIP를 계정에서 조회(`ServiceManaged=nlb`) |
-| 2026-12-10 | NLB | **QUIC Connection ID 암호화**(Secrets Manager, What's New 12-11) |
+| 날짜 · 서비스 | 기능과 실무 의미 |
+|---|---|
+| 2025-02-28 · ALB | HTTP 헤더 수정이 **모든 응답 코드**로 확대(이전엔 2xx·3xx만) |
+| 2025-02-13 · NLB | 기존 NLB에서 가용 영역 비활성화 지원 |
+| 2025-07-29 · NLB | 보조 IPv4 주소를 ENI에 추가해 포트 할당 오류 완화 |
+| 2025-10-15 · ALB | **Transforms** — `host-header-rewrite`, `url-rewrite` 정규식 치환 |
+| 2025-11-13 · NLB | **QUIC·TCP_QUIC 패스스루**(RFC 9000, QUIC v1만, UDP LCU로 계량) |
+| 2025-11-19 · NLB | **가중 타깃 그룹** — 기본 액션에 최대 5개, 가중치 0~999 |
+| 2025-11-20 · ALB | **Target Optimizer** — 에이전트 pull 모델로 동시성 상한 강제 |
+| 2025-11-21 · ALB | **JWT 액세스 토큰 검증** 액션(What's New 11-12, RS256만) |
+| 2026-07-10 · NLB | **리스너 규칙** — 듀얼스택 NLB에서 Source IP 버전(IPv4·IPv6)으로 분기 |
+| 2026-08-04 · ALB·NLB | RFC 9151(CNSA 1.0) 준수 TLS 정책 추가 |
+| 2026-09-24 · NLB | Zonal shift를 cross-zone + unhealthy 연결 종료·UDP·ALB 타깃으로 확대 |
+| 2026-11-17 · ALB | **CNSA 2.0 정책**(ML-KEM-1024, What's New 11-20) |
+| 2026-11-19 · NLB | **mTLS** — TLS 리스너 verify 모드와 client certificate identity filters |
+| 2026-11-19 · ALB | `x-amzn-tls-kx` 헤더로 클라이언트 키 교환 그룹 노출 |
+| 2026-12-08 · NLB | Service-managed EIP를 계정에서 조회(`ServiceManaged=nlb`) |
+| 2026-12-10 · NLB | **QUIC Connection ID 암호화**(Secrets Manager, What's New 12-11) |
 
 각 기능에서 실무에 바로 닿는 부분만 짚으면 이렇습니다.
 
@@ -367,10 +367,10 @@ NLB도 연결 유휴 타이머가 있고 ALB와 값이 다릅니다.
 
 ALB의 mTLS는 두 모드입니다. **passthrough**는 클라이언트 인증서 체인을 검증하지 않고 타깃으로 그대로 넘기고, **verify**는 ALB가 X.509v3 인증서를 검증해 통과한 요청만 타깃으로 보냅니다.
 
-| 모드 | ALB가 하는 일 | 타깃이 받는 헤더 |
-|---|---|---|
-| `passthrough` | 체인을 검증하지 않고 전달 | `X-Amzn-Mtls-Clientcert` — URL 인코딩한 PEM 체인 전체(리프→루트) |
-| `verify` | 신뢰 저장소(trust store) 체인·CRL 검증 | `X-Amzn-Mtls-Clientcert-Serial-Number`, `-Issuer`, `-Subject`, `-Validity`, `-Leaf` |
+| 모드 | ALB 동작 · 타깃이 받는 헤더 |
+|---|---|
+| `passthrough` | 체인을 검증하지 않고 전달 · `X-Amzn-Mtls-Clientcert` — URL 인코딩한 PEM 체인 전체(리프→루트) |
+| `verify` | 신뢰 저장소(trust store) 체인·CRL 검증 · `X-Amzn-Mtls-Clientcert-Serial-Number`, `-Issuer`, `-Subject`, `-Validity`, `-Leaf` |
 
 verify 모드의 신뢰 저장소는 S3의 CA 번들(PEM 배치, 개별 인증서 업로드 불가)과 선택적 CRL로 만듭니다. CRL은 **PEM만** 지원하고, 신뢰 저장소당 하나의 CA 번들만 둘 수 있습니다. 두 모드 모두 **세션 재개(session resumption)를 지원하지 않습니다**. 리스너에서 "Advertise CA subject names"를 켜면 TLS `CertificateRequest`에 신뢰하는 CA의 DN 목록을 실어 클라이언트가 맞는 인증서를 고르게 돕습니다.
 

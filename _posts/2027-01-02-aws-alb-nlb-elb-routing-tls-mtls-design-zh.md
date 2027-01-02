@@ -13,8 +13,8 @@ permalink: /zh/posts/aws-alb-nlb-elb-routing-tls-mtls-design/
 <dl class="facts">
   <div><dt>ALB Idle 默认</dt><dd>60<small>秒</small></dd></div>
   <div><dt>NLB TCP Idle</dt><dd>350<small>秒</small></dd></div>
-  <div><dt>ALB LCU 单价</dt><dd>$0.008</dd></div>
-  <div><dt>NLB 预留下限</dt><dd>2,750<small>LCU/AZ</small></dd></div>
+  <div><dt>ALB LCU 单价</dt><dd class="long">$0.008</dd></div>
+  <div><dt>NLB 预留下限</dt><dd class="long">2,750<small>LCU/AZ</small></dd></div>
 </dl>
 
 大多数负载均衡故障并不是“负载均衡器挂了”，而是**一组互相冲突的默认值**。应用层的 keep-alive 是 20 秒，而 ALB 的 idle timeout 是 60 秒；TCP 目标组用了默认值，于是源 IP 保留是关闭的；有人开了 Target Optimizer，又顺手把算法改成 weighted random，结果报错。记住几个属性名可以避免这些坑，但要在设计时主动推翻默认值，就得知道**这些默认值为什么是这样**。
@@ -251,11 +251,11 @@ aws elbv2 modify-target-group-attributes \
 
 NLB 后面的目标看到的是客户端 IP 还是 NLB 节点的私有 IP，由 `preserve_client_ip.enabled` 决定，**默认值按目标类型和协议不同**。这张表记错，就会出现“NLB 后面看不到客户端 IP”。
 
-| 目标组类型 | 源 IP 保留默认 | 可否更改 |
-|---|---|---|
-| `instance`（任意协议） | 开启 | 只能关闭 |
-| `ip` + UDP、TCP_UDP、QUIC、TCP_QUIC | 开启 | 不能关闭 |
-| `ip` + TCP 或 TLS | **关闭** | 可以开启 |
+| 目标组类型 | 源 IP 保留默认与可否更改 |
+|---|---|
+| `instance`（任意协议） | 开启 · 只能关闭 |
+| `ip` + UDP、TCP_UDP、QUIC、TCP_QUIC | 开启 · 不能关闭 |
+| `ip` + TCP 或 TLS | **关闭** · 可以开启 |
 
 开启保留时，目标收到的地址取决于目标的 IP 族：IPv4 实例和 IPv4 IP 目标在 IPv4 请求中收到客户端 IPv4，在 IPv6 请求中收到负载均衡器的 IPv4；IPv6 IP 目标在 IPv6 请求中收到客户端 IPv6，在 IPv4 请求中收到负载均衡器的 IPv6。
 
@@ -312,12 +312,12 @@ NLB 还有**可用区 DNS 亲和（`dns_record.client_routing_policy`）**：`av
 
 NLB 也有空闲计时器，数值与 ALB 不同。
 
-| 范围 | 默认 | 可调范围 |
-|---|---|---|
-| TCP 监听器 | **350 秒** | 60–6,000 秒（`tcp.idle_timeout.seconds`） |
-| TLS 监听器 | 350 秒 | **不可调** |
-| UDP 流 | 120 秒 | **不可调** |
-| QUIC | — | 无单独公开值 |
+| 范围 | 默认与可调范围 |
+|---|---|
+| TCP 监听器 | **350 秒** · 60–6,000 秒（`tcp.idle_timeout.seconds`） |
+| TLS 监听器 | 350 秒 · **不可调** |
+| UDP 流 | 120 秒 · **不可调** |
+| QUIC | — · 无单独公开值 |
 
 - 超过 TCP idle timeout 后，客户端的下一个数据包会收到 **TCP RST**。任一侧的 TCP keepalive 会重置计时器。
 - 如果把它调到**大于 350 秒**，目标 EC2 网卡的连接跟踪超时（`TcpEstablishedTimeout`）必须不小于 NLB 的 idle timeout。Nitro V6 及以上实例默认 350 秒，只调大 NLB 会让目标网卡先丢弃状态，数据包被静默丢弃；用 `ModifyNetworkInterfaceAttribute` 调整。
@@ -332,24 +332,24 @@ NLB 也有空闲计时器，数值与 ALB 不同。
 
 依据官方文档历史与 What's New 核对，日期以文档历史为准，What's New 发帖日期相差几天的在括号中注明。
 
-| 日期 | 服务 | 功能与实战意义 |
-|---|---|---|
-| 2025-02-13 | NLB | 已有 NLB 可停用可用区 |
-| 2025-02-28 | ALB | HTTP 响应头修改扩展到**所有响应码**（原先仅 2xx、3xx） |
-| 2025-07-29 | NLB | 网卡增加辅助 IPv4，缓解端口分配错误 |
-| 2025-10-15 | ALB | **Transforms** — `host-header-rewrite`、`url-rewrite` 正则改写 |
-| 2025-11-13 | NLB | **QUIC、TCP_QUIC 透传**（RFC 9000，仅 QUIC v1，按 UDP LCU 计量） |
-| 2025-11-19 | NLB | **加权目标组** — 默认动作最多 5 个，权重 0–999 |
-| 2025-11-20 | ALB | **Target Optimizer** — agent 拉取模型强制并发上限 |
-| 2025-11-21 | ALB | **JWT 访问令牌校验**动作（What's New 11-12，仅 RS256） |
-| 2026-07-10 | NLB | **监听器规则** — 双栈 NLB 按源 IP 版本分流 |
-| 2026-08-04 | ALB、NLB | 符合 RFC 9151（CNSA 1.0）的 TLS 策略 |
-| 2026-09-24 | NLB | Zonal shift 扩展到 cross-zone + 不健康连接终止、UDP、ALB 目标 |
-| 2026-11-17 | ALB | **CNSA 2.0 策略**（ML-KEM-1024，What's New 11-20） |
-| 2026-11-19 | NLB | **mTLS** — TLS 监听器 verify 模式与 client certificate identity filters |
-| 2026-11-19 | ALB | 通过 `x-amzn-tls-kx` 头暴露客户端密钥交换组 |
-| 2026-12-08 | NLB | 在账户中查看 Service-managed EIP（`ServiceManaged=nlb`） |
-| 2026-12-10 | NLB | **QUIC Connection ID 加密**（Secrets Manager，What's New 12-11） |
+| 日期·服务 | 功能与实战意义 |
+|---|---|
+| 2025-02-13 · NLB | 已有 NLB 可停用可用区 |
+| 2025-02-28 · ALB | HTTP 响应头修改扩展到**所有响应码**（原先仅 2xx、3xx） |
+| 2025-07-29 · NLB | 网卡增加辅助 IPv4，缓解端口分配错误 |
+| 2025-10-15 · ALB | **Transforms** — `host-header-rewrite`、`url-rewrite` 正则改写 |
+| 2025-11-13 · NLB | **QUIC、TCP_QUIC 透传**（RFC 9000，仅 QUIC v1，按 UDP LCU 计量） |
+| 2025-11-19 · NLB | **加权目标组** — 默认动作最多 5 个，权重 0–999 |
+| 2025-11-20 · ALB | **Target Optimizer** — agent 拉取模型强制并发上限 |
+| 2025-11-21 · ALB | **JWT 访问令牌校验**动作（What's New 11-12，仅 RS256） |
+| 2026-07-10 · NLB | **监听器规则** — 双栈 NLB 按源 IP 版本分流 |
+| 2026-08-04 · ALB、NLB | 符合 RFC 9151（CNSA 1.0）的 TLS 策略 |
+| 2026-09-24 · NLB | Zonal shift 扩展到 cross-zone + 不健康连接终止、UDP、ALB 目标 |
+| 2026-11-17 · ALB | **CNSA 2.0 策略**（ML-KEM-1024，What's New 11-20） |
+| 2026-11-19 · NLB | **mTLS** — TLS 监听器 verify 模式与 client certificate identity filters |
+| 2026-11-19 · ALB | 通过 `x-amzn-tls-kx` 头暴露客户端密钥交换组 |
+| 2026-12-08 · NLB | 在账户中查看 Service-managed EIP（`ServiceManaged=nlb`） |
+| 2026-12-10 · NLB | **QUIC Connection ID 加密**（Secrets Manager，What's New 12-11） |
 
 只挑与日常直接相关的细节：
 
@@ -366,10 +366,10 @@ NLB 也有空闲计时器，数值与 ALB 不同。
 
 ALB 的 mTLS 有两种模式。**passthrough** 不验证客户端证书链，直接转给目标；**verify** 由 ALB 验证 X.509v3 证书，只放行通过校验的请求。
 
-| 模式 | ALB 做什么 | 目标收到的请求头 |
-|---|---|---|
-| `passthrough` | 不验证，直接转发 | `X-Amzn-Mtls-Clientcert` — URL 编码的整条 PEM 链（叶证书到根） |
-| `verify` | 校验信任存储链与 CRL | `X-Amzn-Mtls-Clientcert-Serial-Number`、`-Issuer`、`-Subject`、`-Validity`、`-Leaf` |
+| 模式 | ALB 做什么 · 目标收到的请求头 |
+|---|---|
+| `passthrough` | 不验证，直接转发 · `X-Amzn-Mtls-Clientcert` — URL 编码的整条 PEM 链（叶证书到根） |
+| `verify` | 校验信任存储链与 CRL · `X-Amzn-Mtls-Clientcert-Serial-Number`、`-Issuer`、`-Subject`、`-Validity`、`-Leaf` |
 
 verify 的信任存储由 S3 中的 CA 证书包（PEM，整批上传，不支持单个上传）和可选的 CRL 组成。CRL **仅支持 PEM**，一个信任存储只能放一个 CA 包。两种模式都**不支持会话恢复**。在监听器上开启 “Advertise CA subject names” 会在 TLS `CertificateRequest` 中附上受信任 CA 的 DN 列表，方便客户端选择正确的证书。
 

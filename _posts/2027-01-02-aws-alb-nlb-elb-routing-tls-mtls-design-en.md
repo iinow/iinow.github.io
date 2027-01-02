@@ -13,8 +13,8 @@ permalink: /en/posts/aws-alb-nlb-elb-routing-tls-mtls-design/
 <dl class="facts">
   <div><dt>ALB idle default</dt><dd>60<small>s</small></dd></div>
   <div><dt>NLB TCP idle</dt><dd>350<small>s</small></dd></div>
-  <div><dt>ALB LCU rate</dt><dd>$0.008</dd></div>
-  <div><dt>NLB min reserve</dt><dd>2,750<small>LCU/AZ</small></dd></div>
+  <div><dt>ALB LCU rate</dt><dd class="long">$0.008</dd></div>
+  <div><dt>NLB min reserve</dt><dd class="long">2,750<small>LCU/AZ</small></dd></div>
 </dl>
 
 Most load balancer failures do not start with "the load balancer died." They start with **defaults that disagree with each other**. Your application's keep-alive is 20 seconds while the ALB idle timeout is 60, a TCP target group was created with client IP preservation off because that is the default, and someone turned on Target Optimizer and then switched the group to weighted random. You can prevent all three by memorizing a few attribute names, but to design instead of patch you need to know **why the defaults are what they are**.
@@ -166,7 +166,7 @@ flowchart TB
   ALG -->|"least_outstanding_requests"| LOR["Fewest in-flight requests"]
   ALG -->|"weighted_random"| WR["Weighted random"]
   WR --> ATW{"Anomaly mitigation"}
-  ATW -->|"on"| MIT["Cut anomalous target every 5 s"]
+  ATW -->|"on"| MIT["Throttle anomalous targets"]
   ATW -->|"off"| PLAIN["Weights only"]
   RR --> TO["Target Optimizer: pull"]
 ```
@@ -251,11 +251,11 @@ aws elbv2 modify-target-group-attributes \
 
 Whether a target behind an NLB sees the client IP or the NLB node's private IP is controlled by `preserve_client_ip.enabled`, and **the default differs by target type and protocol**. Getting this table wrong is how "the client IP disappears behind the NLB" happens.
 
-| Target group type | Client IP preservation default | Changeable? |
-|---|---|---|
-| `instance` (any protocol) | Enabled | Can only disable |
-| `ip` + UDP, TCP_UDP, QUIC, TCP_QUIC | Enabled | Cannot disable |
-| `ip` + TCP or TLS | **Disabled** | Can enable |
+| Target group type | Client IP preservation default and change |
+|---|---|
+| `instance` (any protocol) | Enabled · Can only disable |
+| `ip` + UDP, TCP_UDP, QUIC, TCP_QUIC | Enabled · Cannot disable |
+| `ip` + TCP or TLS | **Disabled** · Can enable |
 
 When preservation is on, what a target receives depends on the target's IP family. IPv4 instances and IPv4 IP targets receive the client IPv4 for IPv4 requests, but the load balancer's IPv4 for IPv6 requests. IPv6 IP targets receive the client IPv6 for IPv6 requests and the load balancer's IPv6 for IPv4 requests.
 
@@ -312,12 +312,12 @@ NLB adds **Availability Zone DNS affinity** on top: `dns_record.client_routing_p
 
 NLB also tracks idle connections, with different values than ALB.
 
-| Scope | Default | Adjustable range |
-|---|---|---|
-| TCP listener | **350 s** | 60–6,000 s (`tcp.idle_timeout.seconds`) |
-| TLS listener | 350 s | **Not adjustable** |
-| UDP flow | 120 s | **Not adjustable** |
-| QUIC | — | No separate published value |
+| Scope | Default · adjustable range |
+|---|---|
+| TCP listener | **350 s** · 60–6,000 s (`tcp.idle_timeout.seconds`) |
+| TLS listener | 350 s · **Not adjustable** |
+| UDP flow | 120 s · **Not adjustable** |
+| QUIC | — · No separate published value |
 
 - After the TCP idle timeout, the client receives a **TCP RST** on the next data. TCP keepalive packets from either side restart the timer.
 - If you raise it **above 350 seconds**, your targets' ENI connection tracking timeout (`TcpEstablishedTimeout`) must be at least the NLB idle timeout. On Nitro V6 and later instances the default ENI tracking timeout is 350 seconds; raise it with `ModifyNetworkInterfaceAttribute` or the target interface will silently drop the flow state while the NLB still thinks it is active.
@@ -332,24 +332,24 @@ NLB also tracks idle connections, with different values than ALB.
 
 Verified against doc histories and What's New. Dates follow the doc history; where the What's New post differs by a few days, it is noted in parentheses.
 
-| Date | Service | Feature and practical meaning |
-|---|---|---|
-| 2025-02-13 | NLB | Disable an Availability Zone on an existing load balancer |
-| 2025-02-28 | ALB | HTTP header modification extended to **all response codes** (was 2xx and 3xx) |
-| 2025-07-29 | NLB | Secondary IPv4 addresses on the ENI to relieve port allocation errors |
-| 2025-10-15 | ALB | **Transforms** — `host-header-rewrite` and `url-rewrite` regex rewrites |
-| 2025-11-13 | NLB | **QUIC and TCP_QUIC passthrough** (RFC 9000, QUIC v1 only, metered as UDP LCU) |
-| 2025-11-19 | NLB | **Weighted target groups** — up to 5 per default action, weights 0–999 |
-| 2025-11-20 | ALB | **Target Optimizer** — agent pull model enforces concurrency |
-| 2025-11-21 | ALB | **JWT access token validation** action (What's New Nov 12, RS256 only) |
-| 2026-07-10 | NLB | **Listener rules** — branch on source IP version on dual-stack NLBs |
-| 2026-08-04 | ALB, NLB | RFC 9151 (CNSA 1.0) compliant TLS policies |
-| 2026-09-24 | NLB | Zonal shift extended to cross-zone with unhealthy connection termination, UDP, and ALB targets |
-| 2026-11-17 | ALB | **CNSA 2.0 policies** (ML-KEM-1024, What's New Nov 20) |
-| 2026-11-19 | NLB | **mTLS** on TLS listeners with client certificate identity filters |
-| 2026-11-19 | ALB | `x-amzn-tls-kx` header exposes the client key exchange group |
-| 2026-12-08 | NLB | Service-managed EIPs visible in the account (`ServiceManaged=nlb`) |
-| 2026-12-10 | NLB | **QUIC connection ID encryption** (Secrets Manager, What's New Dec 11) |
+| Date · service | Feature and practical meaning |
+|---|---|
+| 2025-02-13 · NLB | Disable an Availability Zone on an existing load balancer |
+| 2025-02-28 · ALB | HTTP header modification extended to **all response codes** (was 2xx and 3xx) |
+| 2025-07-29 · NLB | Secondary IPv4 addresses on the ENI to relieve port allocation errors |
+| 2025-10-15 · ALB | **Transforms** — `host-header-rewrite` and `url-rewrite` regex rewrites |
+| 2025-11-13 · NLB | **QUIC and TCP_QUIC passthrough** (RFC 9000, QUIC v1 only, metered as UDP LCU) |
+| 2025-11-19 · NLB | **Weighted target groups** — up to 5 per default action, weights 0–999 |
+| 2025-11-20 · ALB | **Target Optimizer** — agent pull model enforces concurrency |
+| 2025-11-21 · ALB | **JWT access token validation** action (What's New Nov 12, RS256 only) |
+| 2026-07-10 · NLB | **Listener rules** — branch on source IP version on dual-stack NLBs |
+| 2026-08-04 · ALB, NLB | RFC 9151 (CNSA 1.0) compliant TLS policies |
+| 2026-09-24 · NLB | Zonal shift extended to cross-zone with unhealthy connection termination, UDP, and ALB targets |
+| 2026-11-17 · ALB | **CNSA 2.0 policies** (ML-KEM-1024, What's New Nov 20) |
+| 2026-11-19 · NLB | **mTLS** on TLS listeners with client certificate identity filters |
+| 2026-11-19 · ALB | `x-amzn-tls-kx` header exposes the client key exchange group |
+| 2026-12-08 · NLB | Service-managed EIPs visible in the account (`ServiceManaged=nlb`) |
+| 2026-12-10 · NLB | **QUIC connection ID encryption** (Secrets Manager, What's New Dec 11) |
 
 The details that matter day to day:
 
@@ -366,10 +366,10 @@ The details that matter day to day:
 
 ALB offers two modes. **Passthrough** forwards the client certificate chain to the target without validating it. **Verify** validates the X.509v3 certificate at the load balancer and forwards only requests that pass.
 
-| Mode | What the ALB does | Headers the target receives |
-|---|---|---|
-| `passthrough` | No validation; forwards the chain | `X-Amzn-Mtls-Clientcert` — URL-encoded PEM chain, leaf to root |
-| `verify` | Trust store chain and CRL checks | `X-Amzn-Mtls-Clientcert-Serial-Number`, `-Issuer`, `-Subject`, `-Validity`, `-Leaf` |
+| Mode | What the ALB does · headers the target receives |
+|---|---|
+| `passthrough` | No validation; forwards the chain · `X-Amzn-Mtls-Clientcert` — URL-encoded PEM chain, leaf to root |
+| `verify` | Trust store chain and CRL checks · `X-Amzn-Mtls-Clientcert-Serial-Number`, `-Issuer`, `-Subject`, `-Validity`, `-Leaf` |
 
 A verify trust store is built from a CA bundle in S3 (uploaded as a batch of PEM certificates) plus optional CRLs. CRLs must be **PEM**, and a trust store holds exactly one CA bundle. Neither mode supports **session resumption**. Enabling "Advertise CA subject names" adds the trusted CA distinguished names to the TLS `CertificateRequest` so clients can pick the right certificate.
 

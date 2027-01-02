@@ -13,8 +13,8 @@ permalink: /ja/posts/aws-alb-nlb-elb-routing-tls-mtls-design/
 <dl class="facts">
   <div><dt>ALBのIdle既定値</dt><dd>60<small>秒</small></dd></div>
   <div><dt>NLBのTCP Idle</dt><dd>350<small>秒</small></dd></div>
-  <div><dt>ALBのLCU単価</dt><dd>$0.008</dd></div>
-  <div><dt>NLB予約の最小</dt><dd>2,750<small>LCU/AZ</small></dd></div>
+  <div><dt>ALBのLCU単価</dt><dd class="long">$0.008</dd></div>
+  <div><dt>NLB予約の最小</dt><dd class="long">2,750<small>LCU/AZ</small></dd></div>
 </dl>
 
 ロードバランサーの障害の多くは「ロードバランサーが落ちた」ことではなく、**既定値どうしが食い違っている状態**から始まります。アプリケーションのkeep-aliveは20秒なのにALBのidle timeoutは60秒、TCPターゲットグループは既定値のままClient IP保持がオフ、Target Optimizerを有効にしたままweighted randomに切り替えてエラー、といった具合です。設定名をいくつか覚えれば防げますが、設計で既定値をひっくり返すには、**その既定値がなぜそうなっているのか**まで知っている必要があります。
@@ -251,11 +251,11 @@ aws elbv2 modify-target-group-attributes \
 
 NLBのターゲットが見る送信元IPがクライアントIPかNLBノードのプライベートIPかは`preserve_client_ip.enabled`で決まり、**既定値がターゲットタイプとプロトコルで異なります**。この表を誤解していると「NLBの後ろでクライアントIPが見えない」問題が起きます。
 
-| ターゲットグループ種別 | Client IP保持の既定値 | 変更可否 |
-|---|---|---|
-| `instance`（全プロトコル） | 有効 | 無効にすることのみ可 |
-| `ip`＋UDP・TCP_UDP・QUIC・TCP_QUIC | 有効 | 無効にできない |
-| `ip`＋TCP・TLS | **無効** | 有効にできる |
+| ターゲットグループ種別 | Client IP保持の既定値と変更 |
+|---|---|
+| `instance`（全プロトコル） | 有効 · 無効にすることのみ可 |
+| `ip`＋UDP・TCP_UDP・QUIC・TCP_QUIC | 有効 · 無効にできない |
+| `ip`＋TCP・TLS | **無効** · 有効にできる |
 
 保持が有効なとき、ターゲットが受け取るアドレスはターゲットのIPファミリーで変わります。IPv4インスタンスとIPv4 IPターゲットはIPv4リクエストではクライアントIPv4を受けますが、IPv6リクエストではロードバランサーのIPv4になります。IPv6 IPターゲットはIPv6リクエストでクライアントIPv6、IPv4リクエストでロードバランサーのIPv6を受けます。
 
@@ -312,12 +312,12 @@ NLBにはさらに**AZ DNSアフィニティ（`dns_record.client_routing_policy
 
 NLBにもアイドルタイマーがあり、ALBとは値が異なります。
 
-| 区分 | 既定値 | 調整範囲 |
-|---|---|---|
-| TCPリスナー | **350秒** | 60〜6,000秒（`tcp.idle_timeout.seconds`） |
-| TLSリスナー | 350秒 | **変更不可** |
-| UDPフロー | 120秒 | **変更不可** |
-| QUIC | — | 個別の公開値なし |
+| 区分 | 既定値・調整範囲 |
+|---|---|
+| TCPリスナー | **350秒** · 60〜6,000秒（`tcp.idle_timeout.seconds`） |
+| TLSリスナー | 350秒 · **変更不可** |
+| UDPフロー | 120秒 · **変更不可** |
+| QUIC | — · 個別の公開値なし |
 
 - TCPのidle timeoutを過ぎると、次のデータに対してクライアントは**TCP RST**を受け取ります。クライアントやターゲットのTCP keepaliveパケットはタイマーを再開します。
 - **350秒より大きく**するなら、ターゲットEC2インターフェースの接続追跡タイムアウト（`TcpEstablishedTimeout`）をNLBのidle timeout以上に合わせます。Nitro V6以降の既定は350秒なので、NLBだけ伸ばすとターゲットのネットワークインターフェースが先に状態を捨て、パケットが静かに落ちます。`ModifyNetworkInterfaceAttribute`で調整します。
@@ -332,24 +332,24 @@ NLBにもアイドルタイマーがあり、ALBとは値が異なります。
 
 公式ドキュメント履歴とWhat's Newで確認した直近2年の主な変更です。日付はドキュメント履歴基準で、What's Newの投稿日が数日違う項目は括弧に記しました。
 
-| 日付 | サービス | 機能と実務上の意味 |
-|---|---|---|
-| 2025-02-13 | NLB | 既存NLBでAZを無効化できるように |
-| 2025-02-28 | ALB | HTTPヘッダー変更が**すべてのレスポンスコード**へ拡大（従来は2xx・3xx） |
-| 2025-07-29 | NLB | ENIにセカンダリIPv4を追加しポート割り当てエラーを緩和 |
-| 2025-10-15 | ALB | **Transforms** — `host-header-rewrite`、`url-rewrite`の正規表現置換 |
-| 2025-11-13 | NLB | **QUIC・TCP_QUICパススルー**（RFC 9000、QUIC v1のみ、UDP LCUで計量） |
-| 2025-11-19 | NLB | **加重ターゲットグループ** — 既定アクションに最大5個、重み0〜999 |
-| 2025-11-20 | ALB | **Target Optimizer** — エージェントのpullモデルで同時実行数を強制 |
-| 2025-11-21 | ALB | **JWTアクセストークン検証**アクション（What's New 11-12、RS256のみ） |
-| 2026-07-10 | NLB | **リスナールール** — デュアルスタックNLBで送信元IPバージョンで分岐 |
-| 2026-08-04 | ALB・NLB | RFC 9151（CNSA 1.0）準拠のTLSポリシー |
-| 2026-09-24 | NLB | Zonal shiftをcross-zone＋unhealthy接続終了・UDP・ALBターゲットへ拡大 |
-| 2026-11-17 | ALB | **CNSA 2.0ポリシー**（ML-KEM-1024、What's New 11-20） |
-| 2026-11-19 | NLB | **mTLS** — TLSリスナーのverifyモードとclient certificate identity filters |
-| 2026-11-19 | ALB | `x-amzn-tls-kx`ヘッダーでクライアントの鍵交換グループを公開 |
-| 2026-12-08 | NLB | Service-managed EIPをアカウントで参照（`ServiceManaged=nlb`） |
-| 2026-12-10 | NLB | **QUIC Connection ID暗号化**（Secrets Manager、What's New 12-11） |
+| 日付・サービス | 機能と実務上の意味 |
+|---|---|
+| 2025-02-13 · NLB | 既存NLBでAZを無効化できるように |
+| 2025-02-28 · ALB | HTTPヘッダー変更が**すべてのレスポンスコード**へ拡大（従来は2xx・3xx） |
+| 2025-07-29 · NLB | ENIにセカンダリIPv4を追加しポート割り当てエラーを緩和 |
+| 2025-10-15 · ALB | **Transforms** — `host-header-rewrite`、`url-rewrite`の正規表現置換 |
+| 2025-11-13 · NLB | **QUIC・TCP_QUICパススルー**（RFC 9000、QUIC v1のみ、UDP LCUで計量） |
+| 2025-11-19 · NLB | **加重ターゲットグループ** — 既定アクションに最大5個、重み0〜999 |
+| 2025-11-20 · ALB | **Target Optimizer** — エージェントのpullモデルで同時実行数を強制 |
+| 2025-11-21 · ALB | **JWTアクセストークン検証**アクション（What's New 11-12、RS256のみ） |
+| 2026-07-10 · NLB | **リスナールール** — デュアルスタックNLBで送信元IPバージョンで分岐 |
+| 2026-08-04 · ALB・NLB | RFC 9151（CNSA 1.0）準拠のTLSポリシー |
+| 2026-09-24 · NLB | Zonal shiftをcross-zone＋unhealthy接続終了・UDP・ALBターゲットへ拡大 |
+| 2026-11-17 · ALB | **CNSA 2.0ポリシー**（ML-KEM-1024、What's New 11-20） |
+| 2026-11-19 · NLB | **mTLS** — TLSリスナーのverifyモードとclient certificate identity filters |
+| 2026-11-19 · ALB | `x-amzn-tls-kx`ヘッダーでクライアントの鍵交換グループを公開 |
+| 2026-12-08 · NLB | Service-managed EIPをアカウントで参照（`ServiceManaged=nlb`） |
+| 2026-12-10 · NLB | **QUIC Connection ID暗号化**（Secrets Manager、What's New 12-11） |
 
 実務に直結する部分だけ挙げます。
 
@@ -366,10 +366,10 @@ NLBにもアイドルタイマーがあり、ALBとは値が異なります。
 
 ALBのmTLSは2モードです。**passthrough**はクライアント証明書チェーンを検証せずターゲットへ渡し、**verify**はALBがX.509v3証明書を検証して通ったリクエストだけを送ります。
 
-| モード | ALBの動作 | ターゲットが受け取るヘッダー |
-|---|---|---|
-| `passthrough` | 検証せず転送 | `X-Amzn-Mtls-Clientcert` — URLエンコードされたPEMチェーン全体（リーフ→ルート） |
-| `verify` | トラストストアのチェーンとCRLを検証 | `X-Amzn-Mtls-Clientcert-Serial-Number`、`-Issuer`、`-Subject`、`-Validity`、`-Leaf` |
+| モード | ALBの動作・ターゲットが受け取るヘッダー |
+|---|---|
+| `passthrough` | 検証せず転送 · `X-Amzn-Mtls-Clientcert` — URLエンコードされたPEMチェーン全体（リーフ→ルート） |
+| `verify` | トラストストアのチェーンとCRLを検証 · `X-Amzn-Mtls-Clientcert-Serial-Number`、`-Issuer`、`-Subject`、`-Validity`、`-Leaf` |
 
 verifyのトラストストアはS3のCAバンドル（PEMをまとめてアップロード、個別アップロード不可）と任意のCRLで作ります。CRLは**PEMのみ**で、トラストストアに置けるCAバンドルは1つです。両モードとも**セッション再開はサポートしません**。リスナーで「Advertise CA subject names」を有効にすると、TLSの`CertificateRequest`に信頼するCAのDNを載せ、クライアントが正しい証明書を選びやすくなります。
 
