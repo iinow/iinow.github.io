@@ -56,24 +56,24 @@ Graviton的代际更替和Auto Scaling的新功能，会**同时改变成本计�
 
 | 日期 | 变更与意义 |
 |---|---|
-| 2025-04-21 | `C8gd`、`M8gd`、`R8gd`上市。Graviton4加最多11.4 TB本地NVMe（6×1,900 GB），12种规格，50 Gbps网络、40 Gbps EBS，IBC ±25% |
-| 2025-06-30 | `C8gn`上市。第六代Nitro卡，最高600 Gbps网络与60 Gbps EBS，192 vCPU、384 GiB |
-| 2025-08-29 | `I8ge`上市。第三代Nitro SSD，最高120 TB（16×7,500 GB）、300 Gbps、1,536 GiB，计算比Im4gn最高提升60% |
-| 2025-09-15 | `R8gn`上市。网络优化内存系列，最高600 Gbps、1,536 GiB |
-| 2025-09-16 | 所有Nitro实例本地NVMe免费提供1秒粒度详细性能统计 |
-| 2025-09-23 | `R8gb`上市。EBS优化，最高150 Gbps EBS与200 Gbps网络（发布时为24xlarge） |
-| 2025-12-04 | `M9g`预览（re:Invent），Graviton5首次亮相 |
-| 2025-12-10 | `C8gb`上市。EBS优化，最高150 Gbps，24xlarge |
-| 2025-12-17 | `M8gn`与`M8gb`上市。第六代Nitro卡，`M8gn`最高600 Gbps，`M8gb`为EBS优化 |
-| 2026-02-25 | `M8gn`与`M8gb`裸金属（`metal-24xl`、`metal-48xl`） |
-| 2026-02-26 | `I8g.metal-48xl`上市。45 TB NVMe、100 Gbps、60 Gbps EBS |
-| 2026-04-14 | 提升`C8gn`、`M8gn`、`R8gn` 48xlarge与metal-48xl的EBS性能 |
-| 2026-06-09 | `M9g`与`M9gd`上市（博客06-10）。Graviton5，192 vCPU、768 GiB、100 Gbps网络、72 Gbps EBS |
-| 2026-06-30 | `C9g`与`C9gd`上市。相比C8g每vCPU最高提升25% |
-| 2026-08-31 | `R9g`与`R9gd`上市。192 vCPU、1,536 GiB |
-| 2026-10-09 | `C9g`、`C9gd`新增首尔、新加坡、马来西亚等区域 |
-| 2026-11-20 | `T9g`上市。Graviton5突发型，相比T4g性价比最高提升45% |
-| 2026-11-25 | `M9g`、`M9gd`新增首尔、北加州、加拿大、圣保罗等区域 |
+| `2025-04-21` | `C8gd`、`M8gd`、`R8gd`上市。Graviton4加最多11.4 TB本地NVMe（6×1,900 GB），12种规格，50 Gbps网络、40 Gbps EBS，IBC ±25% |
+| `2025-06-30` | `C8gn`上市。第六代Nitro卡，最高600 Gbps网络与60 Gbps EBS，192 vCPU、384 GiB |
+| `2025-08-29` | `I8ge`上市。第三代Nitro SSD，最高120 TB（16×7,500 GB）、300 Gbps、1,536 GiB，计算比Im4gn最高提升60% |
+| `2025-09-15` | `R8gn`上市。网络优化内存系列，最高600 Gbps、1,536 GiB |
+| `2025-09-16` | 所有Nitro实例本地NVMe免费提供1秒粒度详细性能统计 |
+| `2025-09-23` | `R8gb`上市。EBS优化，最高150 Gbps EBS与200 Gbps网络（发布时为24xlarge） |
+| `2025-12-04` | `M9g`预览（re:Invent），Graviton5首次亮相 |
+| `2025-12-10` | `C8gb`上市。EBS优化，最高150 Gbps，24xlarge |
+| `2025-12-17` | `M8gn`与`M8gb`上市。第六代Nitro卡，`M8gn`最高600 Gbps，`M8gb`为EBS优化 |
+| `2026-02-25` | `M8gn`与`M8gb`裸金属（`metal-24xl`、`metal-48xl`） |
+| `2026-02-26` | `I8g.metal-48xl`上市。45 TB NVMe、100 Gbps、60 Gbps EBS |
+| `2026-04-14` | 提升`C8gn`、`M8gn`、`R8gn` 48xlarge与metal-48xl的EBS性能 |
+| `2026-06-09` | `M9g`与`M9gd`上市（博客06-10）。Graviton5，192 vCPU、768 GiB、100 Gbps网络、72 Gbps EBS |
+| `2026-06-30` | `C9g`与`C9gd`上市。相比C8g每vCPU最高提升25% |
+| `2026-08-31` | `R9g`与`R9gd`上市。192 vCPU、1,536 GiB |
+| `2026-10-09` | `C9g`、`C9gd`新增首尔、新加坡、马来西亚等区域 |
+| `2026-11-20` | `T9g`上市。Graviton5突发型，相比T4g性价比最高提升45% |
+| `2026-11-25` | `M9g`、`M9gd`新增首尔、北加州、加拿大、圣保罗等区域 |
 
 ### 1.4 首尔区域现在能买到什么
 
@@ -181,14 +181,14 @@ flowchart TB
 
 | 日期 | 变更与意义 |
 |---|---|
-| 2025-09-24 | **Instance Refresh强制取消。** 在`CancelInstanceRefresh`中设置`WaitForTransitioningInstances=false`（CLI `--no-wait-for-transitioning-instances`），不必等待进行中的启动与终止即可立即变为`Cancelled`。所有区域含GovCloud |
-| 2025-11-04 | **混合实例策略的预热池。** 使用多个按需实例类型（手动列表或属性选择）的组可以添加预热池。所有公有云与GovCloud区域 |
-| 2025-11-20 | **Instance Refresh的`ReplaceRootVolume`策略。** 不停止、不终止实例，只用新AMI替换根EBS卷。首发区域为弗吉尼亚、俄勒冈、爱尔兰、新加坡 |
-| 2025-11-20 | **实例生命周期策略。** 终止生命周期挂钩被`ABANDON`或超时时，把实例留在`Retained`状态等待人工处理。首发同样为4个区域 |
-| 2025-11-20 | **Overrides支持`ImageId`。** 混合实例策略的Overrides可指定AMI；`AutoScalingServiceRolePolicy`加入`ec2:CreateReplaceRootVolumeTask`并移除`events:DescribeRule` |
-| 2026-06-30 | **reservations-then-balanced可用区分发。** 先填充容量预留，再把剩余容量均匀分到各可用区。所有商用区域，不额外收费 |
-| 2026-08-13 | `TerminateInstanceInAutoScalingGroup`新增`InstanceIds`，可一次终止多个实例并返回Activity列表 |
-| 2026-08-25 | **Distribution Segments。** 按优先级顺序消费ODCR、Capacity Block、可中断CR与按需容量 |
+| `2025-09-24` | **Instance Refresh强制取消。** 在`CancelInstanceRefresh`中设置`WaitForTransitioningInstances=false`（CLI `--no-wait-for-transitioning-instances`），不必等待进行中的启动与终止即可立即变为`Cancelled`。所有区域含GovCloud |
+| `2025-11-04` | **混合实例策略的预热池。** 使用多个按需实例类型（手动列表或属性选择）的组可以添加预热池。所有公有云与GovCloud区域 |
+| `2025-11-20` | **Instance Refresh的`ReplaceRootVolume`策略。** 不停止、不终止实例，只用新AMI替换根EBS卷。首发区域为弗吉尼亚、俄勒冈、爱尔兰、新加坡 |
+| `2025-11-20` | **实例生命周期策略。** 终止生命周期挂钩被`ABANDON`或超时时，把实例留在`Retained`状态等待人工处理。首发同样为4个区域 |
+| `2025-11-20` | **Overrides支持`ImageId`。** 混合实例策略的Overrides可指定AMI；`AutoScalingServiceRolePolicy`加入`ec2:CreateReplaceRootVolumeTask`并移除`events:DescribeRule` |
+| `2026-06-30` | **reservations-then-balanced可用区分发。** 先填充容量预留，再把剩余容量均匀分到各可用区。所有商用区域，不额外收费 |
+| `2026-08-13` | `TerminateInstanceInAutoScalingGroup`新增`InstanceIds`，可一次终止多个实例并返回Activity列表 |
+| `2026-08-25` | **Distribution Segments。** 按优先级顺序消费ODCR、Capacity Block、可中断CR与按需容量 |
 
 ### 2.5 Instance Refresh两种策略 — Rolling与ReplaceRootVolume
 

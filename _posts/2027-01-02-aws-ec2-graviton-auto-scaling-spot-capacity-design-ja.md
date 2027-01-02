@@ -56,24 +56,24 @@ AWSの説明をそのまま借れば「AIが質問に答える段階から、ツ
 
 | 日付 | 変更と意味 |
 |---|---|
-| 2025-04-21 | `C8gd`・`M8gd`・`R8gd` GA。Graviton4とローカルNVMe最大11.4 TB（6×1,900 GB）、12サイズ、50 Gbpsネットワーク・40 Gbps EBS、IBC ±25% |
-| 2025-06-30 | `C8gn` GA。第6世代Nitroカード、最大600 Gbpsネットワーク・60 Gbps EBS、192 vCPU・384 GiB |
-| 2025-08-29 | `I8ge` GA。第3世代Nitro SSD、最大120 TB（16×7,500 GB）、300 Gbps、1,536 GiB、Im4gn比最大60%コンピュート |
-| 2025-09-15 | `R8gn` GA。ネットワーク最適化メモリファミリー、最大600 Gbps・1,536 GiB |
-| 2025-09-16 | 全NitroインスタンスのローカルNVMeで1秒単位の詳細性能統計を無料提供 |
-| 2025-09-23 | `R8gb` GA。EBS最適化で最大150 Gbps EBS・200 Gbpsネットワーク（提供開始時は24xlarge） |
-| 2025-12-04 | `M9g`プレビュー（re:Invent）。Graviton5初公開 |
-| 2025-12-10 | `C8gb` GA。EBS最適化で最大150 Gbps、24xlarge |
-| 2025-12-17 | `M8gn`・`M8gb` GA。第6世代Nitroカード、`M8gn`は最大600 Gbps・`M8gb`はEBS最適化 |
-| 2026-02-25 | `M8gn`・`M8gb`のベアメタル（`metal-24xl`・`metal-48xl`） |
-| 2026-02-26 | `I8g.metal-48xl` GA。45 TB NVMe、100 Gbps・60 Gbps EBS |
-| 2026-04-14 | `C8gn`・`M8gn`・`R8gn`の48xlarge・metal-48xlでEBS性能を引き上げ |
-| 2026-06-09 | `M9g`・`M9gd` GA（ブログ06-10）。Graviton5、192 vCPU・768 GiB、100 Gbps・72 Gbps EBS |
-| 2026-06-30 | `C9g`・`C9gd` GA。C8g比でvCPUあたり最大25%向上 |
-| 2026-08-31 | `R9g`・`R9gd` GA。192 vCPU・1,536 GiB |
-| 2026-10-09 | `C9g`・`C9gd`がソウル・シンガポール・マレーシアなどに追加 |
-| 2026-11-20 | `T9g` GA。Graviton5のバースト型、T4g比で最大45%の価格性能 |
-| 2026-11-25 | `M9g`・`M9gd`がソウル・カリフォルニア・カナダ・サンパウロなどに追加 |
+| `2025-04-21` | `C8gd`・`M8gd`・`R8gd` GA。Graviton4とローカルNVMe最大11.4 TB（6×1,900 GB）、12サイズ、50 Gbpsネットワーク・40 Gbps EBS、IBC ±25% |
+| `2025-06-30` | `C8gn` GA。第6世代Nitroカード、最大600 Gbpsネットワーク・60 Gbps EBS、192 vCPU・384 GiB |
+| `2025-08-29` | `I8ge` GA。第3世代Nitro SSD、最大120 TB（16×7,500 GB）、300 Gbps、1,536 GiB、Im4gn比最大60%コンピュート |
+| `2025-09-15` | `R8gn` GA。ネットワーク最適化メモリファミリー、最大600 Gbps・1,536 GiB |
+| `2025-09-16` | 全NitroインスタンスのローカルNVMeで1秒単位の詳細性能統計を無料提供 |
+| `2025-09-23` | `R8gb` GA。EBS最適化で最大150 Gbps EBS・200 Gbpsネットワーク（提供開始時は24xlarge） |
+| `2025-12-04` | `M9g`プレビュー（re:Invent）。Graviton5初公開 |
+| `2025-12-10` | `C8gb` GA。EBS最適化で最大150 Gbps、24xlarge |
+| `2025-12-17` | `M8gn`・`M8gb` GA。第6世代Nitroカード、`M8gn`は最大600 Gbps・`M8gb`はEBS最適化 |
+| `2026-02-25` | `M8gn`・`M8gb`のベアメタル（`metal-24xl`・`metal-48xl`） |
+| `2026-02-26` | `I8g.metal-48xl` GA。45 TB NVMe、100 Gbps・60 Gbps EBS |
+| `2026-04-14` | `C8gn`・`M8gn`・`R8gn`の48xlarge・metal-48xlでEBS性能を引き上げ |
+| `2026-06-09` | `M9g`・`M9gd` GA（ブログ06-10）。Graviton5、192 vCPU・768 GiB、100 Gbps・72 Gbps EBS |
+| `2026-06-30` | `C9g`・`C9gd` GA。C8g比でvCPUあたり最大25%向上 |
+| `2026-08-31` | `R9g`・`R9gd` GA。192 vCPU・1,536 GiB |
+| `2026-10-09` | `C9g`・`C9gd`がソウル・シンガポール・マレーシアなどに追加 |
+| `2026-11-20` | `T9g` GA。Graviton5のバースト型、T4g比で最大45%の価格性能 |
+| `2026-11-25` | `M9g`・`M9gd`がソウル・カリフォルニア・カナダ・サンパウロなどに追加 |
 
 ### 1.4 ソウルリージョンでいま買えるもの
 
@@ -181,14 +181,14 @@ Spotを混ぜた瞬間から**中断対応も一緒に設計する**必要があ
 
 | 日付 | 変更と意味 |
 |---|---|
-| 2025-09-24 | **Instance Refreshの強制キャンセル。** `CancelInstanceRefresh`に`WaitForTransitioningInstances=false`（CLI `--no-wait-for-transitioning-instances`）を渡すと、進行中の起動・終了を待たずに即座に`Cancelled`にします。全リージョン・GovCloud |
-| 2025-11-04 | **Mixed InstancesポリシーのWarm Pool。** 複数のオンデマンドインスタンスタイプ（手動一覧・属性ベースの両方）を使うグループにWarm Poolを付けられます。全パブリック・GovCloud |
-| 2025-11-20 | **Instance Refreshの`ReplaceRootVolume`戦略。** インスタンスを停止・終了せず、ルートEBSボリュームだけを新しいAMIに入れ替えます。開始時の提供リージョンはバージニア・オレゴン・アイルランド・シンガポール |
-| 2025-11-20 | **Instance Lifecycle Policy。** 終了ライフサイクルフックが`ABANDON`またはタイムアウトしたとき、インスタンスを`Retained`状態に残して手動対応を待ちます。開始時は同じ4リージョン |
-| 2025-11-20 | **Overridesの`ImageId`対応。** Mixed InstancesポリシーのOverridesにAMIを指定できるようになり、`AutoScalingServiceRolePolicy`に`ec2:CreateReplaceRootVolumeTask`が追加・`events:DescribeRule`が削除されました |
-| 2026-06-30 | **reservations-then-balancedのAZ分散。** Capacity Reservationを先に埋め、残りをAZに均等配分します。全商用リージョン、追加料金なし |
-| 2026-08-13 | `TerminateInstanceInAutoScalingGroup`に`InstanceIds`が追加。複数インスタンスを一度に終了し、Activityの一覧を返します |
-| 2026-08-25 | **Distribution Segments。** ODCR・Capacity Block・Interruptible CR・オンデマンドを優先順位どおりに消費します |
+| `2025-09-24` | **Instance Refreshの強制キャンセル。** `CancelInstanceRefresh`に`WaitForTransitioningInstances=false`（CLI `--no-wait-for-transitioning-instances`）を渡すと、進行中の起動・終了を待たずに即座に`Cancelled`にします。全リージョン・GovCloud |
+| `2025-11-04` | **Mixed InstancesポリシーのWarm Pool。** 複数のオンデマンドインスタンスタイプ（手動一覧・属性ベースの両方）を使うグループにWarm Poolを付けられます。全パブリック・GovCloud |
+| `2025-11-20` | **Instance Refreshの`ReplaceRootVolume`戦略。** インスタンスを停止・終了せず、ルートEBSボリュームだけを新しいAMIに入れ替えます。開始時の提供リージョンはバージニア・オレゴン・アイルランド・シンガポール |
+| `2025-11-20` | **Instance Lifecycle Policy。** 終了ライフサイクルフックが`ABANDON`またはタイムアウトしたとき、インスタンスを`Retained`状態に残して手動対応を待ちます。開始時は同じ4リージョン |
+| `2025-11-20` | **Overridesの`ImageId`対応。** Mixed InstancesポリシーのOverridesにAMIを指定できるようになり、`AutoScalingServiceRolePolicy`に`ec2:CreateReplaceRootVolumeTask`が追加・`events:DescribeRule`が削除されました |
+| `2026-06-30` | **reservations-then-balancedのAZ分散。** Capacity Reservationを先に埋め、残りをAZに均等配分します。全商用リージョン、追加料金なし |
+| `2026-08-13` | `TerminateInstanceInAutoScalingGroup`に`InstanceIds`が追加。複数インスタンスを一度に終了し、Activityの一覧を返します |
+| `2026-08-25` | **Distribution Segments。** ODCR・Capacity Block・Interruptible CR・オンデマンドを優先順位どおりに消費します |
 
 ### 2.5 Instance Refreshの2戦略 — RollingとReplaceRootVolume
 

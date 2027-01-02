@@ -56,24 +56,24 @@ In AWS's own framing, "as AI shifts from answering questions to taking actions, 
 
 | Date | Change and meaning |
 |---|---|
-| 2025-04-21 | `C8gd`, `M8gd`, `R8gd` GA. Graviton4 with up to 11.4 TB local NVMe (6 × 1,900 GB), 12 sizes, 50 Gbps network, 40 Gbps EBS, IBC ±25% |
-| 2025-06-30 | `C8gn` GA. 6th-gen Nitro card, up to 600 Gbps network and 60 Gbps EBS, 192 vCPUs, 384 GiB |
-| 2025-08-29 | `I8ge` GA. 3rd-gen Nitro SSD, up to 120 TB (16 × 7,500 GB), 300 Gbps, 1,536 GiB, up to 60% more compute than Im4gn |
-| 2025-09-15 | `R8gn` GA. Network-optimized memory family, up to 600 Gbps and 1,536 GiB |
-| 2025-09-16 | Detailed 1-second performance statistics for local NVMe on all Nitro instances, at no charge |
-| 2025-09-23 | `R8gb` GA. EBS-optimized, up to 150 Gbps EBS and 200 Gbps network (24xlarge at launch) |
-| 2025-12-04 | `M9g` preview at re:Invent — Graviton5's first appearance |
-| 2025-12-10 | `C8gb` GA. EBS-optimized, up to 150 Gbps, 24xlarge |
-| 2025-12-17 | `M8gn` and `M8gb` GA. 6th-gen Nitro card, `M8gn` up to 600 Gbps, `M8gb` EBS-optimized |
-| 2026-02-25 | Bare metal for `M8gn` and `M8gb` (`metal-24xl`, `metal-48xl`) |
-| 2026-02-26 | `I8g.metal-48xl` GA. 45 TB NVMe, 100 Gbps network, 60 Gbps EBS |
-| 2026-04-14 | Higher EBS performance for `C8gn`, `M8gn`, `R8gn` at 48xlarge and metal-48xl |
-| 2026-06-09 | `M9g` and `M9gd` GA (blog 06-10). Graviton5, 192 vCPUs, 768 GiB, 100 Gbps network, 72 Gbps EBS |
-| 2026-06-30 | `C9g` and `C9gd` GA. Up to 25% higher performance per vCPU than C8g |
-| 2026-08-31 | `R9g` and `R9gd` GA. 192 vCPUs, 1,536 GiB |
-| 2026-10-09 | `C9g` and `C9gd` added in Seoul, Singapore, and Malaysia |
-| 2026-11-20 | `T9g` GA. Graviton5 burstable, up to 45% better price-performance than T4g |
-| 2026-11-25 | `M9g` and `M9gd` added in Seoul, N. California, Canada, São Paulo, and more |
+| `2025-04-21` | `C8gd`, `M8gd`, `R8gd` GA. Graviton4 with up to 11.4 TB local NVMe (6 × 1,900 GB), 12 sizes, 50 Gbps network, 40 Gbps EBS, IBC ±25% |
+| `2025-06-30` | `C8gn` GA. 6th-gen Nitro card, up to 600 Gbps network and 60 Gbps EBS, 192 vCPUs, 384 GiB |
+| `2025-08-29` | `I8ge` GA. 3rd-gen Nitro SSD, up to 120 TB (16 × 7,500 GB), 300 Gbps, 1,536 GiB, up to 60% more compute than Im4gn |
+| `2025-09-15` | `R8gn` GA. Network-optimized memory family, up to 600 Gbps and 1,536 GiB |
+| `2025-09-16` | Detailed 1-second performance statistics for local NVMe on all Nitro instances, at no charge |
+| `2025-09-23` | `R8gb` GA. EBS-optimized, up to 150 Gbps EBS and 200 Gbps network (24xlarge at launch) |
+| `2025-12-04` | `M9g` preview at re:Invent — Graviton5's first appearance |
+| `2025-12-10` | `C8gb` GA. EBS-optimized, up to 150 Gbps, 24xlarge |
+| `2025-12-17` | `M8gn` and `M8gb` GA. 6th-gen Nitro card, `M8gn` up to 600 Gbps, `M8gb` EBS-optimized |
+| `2026-02-25` | Bare metal for `M8gn` and `M8gb` (`metal-24xl`, `metal-48xl`) |
+| `2026-02-26` | `I8g.metal-48xl` GA. 45 TB NVMe, 100 Gbps network, 60 Gbps EBS |
+| `2026-04-14` | Higher EBS performance for `C8gn`, `M8gn`, `R8gn` at 48xlarge and metal-48xl |
+| `2026-06-09` | `M9g` and `M9gd` GA (blog 06-10). Graviton5, 192 vCPUs, 768 GiB, 100 Gbps network, 72 Gbps EBS |
+| `2026-06-30` | `C9g` and `C9gd` GA. Up to 25% higher performance per vCPU than C8g |
+| `2026-08-31` | `R9g` and `R9gd` GA. 192 vCPUs, 1,536 GiB |
+| `2026-10-09` | `C9g` and `C9gd` added in Seoul, Singapore, and Malaysia |
+| `2026-11-20` | `T9g` GA. Graviton5 burstable, up to 45% better price-performance than T4g |
+| `2026-11-25` | `M9g` and `M9gd` added in Seoul, N. California, Canada, São Paulo, and more |
 
 ### 1.4 What you can buy in Seoul today
 
@@ -181,14 +181,14 @@ The moment you mix in Spot, **interruption handling must be designed with it** (
 
 | Date | Change and meaning |
 |---|---|
-| 2025-09-24 | **Forced cancellation of instance refresh.** Set `WaitForTransitioningInstances=false` on `CancelInstanceRefresh` (CLI `--no-wait-for-transitioning-instances`) to flip the status to `Cancelled` immediately without waiting for in-flight launches or terminations. All Regions including GovCloud |
-| 2025-11-04 | **Warm pools for mixed instances policies.** Groups with multiple On-Demand instance types (manual list or attribute-based) can add a warm pool. All public and GovCloud Regions |
-| 2025-11-20 | **Instance refresh `ReplaceRootVolume` strategy.** Replaces only the root EBS volume from a new AMI without stopping or terminating the instance. Launched in N. Virginia, Oregon, Ireland, and Singapore |
-| 2025-11-20 | **Instance lifecycle policy.** When a termination lifecycle hook is abandoned or times out, the instance moves to `Retained` and waits for manual action. Same four launch Regions |
-| 2025-11-20 | **`ImageId` in overrides.** Overrides of a mixed instances policy can specify an AMI; `AutoScalingServiceRolePolicy` gained `ec2:CreateReplaceRootVolumeTask` and dropped `events:DescribeRule` |
-| 2026-06-30 | **reservations-then-balanced AZ distribution.** Fills Capacity Reservations first, then spreads remaining capacity evenly across AZs. All commercial Regions, no extra charge |
-| 2026-08-13 | `InstanceIds` on `TerminateInstanceInAutoScalingGroup` — terminate multiple instances in one call and return the Activity list |
-| 2026-08-25 | **Distribution Segments.** Consume ODCRs, Capacity Blocks, interruptible CRs, and On-Demand in a priority order |
+| `2025-09-24` | **Forced cancellation of instance refresh.** Set `WaitForTransitioningInstances=false` on `CancelInstanceRefresh` (CLI `--no-wait-for-transitioning-instances`) to flip the status to `Cancelled` immediately without waiting for in-flight launches or terminations. All Regions including GovCloud |
+| `2025-11-04` | **Warm pools for mixed instances policies.** Groups with multiple On-Demand instance types (manual list or attribute-based) can add a warm pool. All public and GovCloud Regions |
+| `2025-11-20` | **Instance refresh `ReplaceRootVolume` strategy.** Replaces only the root EBS volume from a new AMI without stopping or terminating the instance. Launched in N. Virginia, Oregon, Ireland, and Singapore |
+| `2025-11-20` | **Instance lifecycle policy.** When a termination lifecycle hook is abandoned or times out, the instance moves to `Retained` and waits for manual action. Same four launch Regions |
+| `2025-11-20` | **`ImageId` in overrides.** Overrides of a mixed instances policy can specify an AMI; `AutoScalingServiceRolePolicy` gained `ec2:CreateReplaceRootVolumeTask` and dropped `events:DescribeRule` |
+| `2026-06-30` | **reservations-then-balanced AZ distribution.** Fills Capacity Reservations first, then spreads remaining capacity evenly across AZs. All commercial Regions, no extra charge |
+| `2026-08-13` | `InstanceIds` on `TerminateInstanceInAutoScalingGroup` — terminate multiple instances in one call and return the Activity list |
+| `2026-08-25` | **Distribution Segments.** Consume ODCRs, Capacity Blocks, interruptible CRs, and On-Demand in a priority order |
 
 ### 2.5 Two instance refresh strategies — Rolling vs ReplaceRootVolume
 

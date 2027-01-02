@@ -55,24 +55,24 @@ Graviton5의 대표 문구를 그대로 옮기면 "AI가 질문에 답하는 단
 
 | 날짜 | 변경과 의미 |
 |---|---|
-| 2025-04-21 | `C8gd`·`M8gd`·`R8gd` GA. Graviton4 + 로컬 NVMe 최대 11.4 TB(6×1,900 GB), 12개 크기, 50 Gbps 네트워크·40 Gbps EBS, IBC ±25% |
-| 2025-06-30 | `C8gn` GA. 6세대 Nitro 카드, 최대 600 Gbps 네트워크·60 Gbps EBS, 192 vCPU·384 GiB |
-| 2025-08-29 | `I8ge` GA. 3세대 Nitro SSD, 최대 120 TB(16×7,500 GB), 300 Gbps, 1,536 GiB, Im4gn 대비 최대 60% 컴퓨트 |
-| 2025-09-15 | `R8gn` GA. 네트워크 최적화 메모리 패밀리, 최대 600 Gbps·1,536 GiB |
-| 2025-09-16 | 모든 Nitro 인스턴스의 로컬 NVMe에 1초 단위 상세 성능 통계 무료 제공 |
-| 2025-09-23 | `R8gb` GA. EBS 최적화 최대 150 Gbps EBS·200 Gbps 네트워크(출시 당시 24xlarge) |
-| 2025-12-04 | `M9g` 프리뷰(re:Invent). Graviton5 첫 공개 |
-| 2025-12-10 | `C8gb` GA. EBS 최적화 최대 150 Gbps, 24xlarge |
-| 2025-12-17 | `M8gn`·`M8gb` GA. 6세대 Nitro 카드, `M8gn` 최대 600 Gbps·`M8gb` EBS 최적화 |
-| 2026-02-25 | `M8gn`·`M8gb` 베어메탈(`metal-24xl`·`metal-48xl`) |
-| 2026-02-26 | `I8g.metal-48xl` GA. 45 TB NVMe, 100 Gbps·60 Gbps EBS |
-| 2026-04-14 | `C8gn`·`M8gn`·`R8gn`의 48xlarge·metal-48xl EBS 성능 상향 |
-| 2026-06-09 | `M9g`·`M9gd` GA(블로그 06-10). Graviton5, 192 vCPU·768 GiB, 100 Gbps·72 Gbps EBS |
-| 2026-06-30 | `C9g`·`C9gd` GA. C8g 대비 vCPU당 최대 25% 향상 |
-| 2026-08-31 | `R9g`·`R9gd` GA. 192 vCPU·1,536 GiB |
-| 2026-10-09 | `C9g`·`C9gd` 서울·싱가포르·말레이시아 리전 추가 |
-| 2026-11-20 | `T9g` GA. Graviton5 버스트형, T4g 대비 최대 45% 가성비 |
-| 2026-11-25 | `M9g`·`M9gd` 서울·캘리포니아·캐나다·상파울루 등 추가 리전 |
+| `2025-04-21` | `C8gd`·`M8gd`·`R8gd` GA. Graviton4 + 로컬 NVMe 최대 11.4 TB(6×1,900 GB), 12개 크기, 50 Gbps 네트워크·40 Gbps EBS, IBC ±25% |
+| `2025-06-30` | `C8gn` GA. 6세대 Nitro 카드, 최대 600 Gbps 네트워크·60 Gbps EBS, 192 vCPU·384 GiB |
+| `2025-08-29` | `I8ge` GA. 3세대 Nitro SSD, 최대 120 TB(16×7,500 GB), 300 Gbps, 1,536 GiB, Im4gn 대비 최대 60% 컴퓨트 |
+| `2025-09-15` | `R8gn` GA. 네트워크 최적화 메모리 패밀리, 최대 600 Gbps·1,536 GiB |
+| `2025-09-16` | 모든 Nitro 인스턴스의 로컬 NVMe에 1초 단위 상세 성능 통계 무료 제공 |
+| `2025-09-23` | `R8gb` GA. EBS 최적화 최대 150 Gbps EBS·200 Gbps 네트워크(출시 당시 24xlarge) |
+| `2025-12-04` | `M9g` 프리뷰(re:Invent). Graviton5 첫 공개 |
+| `2025-12-10` | `C8gb` GA. EBS 최적화 최대 150 Gbps, 24xlarge |
+| `2025-12-17` | `M8gn`·`M8gb` GA. 6세대 Nitro 카드, `M8gn` 최대 600 Gbps·`M8gb` EBS 최적화 |
+| `2026-02-25` | `M8gn`·`M8gb` 베어메탈(`metal-24xl`·`metal-48xl`) |
+| `2026-02-26` | `I8g.metal-48xl` GA. 45 TB NVMe, 100 Gbps·60 Gbps EBS |
+| `2026-04-14` | `C8gn`·`M8gn`·`R8gn`의 48xlarge·metal-48xl EBS 성능 상향 |
+| `2026-06-09` | `M9g`·`M9gd` GA(블로그 06-10). Graviton5, 192 vCPU·768 GiB, 100 Gbps·72 Gbps EBS |
+| `2026-06-30` | `C9g`·`C9gd` GA. C8g 대비 vCPU당 최대 25% 향상 |
+| `2026-08-31` | `R9g`·`R9gd` GA. 192 vCPU·1,536 GiB |
+| `2026-10-09` | `C9g`·`C9gd` 서울·싱가포르·말레이시아 리전 추가 |
+| `2026-11-20` | `T9g` GA. Graviton5 버스트형, T4g 대비 최대 45% 가성비 |
+| `2026-11-25` | `M9g`·`M9gd` 서울·캘리포니아·캐나다·상파울루 등 추가 리전 |
 
 ### 1.4 서울 리전에서 지금 살 수 있는 것
 
@@ -180,14 +180,14 @@ Spot을 섞는 순간 **중단 대응이 함께 설계되어야** 합니다(3장
 
 | 날짜 | 변경과 의미 |
 |---|---|
-| 2025-09-24 | **Instance Refresh 강제 취소.** `CancelInstanceRefresh`에 `WaitForTransitioningInstances=false`(CLI `--no-wait-for-transitioning-instances`)를 주면 진행 중인 런치·종료를 기다리지 않고 즉시 `Cancelled`로 바꿉니다. 전 리전·GovCloud |
-| 2025-11-04 | **혼합 인스턴스 정책의 Warm Pool.** 여러 온디맨드 인스턴스 유형(수동 목록·속성 기반 모두)을 쓰는 그룹에 Warm Pool을 붙일 수 있습니다. 전 퍼블릭·GovCloud |
-| 2025-11-20 | **Instance Refresh `ReplaceRootVolume` 전략.** 인스턴스를 중지·종료하지 않고 루트 EBS 볼륨만 새 AMI로 바꿉니다. 출시 리전은 버지니아·오리건·아일랜드·싱가포르 |
-| 2025-11-20 | **Instance Lifecycle Policy.** 종료 라이프사이클 훅이 `ABANDON`되거나 타임아웃되면 인스턴스를 `Retained` 상태로 남겨 수동 조치를 기다립니다. 출시 리전은 같은 4개 |
-| 2025-11-20 | **Overrides의 `ImageId` 지원.** 혼합 인스턴스 정책 Overrides에 AMI를 지정할 수 있게 됐고, `AutoScalingServiceRolePolicy`에 `ec2:CreateReplaceRootVolumeTask`가 추가·`events:DescribeRule` 제거 |
-| 2026-06-30 | **reservations-then-balanced AZ 분배.** Capacity Reservation을 먼저 채우고 남은 용량을 AZ에 균등 배분합니다. 전 상용 리전, 추가 요금 없음 |
-| 2026-08-13 | `TerminateInstanceInAutoScalingGroup`에 `InstanceIds` 추가. 여러 인스턴스를 한 번에 종료하고 Activity 목록을 돌려줍니다 |
-| 2026-08-25 | **Distribution Segments.** ODCR·Capacity Block·Interruptible CR·온디맨드를 우선순위 순서로 소비합니다 |
+| `2025-09-24` | **Instance Refresh 강제 취소.** `CancelInstanceRefresh`에 `WaitForTransitioningInstances=false`(CLI `--no-wait-for-transitioning-instances`)를 주면 진행 중인 런치·종료를 기다리지 않고 즉시 `Cancelled`로 바꿉니다. 전 리전·GovCloud |
+| `2025-11-04` | **혼합 인스턴스 정책의 Warm Pool.** 여러 온디맨드 인스턴스 유형(수동 목록·속성 기반 모두)을 쓰는 그룹에 Warm Pool을 붙일 수 있습니다. 전 퍼블릭·GovCloud |
+| `2025-11-20` | **Instance Refresh `ReplaceRootVolume` 전략.** 인스턴스를 중지·종료하지 않고 루트 EBS 볼륨만 새 AMI로 바꿉니다. 출시 리전은 버지니아·오리건·아일랜드·싱가포르 |
+| `2025-11-20` | **Instance Lifecycle Policy.** 종료 라이프사이클 훅이 `ABANDON`되거나 타임아웃되면 인스턴스를 `Retained` 상태로 남겨 수동 조치를 기다립니다. 출시 리전은 같은 4개 |
+| `2025-11-20` | **Overrides의 `ImageId` 지원.** 혼합 인스턴스 정책 Overrides에 AMI를 지정할 수 있게 됐고, `AutoScalingServiceRolePolicy`에 `ec2:CreateReplaceRootVolumeTask`가 추가·`events:DescribeRule` 제거 |
+| `2026-06-30` | **reservations-then-balanced AZ 분배.** Capacity Reservation을 먼저 채우고 남은 용량을 AZ에 균등 배분합니다. 전 상용 리전, 추가 요금 없음 |
+| `2026-08-13` | `TerminateInstanceInAutoScalingGroup`에 `InstanceIds` 추가. 여러 인스턴스를 한 번에 종료하고 Activity 목록을 돌려줍니다 |
+| `2026-08-25` | **Distribution Segments.** ODCR·Capacity Block·Interruptible CR·온디맨드를 우선순위 순서로 소비합니다 |
 
 ### 2.5 Instance Refresh 두 전략 — Rolling vs ReplaceRootVolume
 
