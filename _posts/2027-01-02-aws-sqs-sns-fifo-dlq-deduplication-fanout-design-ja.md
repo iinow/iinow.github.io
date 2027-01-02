@@ -102,13 +102,12 @@ flowchart TB
 
 Fair Queue は通常のキューメトリクスに加えて **静かなグループ基準のメトリクス** を出力します。ノイジーテナントのせいでキュー全体の数値が悪化しても、quiet グループのメトリクスは静かなテナントが影響を受けていないかを見せてくれます。
 
-| メトリクス | 意味 |
-|---|---|
-| `ApproximateNumberOfNoisyGroups` | ノイジーと判定されたメッセージグループ数 |
-| `ApproximateNumberOfMessagesVisibleInQuietGroups` | ノイジーグループを除いた可視メッセージ数(本来のバックログ) |
-| `ApproximateNumberOfMessagesNotVisibleInQuietGroups` | ノイジーグループを除いた in-flight メッセージ数 |
-| `ApproximateNumberOfMessagesDelayedInQuietGroups` | ノイジーグループを除いた遅延メッセージ数 |
-| `ApproximateAgeOfOldestMessageInQuietGroups` | ノイジーグループを除いた最古メッセージの経過時間 |
+- `ApproximateNumberOfNoisyGroups` — ノイジーと判定されたメッセージグループ数
+- `ApproximateNumberOfMessagesVisibleInQuietGroups` — ノイジーグループを除いた可視メッセージ数(本来のバックログ)
+- `ApproximateNumberOfMessagesNotVisibleInQuietGroups` — ノイジーグループを除いた in-flight メッセージ数
+- `ApproximateNumberOfMessagesDelayedInQuietGroups` — ノイジーグループを除いた遅延メッセージ数
+- `ApproximateAgeOfOldestMessageInQuietGroups` — ノイジーグループを除いた最古メッセージの経過時間
+
 
 特定テナントが原因か調べるには、CloudWatch Contributor Insights で上位 N の寄与者を見るほうが、高カーディナリティなメトリクス費用を抑えられます。
 
@@ -276,7 +275,9 @@ aws sns set-topic-attributes \
 | 遅延配信 | `DelaySeconds` 0〜15 分 |
 | バッチ | リクエスト当たり最大 10 件、合計 1 MiB |
 | Standard in-flight | 約 120,000 件。上限ではショートポーリングが `OverLimit` エラー、ロングポーリングはエラーを返さず新メッセージを返さない |
-| FIFO in-flight | キュー当たり 120,000 件(エラーなし、処理に影響、増設は Support 依頼)。グループの並列性は `ApproximateNumberOfGroupsWithInflightMessages` で確認 |
+| FIFO in-flight | キュー当たり 120,000 件(エラーなし、処理に影響、増設は Support 依頼) |
+
+FIFO のグループ並列性は `ApproximateNumberOfGroupsWithInflightMessages`(in-flight があるメッセージグループ数)メトリクスで確認します。
 
 ショートポーリングはサーバの一部だけを標本にして、メッセージがなくてもすぐ空応答を返します。ロングポーリングは全サーバを照会し、メッセージが来るまで最大 20 秒待ちます。空応答もリクエストとして課金されるので、コンシューマーが暇な時間が長いサービスは `ReceiveMessageWaitTimeSeconds=20` を既定のように設定します。処理したくないメッセージを `ChangeMessageVisibility` で 0 にしてすぐ戻すのも、再試行の遅延を減らす方法です。
 
@@ -285,13 +286,13 @@ aws sns set-topic-attributes \
 | 項目 | 内容 |
 |---|---|
 | アカウント・リージョン・種類 | DLQ は元キューと同じアカウント・リージョン、同じ種類であること。FIFO の元キューは FIFO DLQ のみ |
-| `maxReceiveCount` | 1〜1,000。その回数受け取って削除しないと DLQ に移動 |
-| Standard の並べ替え | `maxReceiveCount > 3` なら 3 回以上受け取って未削除のメッセージをキューの後ろに移動。`ApproximateAgeOfOldestMessage` はしきい値を超えない次のメッセージの経過時間になる |
+| 最大受信回数 | `maxReceiveCount` 1〜1,000。その回数受け取って削除しないと DLQ に移動 |
+| Standard の並べ替え | `maxReceiveCount > 3` なら 3 回以上受け取って未削除のメッセージをキューの後ろに移動。ApproximateAgeOfOldestMessage はしきい値を超えない次のメッセージの経過時間になる |
 | 保持の罠(Standard) | DLQ に移っても **元の enqueue タイムスタンプを維持**。DLQ の保持期間が元キューより短いと先に期限切れになる |
 | 保持の罠(FIFO) | DLQ に移るときに **enqueue タイムスタンプを初期化** |
 | 順序 | 順序が重要な FIFO には DLQ を使わないよう公式ドキュメントが警告(順序が崩れ得る) |
-| `RedriveAllowPolicy` | DLQ に付けるポリシー。`allowAll`(既定)、`byQueue`(元キューの ARN 最大 10 件)、`denyAll` |
-| DLQ アラーム | 自動移動は `NumberOfMessagesSent` に現れない。`ApproximateNumberOfMessagesVisible` でアラーム |
+| Redrive 許可ポリシー | `RedriveAllowPolicy` は DLQ に付けるポリシー。`allowAll`(既定)、`byQueue`(元キューの ARN 最大 10 件)、`denyAll` |
+| DLQ アラーム | 自動移動は `NumberOfMessagesSent` に現れない。ApproximateNumberOfMessagesVisible でアラーム |
 | 保持期間の推奨 | DLQ の保持を元キューより長く、できれば 14 日 |
 
 ### 5.3 DLQ リドライブ — メッセージを戻す API
@@ -319,7 +320,7 @@ aws sqs list-message-move-tasks \
 
 | 設定 | 推奨・制限 |
 |---|---|
-| 可視性タイムアウト | 関数タイムアウトの **最低 6 倍**。バッチウィンドウが 0 より大きければ `6 × タイムアウト + バッチウィンドウ` |
+| 可視性タイムアウト | 関数タイムアウトの **最低 6 倍**。バッチウィンドウが 0 より大きければ `6×タイムアウト+窓` |
 | 関数タイムアウト | キューの可視性タイムアウト以下であること(ESM 作成・更新時に検証、関数タイムアウトだけ変えたときは検証しない) |
 | `maxReceiveCount` | 最低 5 を推奨 |
 | バッチサイズ | Standard は最大 10,000、FIFO は 10(プロビジョンドモードは 10,000)。10 件超ならバッチウィンドウ 1 秒以上 |
@@ -341,16 +342,15 @@ SNS の DLQ はトピックではなく **購読** に付きます。購読と D
 
 SNS の購読フィルターポリシーは JSON オブジェクトで、`FilterPolicyScope` に応じてメッセージの **属性**(`MessageAttributes`、既定)か **本文**(`MessageBody`、整形式の JSON であること)のキーを評価します。ポリシーに書いたすべてのキーが一致する必要があり(AND)、1 つのキーの中では並べた値のどれか 1 つが一致すれば十分です(OR)。ポリシーにないキーは無視されます。
 
-| 演算子 | 例 |
-|---|---|
-| 完全一致 | `"eventType": ["order.created"]` |
-| anything-but | `"region": [{"anything-but": ["test", "staging"]}]` |
-| prefix・suffix | `"orderId": [{"prefix": "ord-"}], "file": [{"suffix": ".json"}]` |
-| anything-but prefix | `"tenant": [{"anything-but": {"prefix": "test-"}}]`(2025-07-31) |
-| wildcard | `"eventType": [{"wildcard": "order.*"}]`(2025-07-31) |
-| anything-but wildcard | `"path": [{"anything-but": {"wildcard": "*.tmp"}}]`(2025-07-31) |
-| numeric | `"amount": [{"numeric": [">=", 100, "<", 500]}]` |
-| IP・大文字小文字無視・exists | CIDR アドレス、`{"equals-ignore-case": "..."}`、`{"exists": false}` |
+- 完全一致 — `"eventType": ["order.created"]`
+- anything-but — `"region": [{"anything-but": ["test", "staging"]}]`
+- prefix・suffix — `"orderId": [{"prefix": "ord-"}], "file": [{"suffix": ".json"}]`
+- anything-but prefix — `"tenant": [{"anything-but": {"prefix": "test-"}}]`(2025-07-31)
+- wildcard — `"eventType": [{"wildcard": "order.*"}]`(2025-07-31)
+- anything-but wildcard — `"path": [{"anything-but": {"wildcard": "*.tmp"}}]`(2025-07-31)
+- numeric — `"amount": [{"numeric": [">=", 100, "<", 500]}]`
+- IP・大文字小文字無視・exists — CIDR アドレス、`{"equals-ignore-case": "..."}`、`{"exists": false}`
+
 
 ```json
 {
@@ -362,14 +362,13 @@ SNS の購読フィルターポリシーは JSON オブジェクトで、`Filter
 
 フィルターポリシーはトピック当たり 200 件、アカウント当たり 10,000 件までで、追加・変更が完全に反映されるまで最大 **15 分** かかります。属性ベースのフィルタリングは無料ですが、本文ベースは購読ごとにスキャンしたアウトバウンドデータの GB 当たりで課金され、**一致したメッセージも除外されたメッセージも** 計算対象で、メッセージ当たり最低 1 KB が付きます。
 
-| 設定 | 動作と注意 |
-|---|---|
-| `FilterPolicyScope=MessageAttributes` | 既定。メッセージ属性だけを評価、無料 |
-| `FilterPolicyScope=MessageBody` | JSON 本文を評価。GB 当たりのスキャン料金、メッセージ当たり最低 1 KB |
-| `RawMessageDelivery=true` | SQS・Firehose は SNS のエンベロープを外して本文だけ配信。HTTP は `x-amz-sns-rawdelivery: true` ヘッダで属性は送らない |
-| Raw + SQS 属性 | 生配信を有効にした SQS 購読は属性最大 100 件。超えると破棄されクライアントエラー扱い |
-| Raw + FIFO | シーケンス番号など SNS メタデータが消える |
-| SNS FIFO + フィルター | フィルターを付けると at-most-once になり、exactly-once の条件から外れる |
+- `FilterPolicyScope=MessageAttributes` — 既定。メッセージ属性だけを評価、無料
+- `FilterPolicyScope=MessageBody` — JSON 本文を評価。GB 当たりのスキャン料金、メッセージ当たり最低 1 KB
+- `RawMessageDelivery=true` — SQS・Firehose は SNS のエンベロープを外して本文だけ配信。HTTP は `x-amz-sns-rawdelivery: true` ヘッダで属性は送らない
+- Raw + SQS 属性 — 生配信を有効にした SQS 購読は属性最大 100 件。超えると破棄されクライアントエラー扱い
+- Raw + FIFO — シーケンス番号など SNS メタデータが消える
+- SNS FIFO + フィルター — フィルターを付けると at-most-once になり、exactly-once の条件から外れる
+
 
 ### 6.2 ファンアウト構成とクロスリージョン配信
 
@@ -473,7 +472,7 @@ SNS プライスリスト(2026-12-15)基準です。Standard と FIFO で構造�
 |---|---|
 | 特定のテナントだけ遅い | Standard キューに `MessageGroupId` がなく Fair Queue が無効。全メッセージにテナント ID を付け、`QuietGroups` メトリクスを確認 |
 | 公平性が効いているように見えない | in-flight が少なく同時性占有率が発火しない。コンシューマーの同時実行数とバッチを増やし、処理時間占有率も確認 |
-| FIFO が 300 TPS で止まる | 標準モード。`DeduplicationScope=messageGroup`・`FifoThroughputLimit=perMessageGroupId` を有効にし、ソウルは 2,400 TPS・24,000 MPS の上限とグループ数を確認 |
+| FIFO が 300 TPS で止まる | 標準モード。重複排除をメッセージグループ単位に、スループット上限をグループ ID 単位に変更し、ソウルは 2,400 TPS・24,000 MPS の上限とグループ数を確認 |
 | 特定のグループだけ詰まる | 1 グループにトラフィックが集中しパーティション 1 つだけを使っている。注文 ID などでグループを細かく分けて分散 |
 | 同じメッセージが繰り返し処理される | 可視性時間が処理時間より短い、または部分バッチ失敗が未実装。ハートビートと `ChangeMessageVisibility`、Lambda なら 6×タイムアウトと `ReportBatchItemFailures` |
 | 重複メッセージがたまる | 内容ベースのハッシュは本文だけを見る(属性除外)。安定した `MessageDeduplicationId` を送り、5 分の窓を確認 |

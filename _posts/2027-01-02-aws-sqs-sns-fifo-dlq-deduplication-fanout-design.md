@@ -101,13 +101,12 @@ flowchart TB
 
 Fair Queue는 일반 큐 지표 위에 **조용한 그룹 기준 지표**를 따로 발행합니다. 노이지 테넌트 때문에 큐 전체 지표가 나빠져도, quiet 그룹 지표는 조용한 테넌트가 영향을 받지 않았는지 보여 줍니다.
 
-| 지표 | 의미 |
-|---|---|
-| `ApproximateNumberOfNoisyGroups` | 노이지로 판정된 메시지 그룹 수 |
-| `ApproximateNumberOfMessagesVisibleInQuietGroups` | 노이지 그룹을 제외한 가시 메시지 수(진짜 백로그) |
-| `ApproximateNumberOfMessagesNotVisibleInQuietGroups` | 노이지 그룹을 제외한 in-flight 메시지 수 |
-| `ApproximateNumberOfMessagesDelayedInQuietGroups` | 노이지 그룹을 제외한 지연 메시지 수 |
-| `ApproximateAgeOfOldestMessageInQuietGroups` | 노이지 그룹을 제외한 가장 오래된 메시지 나이 |
+- `ApproximateNumberOfNoisyGroups` — 노이지로 판정된 메시지 그룹 수
+- `ApproximateNumberOfMessagesVisibleInQuietGroups` — 노이지 그룹을 제외한 가시 메시지 수(진짜 백로그)
+- `ApproximateNumberOfMessagesNotVisibleInQuietGroups` — 노이지 그룹을 제외한 in-flight 메시지 수
+- `ApproximateNumberOfMessagesDelayedInQuietGroups` — 노이지 그룹을 제외한 지연 메시지 수
+- `ApproximateAgeOfOldestMessageInQuietGroups` — 노이지 그룹을 제외한 가장 오래된 메시지 나이
+
 
 특정 테넌트가 원인인지 찾으려면 CloudWatch Contributor Insights로 상위 N 기여자를 보는 것이 고카디널리티 지표 비용을 줄입니다.
 
@@ -275,7 +274,9 @@ aws sns set-topic-attributes \
 | 지연 전달 | `DelaySeconds` 0~15분 |
 | 배치 | 요청당 최대 10건, 배치 전체 1 MiB |
 | 표준 in-flight | 약 120,000건. 한도에서 짧은 폴링은 `OverLimit` 오류, 긴 폴링은 오류 없이 새 메시지를 안 돌려줌 |
-| FIFO in-flight | 큐당 120,000건(오류 없이 처리 영향, 증설은 Support 요청). 그룹 병렬성은 `ApproximateNumberOfGroupsWithInflightMessages`로 확인 |
+| FIFO in-flight | 큐당 120,000건(오류 없이 처리 영향, 증설은 Support 요청) |
+
+FIFO의 그룹 병렬성은 `ApproximateNumberOfGroupsWithInflightMessages`(in-flight가 있는 메시지 그룹 수) 지표로 확인합니다.
 
 짧은 폴링은 서버 일부만 표본으로 조회해 메시지가 없어도 바로 빈 응답을 돌려주고, 긴 폴링은 모든 서버를 조회해 메시지가 생길 때까지 최대 20초 기다립니다. 빈 응답도 요청으로 과금되므로, 컨슈머가 노는 시간이 긴 서비스는 `ReceiveMessageWaitTimeSeconds=20`이 기본값처럼 되어야 합니다. `ChangeMessageVisibility`를 0으로 보내 받은 메시지를 처리하지 않고 바로 되돌리는 것도 재시도 지연을 줄이는 방법입니다.
 
@@ -284,13 +285,13 @@ aws sns set-topic-attributes \
 | 항목 | 내용 |
 |---|---|
 | 계정·리전·타입 | DLQ는 원 큐와 같은 계정·리전, 같은 타입이어야 함. FIFO 원 큐는 FIFO DLQ만 |
-| `maxReceiveCount` | 1~1,000. 이 횟수만큼 받고 삭제하지 않으면 DLQ로 이동 |
-| 표준 큐 재정렬 | `maxReceiveCount > 3`이면 3회 이상 수신·미삭제 메시지를 큐 뒤로 이동. `ApproximateAgeOfOldestMessage`는 이 기준을 넘지 않은 다음 메시지의 나이를 보여 줌 |
+| 최대 수신 횟수 | `maxReceiveCount` 1~1,000. 이 횟수만큼 받고 삭제하지 않으면 DLQ로 이동 |
+| 표준 큐 재정렬 | `maxReceiveCount > 3`이면 3회 이상 수신·미삭제 메시지를 큐 뒤로 이동. ApproximateAgeOfOldestMessage는 이 기준을 넘지 않은 다음 메시지의 나이를 보여 줌 |
 | 보존 함정(표준) | DLQ로 옮겨도 **원래 enqueue 타임스탬프 유지**. DLQ 보존 기간이 원 큐보다 짧으면 먼저 만료됨 |
 | 보존 함정(FIFO) | DLQ로 옮길 때 **enqueue 타임스탬프를 초기화** |
 | 순서 | 순서가 중요한 FIFO에는 DLQ를 쓰지 말라고 공식 문서가 권고(순서가 깨질 수 있음) |
-| `RedriveAllowPolicy` | DLQ에 붙는 정책. `allowAll`(기본), `byQueue`(원 큐 ARN 최대 10개), `denyAll` |
-| DLQ 알람 | 자동 이동은 `NumberOfMessagesSent`에 잡히지 않음. `ApproximateNumberOfMessagesVisible`로 알람 |
+| Redrive 허용 정책 | `RedriveAllowPolicy`는 DLQ에 붙는 정책. `allowAll`(기본), `byQueue`(원 큐 ARN 최대 10개), `denyAll` |
+| DLQ 알람 | 자동 이동은 `NumberOfMessagesSent`에 잡히지 않음. ApproximateNumberOfMessagesVisible로 알람 |
 | 보존 기간 권장 | DLQ 보존을 원 큐보다 길게, 가능하면 14일 |
 
 ### 5.3 DLQ Redrive — 메시지를 되돌리는 API
@@ -340,16 +341,15 @@ SNS의 DLQ는 토픽이 아니라 **구독**에 붙습니다. 구독과 DLQ는 �
 
 SNS 구독 필터 정책은 JSON 객체로, `FilterPolicyScope`에 따라 메시지 **속성**(`MessageAttributes`, 기본값)이나 메시지 **본문**(`MessageBody`, 잘 형성된 JSON이어야 함)의 키를 평가합니다. 정책에 적은 모든 키가 맞아야 하고(AND), 한 키 안에서는 나열한 값 중 하나만 맞으면 됩니다(OR). 정책에 없는 키는 무시합니다.
 
-| 연산자 | 예 |
-|---|---|
-| 정확 일치 | `"eventType": ["order.created"]` |
-| anything-but | `"region": [{"anything-but": ["test", "staging"]}]` |
-| prefix · suffix | `"orderId": [{"prefix": "ord-"}], "file": [{"suffix": ".json"}]` |
-| anything-but prefix | `"tenant": [{"anything-but": {"prefix": "test-"}}]` (2025-07-31) |
-| wildcard | `"eventType": [{"wildcard": "order.*"}]` (2025-07-31) |
-| anything-but wildcard | `"path": [{"anything-but": {"wildcard": "*.tmp"}}]` (2025-07-31) |
-| numeric | `"amount": [{"numeric": [">=", 100, "<", 500]}]` |
-| IP · 대소문자 무시 · exists | CIDR 주소, `{"equals-ignore-case": "..."}`, `{"exists": false}` |
+- 정확 일치 — `"eventType": ["order.created"]`
+- anything-but — `"region": [{"anything-but": ["test", "staging"]}]`
+- prefix · suffix — `"orderId": [{"prefix": "ord-"}], "file": [{"suffix": ".json"}]`
+- anything-but prefix — `"tenant": [{"anything-but": {"prefix": "test-"}}]` (2025-07-31)
+- wildcard — `"eventType": [{"wildcard": "order.*"}]` (2025-07-31)
+- anything-but wildcard — `"path": [{"anything-but": {"wildcard": "*.tmp"}}]` (2025-07-31)
+- numeric — `"amount": [{"numeric": [">=", 100, "<", 500]}]`
+- IP · 대소문자 무시 · exists — CIDR 주소, `{"equals-ignore-case": "..."}`, `{"exists": false}`
+
 
 ```json
 {
@@ -361,14 +361,13 @@ SNS 구독 필터 정책은 JSON 객체로, `FilterPolicyScope`에 따라 메시
 
 필터 정책은 토픽당 200개, 계정당 10,000개까지이고, 정책을 추가·변경하면 전파에 최대 **15분**이 걸립니다. 속성 기반 필터링은 무료이지만, 본문 기반 필터링은 구독별로 스캔한 아웃바운드 데이터 GB당 과금되며 **매칭된 메시지와 필터에서 떨어진 메시지 모두** 계산되고 메시지당 최소 1 KB가 붙습니다.
 
-| 설정 | 동작과 주의 |
-|---|---|
-| `FilterPolicyScope=MessageAttributes` | 기본값. 메시지 속성만 평가, 무료 |
-| `FilterPolicyScope=MessageBody` | JSON 본문 평가. GB당 스캔 요금, 메시지당 최소 1 KB |
-| `RawMessageDelivery=true` | SQS·Firehose는 SNS 봉투를 벗겨 본문만 전달. HTTP는 `x-amz-sns-rawdelivery: true` 헤더, 속성은 미전송 |
-| Raw + SQS 속성 | 원시 전달 켠 SQS 구독은 속성 최대 100개. 넘으면 폐기되고 클라이언트 오류로 취급 |
-| Raw + FIFO | 순서 번호 등 SNS 메타데이터가 사라짐 |
-| SNS FIFO + 필터 | 필터링이 켜지면 at-most-once. exactly-once 조건에서 벗어남 |
+- `FilterPolicyScope=MessageAttributes` — 기본값. 메시지 속성만 평가, 무료
+- `FilterPolicyScope=MessageBody` — JSON 본문 평가. GB당 스캔 요금, 메시지당 최소 1 KB
+- `RawMessageDelivery=true` — SQS·Firehose는 SNS 봉투를 벗겨 본문만 전달. HTTP는 `x-amz-sns-rawdelivery: true` 헤더, 속성은 미전송
+- Raw + SQS 속성 — 원시 전달 켠 SQS 구독은 속성 최대 100개. 넘으면 폐기되고 클라이언트 오류로 취급
+- Raw + FIFO — 순서 번호 등 SNS 메타데이터가 사라짐
+- SNS FIFO + 필터 — 필터링이 켜지면 at-most-once. exactly-once 조건에서 벗어남
+
 
 ### 6.2 팬아웃 구조와 교차 리전 전달
 
@@ -472,7 +471,7 @@ SNS 가격 목록(2026-12-15) 기준입니다. 표준과 FIFO가 서로 다른 �
 |---|---|
 | 특정 테넌트만 지연 | 표준 큐에 `MessageGroupId`가 없어 Fair Queue가 꺼져 있음. 모든 메시지에 테넌트 ID를 붙이고 `QuietGroups` 지표 확인 |
 | 공정성이 안 보임 | 동시 in-flight가 적어 동시성 점유율이 감지되지 않음. 컨슈머 동시성·배치를 키우고 처리 시간 점유율 지표도 확인 |
-| FIFO가 300 TPS에서 멈춤 | 기본 모드. `DeduplicationScope=messageGroup`·`FifoThroughputLimit=perMessageGroupId`를 켜고, 서울은 2,400 TPS·24,000 MPS 한도와 그룹 수 확인 |
+| FIFO가 300 TPS에서 멈춤 | 기본 모드. 중복 제거 범위를 메시지 그룹으로, 처리량 한도를 그룹 ID 단위로 바꾸고, 서울은 2,400 TPS·24,000 MPS 한도와 그룹 수 확인 |
 | 특정 그룹만 밀림 | 그룹 하나에 트래픽이 몰려 파티션 하나만 사용. 주문 ID처럼 그룹을 더 잘게 나눠 파티션 분산 |
 | 같은 메시지가 반복 처리됨 | 가시성 시간이 처리 시간보다 짧거나 부분 배치 실패 미구현. 하트비트·`ChangeMessageVisibility`, Lambda는 6×타임아웃과 `ReportBatchItemFailures` |
 | 중복 메시지가 쌓임 | 내용 기반 해시는 본문만 봄(속성 제외). 안정적인 `MessageDeduplicationId`를 보내고 5분 창을 확인 |

@@ -91,7 +91,7 @@ flowchart TB
   D -->|"Processing time > 10%"| N
   D -->|"Neither"| R["Deliver quiet groups first"]
   N --> R
-  R --> C["Consumers — no code change"]
+  R --> C["No consumer change"]
 ```
 
 ### 2.2 Fair queues from SNS standard topics
@@ -102,13 +102,12 @@ Since 2025-07-31, you can also set a `MessageGroupId` when publishing to an SNS 
 
 Fair queues emit **quiet-group metrics** alongside the normal queue metrics. Even when the queue-level numbers look bad because of one noisy tenant, the quiet-group metrics show whether well-behaved tenants are affected.
 
-| Metric | Meaning |
-|---|---|
-| `ApproximateNumberOfNoisyGroups` | Number of message groups classified as noisy |
-| `ApproximateNumberOfMessagesVisibleInQuietGroups` | Visible messages excluding noisy groups(the real backlog) |
-| `ApproximateNumberOfMessagesNotVisibleInQuietGroups` | In-flight messages excluding noisy groups |
-| `ApproximateNumberOfMessagesDelayedInQuietGroups` | Delayed messages excluding noisy groups |
-| `ApproximateAgeOfOldestMessageInQuietGroups` | Age of the oldest message excluding noisy groups |
+- `ApproximateNumberOfNoisyGroups` — number of message groups classified as noisy
+- `ApproximateNumberOfMessagesVisibleInQuietGroups` — visible messages excluding noisy groups (the real backlog)
+- `ApproximateNumberOfMessagesNotVisibleInQuietGroups` — in-flight messages excluding noisy groups
+- `ApproximateNumberOfMessagesDelayedInQuietGroups` — delayed messages excluding noisy groups
+- `ApproximateAgeOfOldestMessageInQuietGroups` — age of the oldest message excluding noisy groups
+
 
 To find which tenant is causing the load, CloudWatch Contributor Insights shows the top-N contributors without paying for high-cardinality custom metrics.
 
@@ -276,7 +275,9 @@ Even with 1 MiB as the default, a claim check(S3 pointer) still wins when **seve
 | Delayed delivery | `DelaySeconds` 0 to 15 minutes |
 | Batch size | Up to 10 messages per request with a combined 1 MiB payload |
 | Standard in-flight | About 120,000. At the limit short polling returns `OverLimit`, while long polling returns no error and simply no messages |
-| FIFO in-flight | 120,000 per queue(no error, processing may be affected; request an increase via Support). Group parallelism is shown by `ApproximateNumberOfGroupsWithInflightMessages` |
+| FIFO in-flight | 120,000 per queue(no error, processing may be affected; request an increase via Support) |
+
+Group parallelism for FIFO queues is shown by the `ApproximateNumberOfGroupsWithInflightMessages` metric(the number of message groups with in-flight messages).
 
 Short polling samples only a subset of servers and answers immediately even when nothing is available; long polling queries all servers and waits up to 20 seconds for a message. Empty responses are still billed as requests, so services with idle consumers should set `ReceiveMessageWaitTimeSeconds=20` as a default. Sending `ChangeMessageVisibility` with 0 to release a message you do not want to process cuts retry delay without waiting out the timeout.
 
@@ -285,13 +286,13 @@ Short polling samples only a subset of servers and answers immediately even when
 | Item | Detail |
 |---|---|
 | Account, Region, type | The DLQ must be in the same account and Region and of the same type as the source. A FIFO source needs a FIFO DLQ |
-| `maxReceiveCount` | 1 to 1,000. A message received that many times without being deleted moves to the DLQ |
-| Standard reordering | With `maxReceiveCount > 3`, a message received 3 or more times without deletion moves to the back of the queue. `ApproximateAgeOfOldestMessage` then reflects the next message that has not crossed the threshold |
+| Max receives | `maxReceiveCount` 1 to 1,000. A message received that many times without being deleted moves to the DLQ |
+| Standard reordering | With `maxReceiveCount > 3`, a message received 3 or more times without deletion moves to the back of the queue. ApproximateAgeOfOldestMessage then reflects the next message that has not crossed the threshold |
 | Retention trap(standard) | The DLQ keeps the **original enqueue timestamp**, so a shorter DLQ retention lets messages expire earlier than you expect |
 | Retention trap(FIFO) | The **enqueue timestamp resets** when a message moves to the DLQ |
 | Ordering | Official guidance warns against a DLQ on FIFO queues where order must not break |
-| `RedriveAllowPolicy` | Attached to the DLQ: `allowAll`(default), `byQueue`(up to 10 source queue ARNs), or `denyAll` |
-| DLQ alarms | Automatic moves do not show up in `NumberOfMessagesSent`. Alarm on `ApproximateNumberOfMessagesVisible` |
+| Redrive allow policy | `RedriveAllowPolicy` is attached to the DLQ: `allowAll`(default), `byQueue`(up to 10 source queue ARNs), or `denyAll` |
+| DLQ alarms | Automatic moves do not show up in `NumberOfMessagesSent`. Alarm on ApproximateNumberOfMessagesVisible |
 | Retention advice | Make the DLQ retention longer than the source queue, ideally 14 days |
 
 ### 5.3 DLQ redrive — the move API
@@ -341,16 +342,15 @@ An SNS DLQ attaches to a **subscription**, not a topic. The subscription and the
 
 An SNS subscription filter policy is a JSON object evaluated against message **attributes**(`MessageAttributes`, the default) or the message **body**(`MessageBody`, which must be well-formed JSON), depending on `FilterPolicyScope`. Every key in the policy must match(AND), and within a key any listed value matching is enough(OR). Keys not in the policy are ignored.
 
-| Operator | Example |
-|---|---|
-| Exact match | `"eventType": ["order.created"]` |
-| anything-but | `"region": [{"anything-but": ["test", "staging"]}]` |
-| prefix · suffix | `"orderId": [{"prefix": "ord-"}], "file": [{"suffix": ".json"}]` |
-| anything-but prefix | `"tenant": [{"anything-but": {"prefix": "test-"}}]`(2025-07-31) |
-| wildcard | `"eventType": [{"wildcard": "order.*"}]`(2025-07-31) |
-| anything-but wildcard | `"path": [{"anything-but": {"wildcard": "*.tmp"}}]`(2025-07-31) |
-| numeric | `"amount": [{"numeric": [">=", 100, "<", 500]}]` |
-| IP · equals-ignore-case · exists | CIDR addresses, `{"equals-ignore-case": "..."}`, `{"exists": false}` |
+- Exact match — `"eventType": ["order.created"]`
+- anything-but — `"region": [{"anything-but": ["test", "staging"]}]`
+- prefix · suffix — `"orderId": [{"prefix": "ord-"}], "file": [{"suffix": ".json"}]`
+- anything-but prefix — `"tenant": [{"anything-but": {"prefix": "test-"}}]` (2025-07-31)
+- wildcard — `"eventType": [{"wildcard": "order.*"}]` (2025-07-31)
+- anything-but wildcard — `"path": [{"anything-but": {"wildcard": "*.tmp"}}]` (2025-07-31)
+- numeric — `"amount": [{"numeric": [">=", 100, "<", 500]}]`
+- IP · equals-ignore-case · exists — CIDR addresses, `{"equals-ignore-case": "..."}`, `{"exists": false}`
+
 
 ```json
 {
@@ -362,14 +362,13 @@ An SNS subscription filter policy is a JSON object evaluated against message **a
 
 A topic can have 200 filter policies and an account 10,000, and adding or changing a policy takes up to **15 minutes** to fully take effect. Attribute-based filtering is free. Payload-based filtering is billed per GB of outbound payload scanned for each subscription with a filter, counts **both matched and filtered-out messages**, and has a 1 KB minimum per message.
 
-| Setting | Behavior and caveats |
-|---|---|
-| `FilterPolicyScope=MessageAttributes` | Default. Evaluates message attributes only, free |
-| `FilterPolicyScope=MessageBody` | Evaluates the JSON body. Per-GB scan charge, minimum 1 KB per message |
-| `RawMessageDelivery=true` | SQS and Firehose get the body without the SNS envelope. HTTP gets an `x-amz-sns-rawdelivery: true` header and no attributes |
-| Raw + SQS attributes | An SQS subscription with raw delivery accepts up to 100 message attributes. More are discarded and treated as a client-side error |
-| Raw + FIFO | Sequence numbers and other SNS metadata are removed |
-| SNS FIFO + filter | Filtering makes delivery at-most-once and breaks the exactly-once conditions |
+- `FilterPolicyScope=MessageAttributes` — default. Evaluates message attributes only, free
+- `FilterPolicyScope=MessageBody` — evaluates the JSON body. Per-GB scan charge, minimum 1 KB per message
+- `RawMessageDelivery=true` — SQS and Firehose get the body without the SNS envelope. HTTP gets an `x-amz-sns-rawdelivery: true` header and no attributes
+- Raw + SQS attributes — an SQS subscription with raw delivery accepts up to 100 message attributes. More are discarded and treated as a client-side error
+- Raw + FIFO — sequence numbers and other SNS metadata are removed
+- SNS FIFO + filter — filtering makes delivery at-most-once and breaks the exactly-once conditions
+
 
 ### 6.2 Fan-out architecture and cross-Region delivery
 
@@ -473,7 +472,7 @@ A few quick calculations.
 |---|---|
 | Only one tenant is slow | No `MessageGroupId` on the standard queue, so fair queues are off. Set a tenant ID on every message and check the `QuietGroups` metrics |
 | Fairness does not seem to work | Too few in-flight messages to trigger concurrency share. Raise consumer concurrency and batch size, and check processing time share |
-| FIFO stalls at 300 TPS | Default mode. Set `DeduplicationScope=messageGroup` and `FifoThroughputLimit=perMessageGroupId`; in Seoul check the 2,400 TPS and 24,000 MPS limits and the number of groups |
+| FIFO stalls at 300 TPS | Default mode. Scope deduplication per message group and set the throughput quota per group ID; in Seoul check the 2,400 TPS and 24,000 MPS limits and the number of groups |
 | One group lags behind | Traffic is concentrated in one group and one partition. Split groups finer, such as per order ID, to spread partitions |
 | The same message is processed repeatedly | Visibility timeout shorter than processing time, or no partial batch failure handling. Use a heartbeat and `ChangeMessageVisibility`; on Lambda use 6×timeout and `ReportBatchItemFailures` |
 | Duplicate messages pile up | Content-based hashing looks at the body only(attributes excluded). Send a stable `MessageDeduplicationId` and check the 5-minute window |

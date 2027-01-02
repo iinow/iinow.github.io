@@ -102,13 +102,12 @@ flowchart TB
 
 公平队列会在普通队列指标之外单独发布 **安静组指标**。即使因为某个吵闹租户导致队列整体指标变差，quiet 组指标仍能看出安静租户是否受影响。
 
-| 指标 | 含义 |
-|---|---|
-| `ApproximateNumberOfNoisyGroups` | 被判为吵闹的消息组数量 |
-| `ApproximateNumberOfMessagesVisibleInQuietGroups` | 排除吵闹组后的可见消息数(真实积压) |
-| `ApproximateNumberOfMessagesNotVisibleInQuietGroups` | 排除吵闹组后的 in-flight 消息数 |
-| `ApproximateNumberOfMessagesDelayedInQuietGroups` | 排除吵闹组后的延迟消息数 |
-| `ApproximateAgeOfOldestMessageInQuietGroups` | 排除吵闹组后最老消息的年龄 |
+- `ApproximateNumberOfNoisyGroups` — 被判为吵闹的消息组数量
+- `ApproximateNumberOfMessagesVisibleInQuietGroups` — 排除吵闹组后的可见消息数(真实积压)
+- `ApproximateNumberOfMessagesNotVisibleInQuietGroups` — 排除吵闹组后的 in-flight 消息数
+- `ApproximateNumberOfMessagesDelayedInQuietGroups` — 排除吵闹组后的延迟消息数
+- `ApproximateAgeOfOldestMessageInQuietGroups` — 排除吵闹组后最老消息的年龄
+
 
 想找出是哪个租户造成的，用 CloudWatch Contributor Insights 查看前 N 个贡献者，比自定义高基数指标更省费用。
 
@@ -276,7 +275,9 @@ aws sns set-topic-attributes \
 | 延迟投递 | `DelaySeconds` 0–15 分钟 |
 | 批量 | 每次请求最多 10 条，整批 1 MiB |
 | Standard in-flight | 约 120,000 条。达到上限时短轮询返回 `OverLimit` 错误，长轮询不报错但也不返回新消息 |
-| FIFO in-flight | 每队列 120,000 条(不报错但可能影响处理，提升需联系 Support)。组级并行度看 `ApproximateNumberOfGroupsWithInflightMessages` |
+| FIFO in-flight | 每队列 120,000 条(不报错但可能影响处理，提升需联系 Support) |
+
+FIFO 的组级并行度用 `ApproximateNumberOfGroupsWithInflightMessages`(存在 in-flight 消息的消息组数)指标查看。
 
 短轮询只抽样部分服务器，即使没有消息也立刻返回空响应；长轮询查询全部服务器，最多等待 20 秒直到有消息。空响应同样计费，所以消费者经常空闲的服务应把 `ReceiveMessageWaitTimeSeconds=20` 当成默认值。把不想处理的消息用 `ChangeMessageVisibility` 设为 0 立即放回，也能减少重试等待。
 
@@ -285,13 +286,13 @@ aws sns set-topic-attributes \
 | 项目 | 内容 |
 |---|---|
 | 账户、区域、类型 | DLQ 必须与源队列同账户、同区域、同类型。FIFO 源只能用 FIFO DLQ |
-| `maxReceiveCount` | 1–1,000。接收这么多次仍未删除就转入 DLQ |
-| Standard 重排 | `maxReceiveCount > 3` 时，接收 3 次及以上仍未删除的消息会被移到队尾。`ApproximateAgeOfOldestMessage` 之后反映未越过该阈值的下一条消息的年龄 |
+| 最大接收次数 | `maxReceiveCount` 1–1,000。接收这么多次仍未删除就转入 DLQ |
+| Standard 重排 | `maxReceiveCount > 3` 时，接收 3 次及以上仍未删除的消息会被移到队尾。ApproximateAgeOfOldestMessage 之后反映未越过该阈值的下一条消息的年龄 |
 | 保留陷阱(Standard) | 转入 DLQ 后 **保留原始入队时间戳**，DLQ 保留期比源队列短时会更早过期 |
 | 保留陷阱(FIFO) | 转入 DLQ 时 **重置入队时间戳** |
 | 顺序 | 官方文档提醒顺序敏感的 FIFO 不要使用 DLQ(可能打乱顺序) |
-| `RedriveAllowPolicy` | 挂在 DLQ 上：`allowAll`(默认)、`byQueue`(最多 10 个源队列 ARN)、`denyAll` |
-| DLQ 告警 | 自动转入不会出现在 `NumberOfMessagesSent`，应用 `ApproximateNumberOfMessagesVisible` 做告警 |
+| Redrive 允许策略 | `RedriveAllowPolicy` 挂在 DLQ 上：`allowAll`(默认)、`byQueue`(最多 10 个源队列 ARN)、`denyAll` |
+| DLQ 告警 | 自动转入不会出现在 `NumberOfMessagesSent`，应用 ApproximateNumberOfMessagesVisible 做告警 |
 | 保留期建议 | DLQ 保留期要长于源队列，最好设为 14 天 |
 
 ### 5.3 DLQ 重驱 — 把消息搬回去的 API
@@ -341,16 +342,15 @@ SNS 的 DLQ 挂在 **订阅** 上，而不是主题。订阅与 DLQ 必须在同
 
 SNS 订阅过滤策略是一个 JSON 对象，按 `FilterPolicyScope` 对消息 **属性**(`MessageAttributes`，默认)或消息 **正文**(`MessageBody`，必须是合法 JSON)的键求值。策略里的每个键都必须匹配(AND)，同一键下列出的值命中任意一个即可(OR)。策略里没有的键会被忽略。
 
-| 运算符 | 示例 |
-|---|---|
-| 精确匹配 | `"eventType": ["order.created"]` |
-| anything-but | `"region": [{"anything-but": ["test", "staging"]}]` |
-| prefix · suffix | `"orderId": [{"prefix": "ord-"}], "file": [{"suffix": ".json"}]` |
-| anything-but prefix | `"tenant": [{"anything-but": {"prefix": "test-"}}]`(2025-07-31) |
-| wildcard | `"eventType": [{"wildcard": "order.*"}]`(2025-07-31) |
-| anything-but wildcard | `"path": [{"anything-but": {"wildcard": "*.tmp"}}]`(2025-07-31) |
-| numeric | `"amount": [{"numeric": [">=", 100, "<", 500]}]` |
-| IP · 忽略大小写 · exists | CIDR 地址、`{"equals-ignore-case": "..."}`、`{"exists": false}` |
+- 精确匹配 — `"eventType": ["order.created"]`
+- anything-but — `"region": [{"anything-but": ["test", "staging"]}]`
+- prefix · suffix — `"orderId": [{"prefix": "ord-"}], "file": [{"suffix": ".json"}]`
+- anything-but prefix — `"tenant": [{"anything-but": {"prefix": "test-"}}]`(2025-07-31)
+- wildcard — `"eventType": [{"wildcard": "order.*"}]`(2025-07-31)
+- anything-but wildcard — `"path": [{"anything-but": {"wildcard": "*.tmp"}}]`(2025-07-31)
+- numeric — `"amount": [{"numeric": [">=", 100, "<", 500]}]`
+- IP · 忽略大小写 · exists — CIDR 地址、`{"equals-ignore-case": "..."}`、`{"exists": false}`
+
 
 ```json
 {
@@ -362,14 +362,13 @@ SNS 订阅过滤策略是一个 JSON 对象，按 `FilterPolicyScope` 对消息 
 
 每个主题最多 200 条过滤策略，每个账户最多 10,000 条，新增或修改策略最长需要 **15 分钟** 才能完全生效。基于属性的过滤免费；基于正文的过滤按每个订阅扫描的出站载荷 GB 计费，**命中的和未命中的消息都计费**，每条消息最低 1 KB。
 
-| 设置 | 行为与注意 |
-|---|---|
-| `FilterPolicyScope=MessageAttributes` | 默认。只评估消息属性，免费 |
-| `FilterPolicyScope=MessageBody` | 评估 JSON 正文。按 GB 收扫描费，每条最低 1 KB |
-| `RawMessageDelivery=true` | SQS、Firehose 去掉 SNS 信封只送正文。HTTP 加 `x-amz-sns-rawdelivery: true` 头且不发送属性 |
-| Raw + SQS 属性 | 开启原始投递的 SQS 订阅最多 100 个属性，超出会被丢弃并按客户端错误处理 |
-| Raw + FIFO | 序列号等 SNS 元数据会消失 |
-| SNS FIFO + 过滤 | 一旦过滤，投递变为 at-most-once，不再满足 exactly-once 条件 |
+- `FilterPolicyScope=MessageAttributes` — 默认。只评估消息属性，免费
+- `FilterPolicyScope=MessageBody` — 评估 JSON 正文。按 GB 收扫描费，每条最低 1 KB
+- `RawMessageDelivery=true` — SQS、Firehose 去掉 SNS 信封只送正文。HTTP 加 `x-amz-sns-rawdelivery: true` 头且不发送属性
+- Raw + SQS 属性 — 开启原始投递的 SQS 订阅最多 100 个属性，超出会被丢弃并按客户端错误处理
+- Raw + FIFO — 序列号等 SNS 元数据会消失
+- SNS FIFO + 过滤 — 一旦过滤，投递变为 at-most-once，不再满足 exactly-once 条件
+
 
 ### 6.2 扇出架构与跨区域投递
 
@@ -473,7 +472,7 @@ resource "aws_sqs_queue_redrive_allow_policy" "orders_dlq" {
 |---|---|
 | 只有一个租户变慢 | Standard 队列上没有 `MessageGroupId`，公平队列未启用。给所有消息加租户 ID，查看 `QuietGroups` 指标 |
 | 公平性看不出来 | in-flight 太少，并发占比没有触发。提高消费者并发和批大小，同时看处理时间占比 |
-| FIFO 卡在 300 TPS | 默认模式。开启 `DeduplicationScope=messageGroup` 与 `FifoThroughputLimit=perMessageGroupId`；首尔要核对 2,400 TPS、24,000 MPS 上限和消息组数量 |
+| FIFO 卡在 300 TPS | 默认模式。把去重范围改为按消息组、吞吐配额改为按消息组 ID；首尔要核对 2,400 TPS、24,000 MPS 上限和消息组数量 |
 | 只有某个组落后 | 流量集中在一个组、只用到一个分区。按订单 ID 等把消息组拆得更细 |
 | 同一消息被反复处理 | 可见性超时短于处理时间，或未实现部分批失败。用心跳和 `ChangeMessageVisibility`；Lambda 用 6×超时和 `ReportBatchItemFailures` |
 | 重复消息堆积 | 内容哈希只看正文(不含属性)。发送稳定的 `MessageDeduplicationId`，并检查 5 分钟窗口 |
